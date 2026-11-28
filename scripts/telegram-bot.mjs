@@ -12,7 +12,7 @@ import {
   runTokenCheck, takeQuota, refundQuota, tgSubject, proUntil, extractToken, detectChain, recordUser, reportUrl, parseStartPayload,
   createInvoice, scanPayments, getInvoice, invoiceView, tokenDb, addWatch, removeWatch, listWatches, dueWatches,
   saveWatch, snapshotOf, alertChanges, FREE_DAILY, PRO_PRICE_USDC, PRO_DAYS, MAX_WATCHES, CHAIN_NAME,
-  LEVEL_ICON, LEVEL_LABEL, payTo, money, price, ago, SITE_URL,
+  LEVEL_ICON, LEVEL_LABEL, payTo, money, price, ago, SITE_URL, botLink, BOT_USERNAME,
 } from "../src/tokencheck.mjs";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -49,6 +49,7 @@ const BTN = {
   pro: { text: "⭐ Upgrade to Pro", callback_data: "pro" },
   help: { text: "How it works", callback_data: "help" },
   site: { text: "Website", url: `${SITE_URL}/token` },
+  addGroup: { text: "➕ Add to a group", url: `https://t.me/${BOT_USERNAME}?startgroup=true` },
   plan: { text: "My plan", callback_data: "plan" },
 };
 
@@ -82,6 +83,9 @@ Each verdict lists the reasons in plain language.
 <b>3. Watch it (Pro)</b>
 /watch &lt;address&gt; and the bot checks it every 15 minutes. You get a message if the creator sells, liquidity is pulled, the tax changes or the verdict gets worse.
 
+<b>4. Use it in your group</b>
+Add me to a Telegram group. I stay silent unless someone pastes a token, then I reply with the check. Each member has their own ${FREE_DAILY} free checks a day.
+
 <b>Commands</b>
 /pro · upgrade
 /plan · your plan
@@ -101,7 +105,7 @@ You pay on our checkout page at ${SITE_HOST}, from any Solana wallet (Phantom, S
 
 🔒 We never ask for your seed phrase, never ask you to connect or sign anything except the payment itself, and never message you first.`;
 
-function resultCard(r, { pro, left }) {
+function resultCard(r, { pro, left, group = false }) {
   if (!r?.ok) return { text: `<b>Could not check this token</b>\n${esc(r?.error ?? "Unknown error")}.\n\nCheck the address and the chain, then try again. This did not use one of your free checks.`, extra: {} };
   const t = r.token ?? {};
   const m = r.market ?? {};
@@ -137,7 +141,9 @@ function resultCard(r, { pro, left }) {
   L.push(pro ? `<i>Pro · checked ${r.checkedAt.slice(11, 16)} UTC · not financial advice</i>` : `<i>Free plan · ${left} check${left === 1 ? "" : "s"} left today · not financial advice</i>`);
   const rows = [
     [{ text: pro ? "Full report" : "Open report", url: reportUrl(r.chain, r.address, { pro }) }, ...(m.dexUrl ? [{ text: "Chart", url: m.dexUrl }] : [])],
-    [pro ? { text: "🔔 Watch this token", callback_data: `w:${r.chain}:${r.address}` } : BTN.pro, { text: "↻ Re-check", callback_data: `c:${r.chain}:${r.address}` }],
+    group
+      ? [{ text: pro ? "🔔 Watch (private)" : "⭐ Pro", url: pro ? botLink(r.chain, r.address) : botLink("pro") }, { text: "↻ Re-check", callback_data: `c:${r.chain}:${r.address}` }]
+      : [pro ? { text: "🔔 Watch this token", callback_data: `w:${r.chain}:${r.address}` } : BTN.pro, { text: "↻ Re-check", callback_data: `c:${r.chain}:${r.address}` }],
   ];
   return { text: L.join("\n"), extra: kb(rows) };
 }
@@ -145,23 +151,32 @@ function resultCard(r, { pro, left }) {
 // ── actions ─────────────────────────────────────────────────────────────
 const lastAsk = new Map();
 
-async function doCheck(chat, chain, address, { guessed = false } = {}) {
+// In groups the free quota and Pro belong to the person who asked (user), not the group.
+async function doCheck(chat, chain, address, { guessed = false, user = chat, group = false, replyTo = null } = {}) {
   const now = Date.now();
-  if (now - (lastAsk.get(chat) ?? 0) < 2500) return;
+  if (now - (lastAsk.get(chat) ?? 0) < (group ? 4000 : 2500)) return;
   lastAsk.set(chat, now);
-  const pro = proFor(chat);
-  const q = takeQuota(subjectsFor(chat));
+  const reply = replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {};
+  const pro = proFor(user);
+  const q = takeQuota(subjectsFor(user));
   if (!q.allowed) {
+    if (group) return send(chat, `You have used today's ${FREE_DAILY} free checks (reset 00:00 UTC). Pro is unlimited.`, { ...reply, ...kb([[{ text: `⭐ Pro · ${PRICE}`, url: botLink("pro") }]]) });
     return send(chat, `<b>Daily limit reached</b>\nYou have used today's ${FREE_DAILY} free checks. They reset at 00:00 UTC.\n\nPro gives you unlimited full reports and alerts for ${PRICE} (${PRO_DAYS} days).`, kb([[BTN.pro]]));
   }
   await tg("sendChatAction", { chat_id: chat, action: "typing" });
   const r = await runTokenCheck({ chain, address });
-  if (!r?.ok && !q.pro) refundQuota(subjectsFor(chat));
-  if (r?.ok) recordUser(chat, { checked: true, pro: Boolean(pro) });
-  const card = resultCard(r, { pro: Boolean(pro), left: q.left });
+  if (!r?.ok && !q.pro) refundQuota(subjectsFor(user));
+  if (r?.ok) recordUser(user, { checked: true, pro: Boolean(pro) });
+  if (!r?.ok && group) return; // never clutter a group with errors
+  const card = resultCard(r, { pro: Boolean(pro), left: q.left, group });
   if (guessed && chain === "base" && r?.ok) card.text += `\n\n<i>Checked on Base. Is it a BNB Chain token? Send: bsc ${esc(address)}</i>`;
-  return send(chat, card.text, card.extra);
+  return send(chat, card.text, { ...card.extra, ...reply });
 }
+
+const GROUP_INTRO = `<b>verify402 · Token Check</b> is here.
+Paste a token address or a Dexscreener / pump.fun / four.meme link and I reply with a risk check: can you sell, what the creator can change, who holds it.
+Everyone gets ${FREE_DAILY} free checks a day. I stay quiet otherwise.`;
+const privately = (chat, text, payload = "", reply = {}) => send(chat, text, { ...reply, ...kb([[{ text: "Open in private", url: botLink(payload || undefined) }]]) });
 
 async function doPro(chat) {
   if (!payTo()) return send(chat, "Payments are temporarily unavailable. Please try again later.");
@@ -237,17 +252,31 @@ async function doList(chat) {
 // ── routing ─────────────────────────────────────────────────────────────
 async function handle(msg) {
   const chat = String(msg.chat?.id ?? "");
-  const text = String(msg.text ?? "").trim();
-  if (!chat || !text) return;
+  const user = String(msg.from?.id ?? chat);
+  const text = String(msg.text ?? msg.caption ?? "").trim();
+  if (!chat || !text || msg.from?.is_bot) return;
+  const group = msg.chat?.type === "group" || msg.chat?.type === "supergroup";
   const [cmdRaw, ...args] = text.split(/\s+/);
-  const cmd = cmdRaw.startsWith("/") ? cmdRaw.slice(1).split("@")[0].toLowerCase() : null;
+  const [cmdName, cmdBot] = cmdRaw.startsWith("/") ? cmdRaw.slice(1).split("@") : [null, null];
+  if (cmdBot && cmdBot.toLowerCase() !== BOT_USERNAME.toLowerCase()) return; // a command for another bot
+  const cmd = cmdName ? cmdName.toLowerCase() : null;
+  recordUser(user, { username: msg.from?.username ?? null });
 
-  recordUser(chat, { username: msg.from?.username ?? null });
+  if (group) {
+    const reply = { reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true } };
+    if (cmd === "start" || cmd === "help") return send(chat, GROUP_INTRO, kb([[{ text: "Open in private", url: botLink() }]]));
+    if (["pro", "plan", "status", "list", "unwatch", "watch"].includes(cmd)) return privately(chat, "Plans, payments and alerts are handled in a private chat with me.", cmd === "pro" ? "pro" : "", reply);
+    const found = extractToken(cmd === "check" ? args.join(" ") : text);
+    if (!found) return; // silent in groups unless there is a token
+    const chain = detectChain(found.address, found.guessed ? "" : found.chain) ?? found.chain;
+    return doCheck(chat, chain, found.address, { guessed: found.guessed, user, group: true, replyTo: msg.message_id });
+  }
   if (cmd === "start") {
     const p = parseStartPayload(args[0]);
+    recordUser(user, { source: p?.source ?? (p?.address ? "site" : p?.pro ? "site_pro" : "direct") });
     if (p?.pro) return doPro(chat);
     if (p?.address) return doCheck(chat, p.chain, p.address);
-    return send(chat, WELCOME, kb([[BTN.pro, BTN.help], [BTN.site]]));
+    return send(chat, WELCOME, kb([[BTN.pro, BTN.help], [BTN.addGroup, BTN.site]]));
   }
   if (cmd === "help") return send(chat, HELP, kb([[BTN.pro, BTN.site]]));
   if (cmd === "plan" || cmd === "status") return doPlan(chat);
@@ -270,10 +299,15 @@ async function handle(msg) {
 
 async function handleCallback(cq) {
   const chat = String(cq.message?.chat?.id ?? "");
+  const user = String(cq.from?.id ?? chat);
   const data = String(cq.data ?? "");
   await tg("answerCallbackQuery", { callback_query_id: cq.id });
   if (!chat) return;
   const [kind, a, b] = data.split(":");
+  if (cq.message?.chat?.type === "group" || cq.message?.chat?.type === "supergroup") {
+    if (kind === "c") return doCheck(chat, a, b, { user, group: true });
+    return; // everything else is private-only
+  }
   if (kind === "pro") return doPro(chat);
   if (kind === "help") return send(chat, HELP, kb([[BTN.pro, BTN.site]]));
   if (kind === "plan") return doPlan(chat);
@@ -376,13 +410,17 @@ await setupProfile().catch((e) => console.error("profile:", e.message));
 console.log("telegram-bot: running");
 let offset = Number(state.get("offset") ?? 0);
 while (!stopping) {
-  const j = await tg("getUpdates", { offset, timeout: 50, allowed_updates: ["message", "callback_query"] }).catch(() => null);
+  const j = await tg("getUpdates", { offset, timeout: 50, allowed_updates: ["message", "callback_query", "my_chat_member"] }).catch(() => null);
   if (!j?.ok) { await new Promise((r) => setTimeout(r, 3000)); continue; }
   for (const u of j.result) {
     offset = u.update_id + 1;
     state.set("offset", offset);
     if (u.message) handle(u.message).catch((e) => console.error("handle:", e.message));
     if (u.callback_query) handleCallback(u.callback_query).catch((e) => console.error("callback:", e.message));
+    const mc = u.my_chat_member;
+    if (mc && ["group", "supergroup"].includes(mc.chat?.type) && ["member", "administrator"].includes(mc.new_chat_member?.status) && ["left", "kicked"].includes(mc.old_chat_member?.status)) {
+      send(String(mc.chat.id), GROUP_INTRO).catch(() => {});
+    }
   }
 }
 process.exit(0);

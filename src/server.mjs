@@ -1483,6 +1483,10 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/x402-endpoint-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/verify-usdc-payment-request</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/token-approval-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vex402.online/token</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vex402.online/token/pro</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vex402.online/pump-fun-rug-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vex402.online/honeypot-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/agent-payment-receipt</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/crypto-arbitrage-verification</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/solana-x402-payments</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>

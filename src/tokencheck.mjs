@@ -41,6 +41,7 @@ export function tokenDb(path = TOKENCHECK_DB) {
       chat TEXT PRIMARY KEY, username TEXT, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
       checks_total INTEGER NOT NULL DEFAULT 0, checks_pro INTEGER NOT NULL DEFAULT 0);
   `);
+  if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "source")) db.exec("ALTER TABLE users ADD COLUMN source TEXT");
   return db;
 }
 export function closeTokenDb() { db?.close(); db = null; }
@@ -88,11 +89,13 @@ export function takeQuota(subjects, { now = Date.now() } = {}) {
 }
 
 /** Lifetime usage per Telegram account (kept forever, unlike the daily counter). */
-export function recordUser(chat, { username = null, checked = false, pro = false, now = Date.now() } = {}) {
+export function recordUser(chat, { username = null, checked = false, pro = false, source = null, now = Date.now() } = {}) {
   tokenDb().prepare(`INSERT INTO users (chat, username, first_seen, last_seen, checks_total, checks_pro) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(chat) DO UPDATE SET username = COALESCE(excluded.username, users.username), last_seen = excluded.last_seen,
       checks_total = users.checks_total + excluded.checks_total, checks_pro = users.checks_pro + excluded.checks_pro`)
     .run(String(chat), username, now, now, checked ? 1 : 0, checked && pro ? 1 : 0);
+  // First touch wins: where a user came from is recorded once.
+  if (source) tokenDb().prepare("UPDATE users SET source = ? WHERE chat = ? AND source IS NULL").run(source, String(chat));
 }
 
 // ── Telegram links and signed report links ──────────────────────────────
@@ -106,6 +109,8 @@ export function botLink(chain, address) {
 export function parseStartPayload(p) {
   const v = String(p ?? "");
   if (v === "pro") return { pro: true };
+  const src = v.match(/^src_([a-z0-9]{1,24})$/i);
+  if (src) return { source: src[1].toLowerCase() };
   const m = v.match(/^(base|bsc)_(0x[0-9a-fA-F]{40})$/);
   if (m) return { chain: m[1], address: m[2] };
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) return { chain: "solana", address: v };

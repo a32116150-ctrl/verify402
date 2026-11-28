@@ -54,6 +54,7 @@ if (cmd === "summary") {
   Pro now       ${active} active · ${soon} expire within 3 days
   Open requests ${open} waiting for payment
   Users         ${users.n} Telegram users · ${users.a7 ?? 0} active in the last 7 days · ${users.c} checks ever
+  Came from     ${db.prepare("SELECT COALESCE(source, 'unknown') s, COUNT(*) n FROM users GROUP BY 1 ORDER BY 2 DESC").all().map((r) => `${r.s} ${r.n}`).join(" · ") || "-"}
   Free today    ${u.people} free users made ${u.checks} checks · ${u.maxed ?? 0} used all 5
   Alerts        ${watches} tokens watched`);
 } else if (cmd === "payments") {
@@ -71,7 +72,7 @@ if (cmd === "summary") {
     const paid = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount_usdc),0) s FROM invoices WHERE subject = ? AND status = 'paid'").get(`tg:${u.chat}`);
     const today = db.prepare("SELECT n FROM usage WHERE subject = ? AND day = ?").get(`tg:${u.chat}`, new Date().toISOString().slice(0, 10))?.n ?? 0;
     return {
-      user: u.username ? `@${u.username}` : "-", chat: u.chat, checks: u.checks_total, today: p && p.expires_at > now ? `${today} (Pro)` : `${today}/5`,
+      user: u.username ? `@${u.username}` : "-", chat: u.chat, from: u.source ?? "-", checks: u.checks_total, today: p && p.expires_at > now ? `${today} (Pro)` : `${today}/5`,
       plan: p && p.expires_at > now ? `Pro until ${t(p.expires_at).slice(0, 10)}` : p ? "Pro expired" : "Free",
       paid: paid.n ? `${paid.n}× ${paid.s.toFixed(2)}` : "-", joined: t(u.first_seen).slice(0, 10), last: t(u.last_seen),
     };

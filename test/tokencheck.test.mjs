@@ -149,3 +149,11 @@ test("users: lifetime checks are counted per Telegram account", () => {
   assert.equal(u.checks_total, 2);
   assert.equal(u.checks_pro, 1);
 });
+
+test("start links can carry a traffic source, recorded once per user", () => {
+  assert.deepEqual(tc.parseStartPayload("src_x"), { source: "x" });
+  assert.deepEqual(tc.parseStartPayload("src_Reddit"), { source: "reddit" });
+  tc.recordUser("901", { source: "x" });
+  tc.recordUser("901", { source: "reddit" });
+  assert.equal(tc.tokenDb().prepare("SELECT source FROM users WHERE chat = '901'").get().source, "x");
+});
