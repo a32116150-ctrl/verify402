@@ -9,7 +9,7 @@
 // usage: node scripts/telegram-bot.mjs
 
 import {
-  runTokenCheck, takeQuota, refundQuota, tgSubject, keySubject, proUntil, isProKey, extractToken, detectChain,
+  runTokenCheck, takeQuota, refundQuota, tgSubject, proUntil, extractToken, detectChain, recordUser, reportUrl, parseStartPayload,
   createInvoice, scanPayments, getInvoice, invoiceView, tokenDb, addWatch, removeWatch, listWatches, dueWatches,
   saveWatch, snapshotOf, alertChanges, FREE_DAILY, PRO_PRICE_USDC, PRO_DAYS, MAX_WATCHES, CHAIN_NAME,
   LEVEL_ICON, LEVEL_LABEL, payTo, money, price, ago, SITE_URL,
@@ -42,9 +42,8 @@ const state = {
   get: (k) => tokenDb().prepare("SELECT v FROM tg_state WHERE k = ?").get(k)?.v ?? null,
   set: (k, v) => tokenDb().prepare("INSERT OR REPLACE INTO tg_state (k, v) VALUES (?, ?)").run(k, String(v)),
 };
-const linkedKey = (chat) => state.get(`key:${chat}`);
-const subjectsFor = (chat) => [tgSubject(chat), ...(linkedKey(chat) ? [keySubject(linkedKey(chat))] : [])];
-const proFor = (chat) => subjectsFor(chat).map((s) => proUntil(s)).filter(Boolean).sort((a, b) => b - a)[0] ?? null;
+const subjectsFor = (chat) => [tgSubject(chat)];
+const proFor = (chat) => proUntil(tgSubject(chat));
 
 const BTN = {
   pro: { text: "⭐ Upgrade to Pro", callback_data: "pro" },
@@ -86,8 +85,7 @@ Each verdict lists the reasons in plain language.
 <b>Commands</b>
 /pro · upgrade
 /plan · your plan
-/watch · /list · /unwatch · alerts
-/key · activate a key bought on the website`;
+/watch · /list · /unwatch · alerts`;
 
 const PRO_OFFER = `<b>verify402 Pro</b>
 ${PRO_DAYS}-day pass · <b>${PRICE} USDC</b>
@@ -96,7 +94,7 @@ One-time payment. No subscription, nothing renews by itself.
 ✓ Unlimited checks
 ✓ Full reports: sell losses, top holders, creator record, launch buyers
 ✓ Alerts on up to ${MAX_WATCHES} tokens
-✓ Same pass works on ${SITE_HOST}
+✓ Tied to this Telegram account: nothing to log in to
 
 <b>How payment works</b>
 You pay on our checkout page at ${SITE_HOST}, from any Solana wallet (Phantom, Solflare, Backpack) or an exchange. Pro switches on automatically once the payment is confirmed on-chain, usually within a minute, and this bot confirms it here.
@@ -138,7 +136,7 @@ function resultCard(r, { pro, left }) {
   L.push("");
   L.push(pro ? `<i>Pro · checked ${r.checkedAt.slice(11, 16)} UTC · not financial advice</i>` : `<i>Free plan · ${left} check${left === 1 ? "" : "s"} left today · not financial advice</i>`);
   const rows = [
-    [{ text: "Full report", url: `${SITE_URL}/token/${r.chain}/${r.address}` }, ...(m.dexUrl ? [{ text: "Chart", url: m.dexUrl }] : [])],
+    [{ text: pro ? "Full report" : "Open report", url: reportUrl(r.chain, r.address, { pro }) }, ...(m.dexUrl ? [{ text: "Chart", url: m.dexUrl }] : [])],
     [pro ? { text: "🔔 Watch this token", callback_data: `w:${r.chain}:${r.address}` } : BTN.pro, { text: "↻ Re-check", callback_data: `c:${r.chain}:${r.address}` }],
   ];
   return { text: L.join("\n"), extra: kb(rows) };
@@ -159,6 +157,7 @@ async function doCheck(chat, chain, address, { guessed = false } = {}) {
   await tg("sendChatAction", { chat_id: chat, action: "typing" });
   const r = await runTokenCheck({ chain, address });
   if (!r?.ok && !q.pro) refundQuota(subjectsFor(chat));
+  if (r?.ok) recordUser(chat, { checked: true, pro: Boolean(pro) });
   const card = resultCard(r, { pro: Boolean(pro), left: q.left });
   if (guessed && chain === "base" && r?.ok) card.text += `\n\n<i>Checked on Base. Is it a BNB Chain token? Send: bsc ${esc(address)}</i>`;
   return send(chat, card.text, card.extra);
@@ -243,17 +242,17 @@ async function handle(msg) {
   const [cmdRaw, ...args] = text.split(/\s+/);
   const cmd = cmdRaw.startsWith("/") ? cmdRaw.slice(1).split("@")[0].toLowerCase() : null;
 
-  if (cmd === "start") return send(chat, WELCOME, kb([[BTN.pro, BTN.help], [BTN.site]]));
+  recordUser(chat, { username: msg.from?.username ?? null });
+  if (cmd === "start") {
+    const p = parseStartPayload(args[0]);
+    if (p?.pro) return doPro(chat);
+    if (p?.address) return doCheck(chat, p.chain, p.address);
+    return send(chat, WELCOME, kb([[BTN.pro, BTN.help], [BTN.site]]));
+  }
   if (cmd === "help") return send(chat, HELP, kb([[BTN.pro, BTN.site]]));
   if (cmd === "plan" || cmd === "status") return doPlan(chat);
   if (cmd === "pro") return doPro(chat);
   if (cmd === "list") return doList(chat);
-  if (cmd === "key") {
-    const key = args[0];
-    if (!isProKey(key)) return send(chat, "<b>Key not recognised</b>\nPro keys look like <code>v402_…</code> and are shown after paying on the website.");
-    state.set(`key:${chat}`, key);
-    return send(chat, `✅ <b>Pro key activated</b>\nPro is active until ${day(proUntil(keySubject(key)))}.`);
-  }
   if (cmd === "unwatch") {
     const n = args[0] ? removeWatch(chat, args[0].replace(/^\$/, "")) : 0;
     return send(chat, n ? "Removed from your watch list." : "Not on your watch list. /list shows what you watch.");
@@ -308,6 +307,23 @@ async function notifyPaid() {
   for (const inv of paid) await notifyOne(inv);
 }
 
+// Pro never renews by itself: remind Telegram users 3 days before it ends, and when it ends.
+async function remindExpiring() {
+  const now = Date.now();
+  const rows = tokenDb().prepare("SELECT subject, expires_at FROM pro WHERE subject LIKE 'tg:%' AND expires_at > ? AND expires_at < ?").all(now - 86_400_000, now + 3 * 86_400_000);
+  for (const p of rows) {
+    const ended = p.expires_at <= now;
+    const k = `remind:${p.subject}:${p.expires_at}:${ended ? "end" : "soon"}`;
+    if (state.get(k)) continue;
+    state.set(k, "1");
+    const chat = p.subject.slice(3);
+    await send(chat, ended
+      ? `<b>Your Pro pass has ended</b>\nYou are back on the free plan (${FREE_DAILY} checks a day). Alerts on your watched tokens are paused until you renew.`
+      : `<b>Your Pro pass ends on ${day(p.expires_at)}</b>\nIt does not renew by itself. Renew now to keep unlimited reports and your alerts; the new ${PRO_DAYS} days are added on top of what you have left.`,
+      kb([[{ text: `Renew · ${PRICE}`, callback_data: "pro" }]]));
+  }
+}
+
 async function runAlerts() {
   for (const w of dueWatches(WATCH_EVERY_MS).slice(0, 20)) {
     if (!proFor(w.chat)) { saveWatch(w, JSON.parse(w.snapshot ?? "null")); continue; }
@@ -318,7 +334,7 @@ async function runAlerts() {
     saveWatch(w, next);
     if (changes.length) {
       await send(w.chat, `🚨 <b>Alert · $${esc(r.token?.symbol ?? "token")}</b> on ${CHAIN_NAME[r.chain]}\n\n${changes.map((c) => `• ${esc(c)}`).join("\n")}\n\nVerdict now: ${LEVEL_ICON[r.verdict.level]} <b>${LEVEL_LABEL[r.verdict.level]}</b>`,
-        kb([[{ text: "Full report", url: `${SITE_URL}/token/${r.chain}/${r.address}` }, ...(r.market?.dexUrl ? [{ text: "Chart", url: r.market.dexUrl }] : [])], [{ text: "Stop watching", callback_data: `u:${r.address}` }]]));
+        kb([[{ text: "Full report", url: reportUrl(r.chain, r.address, { pro: true }) }, ...(r.market?.dexUrl ? [{ text: "Chart", url: r.market.dexUrl }] : [])], [{ text: "Stop watching", callback_data: `u:${r.address}` }]]));
     }
   }
 }
@@ -354,6 +370,7 @@ process.on("SIGINT", () => { stopping = true; });
 
 setInterval(() => { notifyPaid().catch(() => {}); }, 20_000);
 setInterval(() => { runAlerts().catch((e) => console.error("alerts:", e.message)); }, 60_000);
+setInterval(() => { remindExpiring().catch((e) => console.error("reminders:", e.message)); }, 30 * 60_000);
 
 await setupProfile().catch((e) => console.error("profile:", e.message));
 console.log("telegram-bot: running");

@@ -2,7 +2,7 @@
 // (result), /token/pro (upgrade). Server-rendered; the only script is the
 // form's "checking…" state and the Pro page's payment poll + QR.
 
-import { LEVEL_LABEL, CHAIN_NAME, FREE_DAILY, PRO_PRICE_USDC, PRO_DAYS, money, price, ago } from "./tokencheck.mjs";
+import { LEVEL_LABEL, CHAIN_NAME, FREE_DAILY, PRO_PRICE_USDC, PRO_DAYS, money, price, ago, botLink, BOT_USERNAME } from "./tokencheck.mjs";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const short = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? "");
@@ -11,7 +11,7 @@ const EXPLORER = {
   base: (a) => `https://basescan.org/address/${a}`,
   bsc: (a) => `https://bscscan.com/address/${a}`,
 };
-const TELEGRAM_BOT = process.env.TELEGRAM_BOT_USERNAME || "";
+const SITE_HOST = (process.env.TOKENCHECK_SITE_URL || "https://vex402.online").replace("https://", "");
 
 export const TOKEN_STYLE = `<style>
 .tk-form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 30px; max-width: 760px; }
@@ -45,6 +45,7 @@ export const TOKEN_STYLE = `<style>
 .sev-critical { color: var(--red); background: var(--red-soft); } .sev-high { color: #9a4313; background: #f6e3d3; }
 .sev-medium { color: var(--amber); background: var(--amber-soft); } .sev-low, .sev-info { color: var(--muted); }
 .sev-good { color: var(--green); background: var(--green-soft); }
+.tk-share { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; padding: 14px 18px; border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--muted); }
 .tk-lock { border: 1px dashed var(--line-strong); padding: 22px; margin-top: 18px; display: grid; gap: 12px; justify-items: start; }
 .tk-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 56px); }
 .tk-grid2 h2 { font-size: clamp(26px, 2.6vw, 36px); }
@@ -70,15 +71,17 @@ export const TOKEN_STYLE = `<style>
 
 function formHtml(value = "", chain = "", { light = false } = {}) {
   const opt = (v, t) => `<option value="${v}"${chain === v ? " selected" : ""}>${t}</option>`;
-  return `<form class="tk-form${light ? " light" : ""}" action="/token/check" method="get" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Checking…'">
+  return `<form class="tk-form${light ? " light" : ""}" action="/token/check" method="get">
       <label class="sr-only" for="tk-q">Token address or link</label>
-      <input id="tk-q" type="text" name="q" value="${esc(value)}" placeholder="Paste a token address or a Dexscreener / pump.fun link" autocomplete="off" spellcheck="false" required>
+      <input id="tk-q" type="text" name="q" value="${esc(value)}" placeholder="Paste a token address or a Dexscreener / pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" required>
       <label class="sr-only" for="tk-c">Chain</label>
       <select id="tk-c" name="chain">${opt("", "Auto")}${opt("solana", "Solana")}${opt("base", "Base")}${opt("bsc", "BNB Chain")}</select>
-      <button class="btn" type="submit">Check token</button>
+      <button class="btn" type="submit">${TG_ICON}Check in Telegram</button>
     </form>
-    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Solana (pump.fun, Raydium, Meteora…), Base and BNB Chain (four.meme, PancakeSwap…). ${FREE_DAILY} free checks a day.</p>`;
+    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Opens @${esc(BOT_USERNAME)} with your token already loaded. ${FREE_DAILY} free checks a day, no sign-up. Solana, Base and BNB Chain.</p>`;
 }
+
+const TG_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="margin-right:8px;vertical-align:-3px"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>`;
 
 const head = (title, lead, extra = "") => `<div class="wrap page-head">
     <p class="eyebrow">Token check</p>
@@ -86,10 +89,45 @@ const head = (title, lead, extra = "") => `<div class="wrap page-head">
     <p class="lead">${lead}</p>${extra}
   </div>`;
 
-export function renderTokenHome({ pro = null } = {}) {
+const TG_MOCK_STYLE = `<style>
+.tgm { background: #17212b; padding: 22px 18px; border-radius: 4px; max-width: 440px; width: 100%; justify-self: end; font: 15px/1.42 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #f5f5f5; }
+.tgm-top { display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.tgm-av { width: 34px; height: 34px; border-radius: 50%; background: #11110e; color: #c8f04a; display: grid; place-items: center; font: 800 11px var(--display); letter-spacing: -.04em; }
+.tgm-top b { display: block; font-size: 14.5px; } .tgm-top span { font-size: 12.5px; color: #8b9aa7; }
+.tgm-b { background: #182533; border: 1px solid rgba(255,255,255,.06); border-radius: 12px 12px 12px 4px; padding: 10px 12px; }
+.tgm-b p { margin: 0; } .tgm-b p + p { margin-top: 9px; } .tgm-b i { color: #c9d1d9; } .tgm-b code { font: 13px var(--mono); color: #7fb7e6; }
+.tgm-k { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+.tgm-k span { background: rgba(43,82,120,.55); border-radius: 6px; text-align: center; padding: 8px 4px; font-size: 13.5px; font-weight: 500; }
+@media (max-width: 760px) { .tgm { justify-self: stretch; } }
+</style>`;
+
+function telegramMock() {
+  return `${TG_MOCK_STYLE}<div class="tgm" role="img" aria-label="Example of a token check in the Telegram bot">
+      <div class="tgm-top"><span class="tgm-av">v402</span><div><b>verify402 · Token Check</b><span>bot</span></div></div>
+      <div class="tgm-b">
+        <p><b>$HODL</b> · Hold On<br>Solana · <code>7xKq…pump</code></p>
+        <p>🟠 <b>Risky</b><br><i>Selling $1,000 loses 33%, plus other warning signs.</i></p>
+        <p><b>Market</b><br>Price $0.000041 · MC $41.2k<br>Liquidity $9.8k · Vol 24h $63.0k<br>Holders 1,204 · Age 2 days</p>
+        <p><b>Findings</b><br>⚠️ Selling $1,000 loses 33%<br>⚠️ 6 wallets bought 31% in the first 2 blocks<br>🔸 The creator has launched 14 tokens<br>✅ No one can print more tokens<br>✅ No one can freeze your tokens</p>
+        <p><b>Exit test</b><br>$100 → −4.9% · $1,000 → −33.0%</p>
+      </div>
+      <div class="tgm-k"><span>Full report</span><span>Chart</span><span>🔔 Watch this token</span><span>↻ Re-check</span></div>
+    </div>`;
+}
+
+export function renderTokenHome() {
   return `${TOKEN_STYLE}${head("Check a memecoin before you trade it.",
-    "Paste a token. In a few seconds you get one plain answer, and the reasons: can you sell it, who holds it, what the creator did before, and what the contract lets them do.",
+    "Paste a token. In a few seconds the verify402 Telegram bot gives you one plain answer, and the reasons: can you sell it, who holds it, what the creator did before, and what the contract lets them do.",
     formHtml())}
+  <section class="tight"><div class="wrap tk-grid2" style="align-items:center">
+    <div>
+      <p class="eyebrow" style="color:var(--muted)">Example report</p>
+      <h2 style="margin-top:10px">One verdict. Every reason in one line.</h2>
+      <p class="lead" style="margin-top:16px">The bot answers in Telegram, where you already trade. Every check comes with a full web report you can open or share, and Pro users can tell the bot to watch a token and warn them when it changes.</p>
+      <p style="margin-top:24px"><a class="btn" href="${esc(botLink())}" rel="noopener">${TG_ICON}Open @${esc(BOT_USERNAME)}</a></p>
+    </div>
+    ${telegramMock()}
+  </div></section>
   <section class="tight"><div class="wrap">
     <div class="sec-head"><h2>What it checks.</h2></div>
     <div class="tk-grid2" style="margin-top:24px">
@@ -101,37 +139,46 @@ export function renderTokenHome({ pro = null } = {}) {
       <ul class="tk-find" style="margin-top:0">
         <li><span class="sev sev-good">Creator</span><div><h3>The creator's record</h3><p>How many tokens the same wallet launched before, and links to earlier honeypots.</p></div></li>
         <li><span class="sev sev-good">Launch</span><div><h3>Where it is in its life</h3><p>Still on the pump.fun or four.meme curve, or trading in a real pool; age, liquidity, volume, buyers vs sellers.</p></div></li>
-        <li><span class="sev sev-good">Plain</span><div><h3>Written for people, not devs</h3><p>No dev tools and no ten tabs. One verdict, then every reason in one sentence.</p></div></li>
+        <li><span class="sev sev-good">Alerts</span><div><h3>Watch it after you buy</h3><p>Pro: a message when the creator sells, liquidity is pulled, the tax changes or the verdict gets worse.</p></div></li>
       </ul>
     </div>
   </div></section>
-  ${plansHtml(pro)}
+  ${plansHtml()}
   <section class="soft"><div class="wrap">
     <div class="sec-head"><h2>What it is not.</h2></div>
     <p class="lead" style="margin-top:16px;max-width:70ch">It reports facts and risk signals from the chain and public data. It never tells you to buy. "No major red flags" means we found none, not that the token is safe: memecoins can go to zero for reasons no tool can see.</p>
   </div></section>`;
 }
 
-function plansHtml(pro) {
-  const tg = TELEGRAM_BOT ? `<a class="btn ghost sm" href="https://t.me/${esc(TELEGRAM_BOT)}" rel="noopener">Open the Telegram bot</a>` : "";
+function plansHtml() {
   return `<section class="tight" id="pro"><div class="wrap">
     <div class="sec-head"><h2>Free, or Pro.</h2></div>
     <div class="tk-plans">
       <div><span class="small muted">Free</span><b class="p">$0</b>
-        <ul><li>${FREE_DAILY} checks a day</li><li>Verdict and the top warnings</li><li>Web and Telegram</li></ul></div>
-      <div><span class="small muted">Pro</span><b class="p">$${PRO_PRICE_USDC} <small style="font:500 15px var(--sans)">/ ${PRO_DAYS} days</small></b>
-        <ul><li>Unlimited checks</li><li>Full report: every finding, sell losses, holders, creator, launch buyers</li><li>Telegram alerts when a token you watch changes: creator sells, liquidity pulled, tax raised</li><li>Paid in USDC on Solana. No account, no card, no auto-renew.</li></ul>
-        ${pro ? `<p class="tk-status" style="color:var(--green)">Pro is active until ${esc(new Date(pro).toISOString().slice(0, 10))}.</p>` : `<a class="btn sm" href="/token/pro">Get Pro</a>`}
-        ${tg}</div>
+        <ul><li>${FREE_DAILY} checks a day per Telegram account</li><li>Verdict and the top findings</li><li>No sign-up: just open the bot</li></ul>
+        <a class="btn ghost sm" href="${esc(botLink())}" rel="noopener">Start free</a></div>
+      <div><span class="small muted">Pro</span><b class="p">$${PRO_PRICE_USDC.toFixed(2)} <small style="font:500 15px var(--sans)">/ ${PRO_DAYS} days</small></b>
+        <ul><li>Unlimited checks</li><li>Full report: every finding, exit test, holders, creator record, launch buyers</li><li>Alerts on up to 20 watched tokens</li><li>One-time payment in USDC on Solana. No card, nothing renews by itself; the bot reminds you before it ends.</li></ul>
+        <a class="btn sm" href="${esc(botLink("pro"))}" rel="noopener">Get Pro in Telegram</a></div>
     </div>
   </div></section>`;
 }
 
+/** Shown for /token/:chain/:address without a valid report link: checks run in Telegram. */
+export function renderOpenInTelegram(chain, address) {
+  return `${TOKEN_STYLE}${head("Check this token in Telegram.",
+    `Token checks run in the verify402 Telegram bot. The button opens it with this token loaded: ${FREE_DAILY} free checks a day, no sign-up.`,
+    `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.7)">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono" style="overflow-wrap:anywhere">${esc(address)}</span></p>
+    <p style="margin-top:26px"><a class="btn" href="${esc(botLink(chain, address))}" rel="noopener">${TG_ICON}Check in Telegram</a></p>`)}`;
+}
+
 const SEV_TEXT = { critical: "Danger", high: "Warning", medium: "Caution", low: "Note", info: "Info", good: "Good" };
 
-export function renderTokenResult(r, { full = false, quota = null, pro = null } = {}) {
+export function renderTokenResult(r, { full = false, input = "" } = {}) {
   if (!r?.ok) {
-    return `${TOKEN_STYLE}${head("We could not check that token.", esc(r?.error ?? "Unknown error."), formHtml())}`;
+    const got = String(input ?? "").slice(0, 200);
+    const seen = got ? `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.7)">We received: <span class="mono" style="overflow-wrap:anywhere">${esc(got)}</span> (${got.length} characters). A Solana address is 32 to 44 letters and digits; an EVM address is 0x followed by 40.</p>` : "";
+    return `${TOKEN_STYLE}${head("We could not check that token.", esc(r?.error ?? "Unknown error."), seen + formHtml(got))}`;
   }
   const t = r.token ?? {};
   const m = r.market ?? {};
@@ -176,14 +223,17 @@ export function renderTokenResult(r, { full = false, quota = null, pro = null } 
   <section class="tight"><div class="wrap">
     <div class="tk-lock">
       <h3 style="font:700 20px/1.2 var(--display)">${hidden > 0 ? `${hidden} more finding${hidden === 1 ? "" : "s"}, ` : ""}sell losses, top holders, creator and launch buyers are in the full report.</h3>
-      <p class="small muted">Pro: unlimited full reports and Telegram alerts, $${PRO_PRICE_USDC} for ${PRO_DAYS} days in USDC.${quota && !quota.pro ? ` You have ${quota.left} free check${quota.left === 1 ? "" : "s"} left today.` : ""}</p>
-      <a class="btn sm" href="/token/pro">Get Pro</a>
+      <p class="small muted">Pro: unlimited full reports and alerts, $${PRO_PRICE_USDC.toFixed(2)} for ${PRO_DAYS} days, in the Telegram bot.</p>
+      <a class="btn sm" href="${esc(botLink("pro"))}" rel="noopener">${TG_ICON}Get Pro in Telegram</a>
     </div>
   </div></section>`;
 
   return `${TOKEN_STYLE}${head(name,
     `${esc(CHAIN_NAME[r.chain])} · <span class="mono" style="font-size:.8em">${esc(short(r.address))}</span> · checked ${esc(r.checkedAt.slice(11, 16))} UTC`,
     `<p class="small" style="margin-top:18px">${links}</p>`)}
+  <section class="tight" style="padding-bottom:0"><div class="wrap">
+    <div class="tk-share"><span>Report from the verify402 Telegram bot · ${full ? "Pro" : "Free"} · checked ${esc(r.checkedAt.slice(0, 16).replace("T", " "))} UTC. Prices move: re-check before you trade.</span><a class="btn sm" href="${esc(botLink(r.chain, r.address))}" rel="noopener">${TG_ICON}Re-check in Telegram</a></div>
+  </div></section>
   <section class="tight"><div class="wrap">
     <div class="tk-verdict lv-${esc(r.verdict.level)}">
       <span class="lvl"><span class="dot" aria-hidden="true"></span>${esc(LEVEL_LABEL[r.verdict.level])}</span>
@@ -203,14 +253,9 @@ export function renderTokenResult(r, { full = false, quota = null, pro = null } 
     <p class="small"><b>Sources:</b> ${esc(r.sources.join(", "))}.${r.notChecked?.length ? ` <b>Not checked this time:</b> ${esc(r.notChecked.join("; "))}.` : ""}</p>
     <p class="small muted" style="margin-top:10px">${esc(r.disclaimer)}</p>
     <h2 style="margin-top:40px;font-size:clamp(24px,2.4vw,32px)">Check another token</h2>
+    <p class="small muted" style="margin-top:8px">Checks run in the Telegram bot: paste an address here and it opens with the token loaded.</p>
     ${formHtml("", "", { light: true })}
   </div></section>`;
-}
-
-export function renderTokenLimit({ quota }) {
-  return `${TOKEN_STYLE}${head("You used today's free checks.",
-    `Free accounts get ${FREE_DAILY} checks a day; they reset at midnight UTC. Pro is unlimited, with full reports and Telegram alerts.`,
-    `<p style="margin-top:26px"><a class="btn" href="/token/pro">Get Pro, $${PRO_PRICE_USDC} for ${PRO_DAYS} days</a></p>`)}`;
 }
 
 const CHECKOUT_STYLE = `<style>
@@ -270,57 +315,36 @@ function orderSummary(priceText) {
         <li>Unlimited checks on Solana, Base and BNB Chain</li>
         <li>Full reports: sell losses, holders, creator record, launch buyers</li>
         <li>Telegram alerts on up to 20 watched tokens</li>
-        <li>Works on the web and in @${esc(TELEGRAM_BOT || "the Telegram bot")}</li>
+        <li>Tied to your Telegram account in @${esc(BOT_USERNAME)}</li>
       </ul>
       <div class="co-total"><span>Total</span><b>${priceText}</b></div>
       <p class="co-fine">One-time payment in USDC on Solana. No account, no card, no subscription: it does not renew by itself. Paying again adds ${PRO_DAYS} days.</p>
     </aside>`;
 }
 
-export function renderTokenPro({ pro = null, keyFromCookie = null, error = null } = {}) {
+export function renderTokenPro() {
   return `${TOKEN_STYLE}${CHECKOUT_STYLE}${head("verify402 Pro.",
-    `Unlimited memecoin checks, full reports and Telegram alerts. $${PRO_PRICE_USDC.toFixed(2)} for ${PRO_DAYS} days, paid once in USDC.`)}
+    `Unlimited memecoin checks, full reports and alerts. $${PRO_PRICE_USDC.toFixed(2)} for ${PRO_DAYS} days, paid once in USDC.`)}
   <section class="tight"><div class="wrap">
-    ${pro ? `<div class="co-status ok" style="margin-bottom:22px"><span class="sp"></span>Pro is active on this browser until ${esc(new Date(pro).toISOString().slice(0, 10))}.</div>` : ""}
-    ${error ? `<div class="co-status bad" style="margin-bottom:22px"><span class="sp"></span>${esc(error)}</div>` : ""}
     <div class="co">
       ${orderSummary(`$${PRO_PRICE_USDC.toFixed(2)}`)}
       <div class="co-pay">
-        <span class="co-kicker">Payment</span>
+        <span class="co-kicker">How to get Pro</span>
         <ol class="co-steps">
-          <li><span><b>Create a payment request.</b> It carries its own reference, so your payment is matched to you automatically.</span></li>
-          <li><span><b>Pay $${PRO_PRICE_USDC.toFixed(2)} in USDC</b> from Phantom, Solflare, Backpack or an exchange.</span></li>
-          <li><span><b>Pro switches on by itself</b> once the payment is confirmed on-chain, usually in under a minute.</span></li>
+          <li><span><b>Open @${esc(BOT_USERNAME)}</b> in Telegram. Pro is tied to your Telegram account, so there is no password or key to lose.</span></li>
+          <li><span><b>Tap Upgrade to Pro.</b> The bot opens a secure checkout page here on ${esc(SITE_HOST)}.</span></li>
+          <li><span><b>Pay $${PRO_PRICE_USDC.toFixed(2)} in USDC</b> from any Solana wallet or exchange. Pro switches on automatically and the bot sends you a receipt.</span></li>
         </ol>
-        <button class="co-btn" id="co-start" type="button">Continue to payment</button>
+        <a class="co-btn" href="${esc(botLink("pro"))}" rel="noopener">${TG_ICON}Get Pro in Telegram</a>
         <div class="co-trust"><span><b>Paid directly to verify402's wallet</b> on Solana, the same address published on <a class="textlink" href="/donate">our donate page</a>. We never ask for your seed phrase, never ask you to connect or sign anything else, and never message you first.</span></div>
-        <details>
-          <summary>Already have a Pro key?</summary>
-          <form method="post" action="/token/pro/key" style="display:flex;gap:10px;flex-wrap:wrap">
-            <label class="sr-only" for="tk-k">Pro key</label>
-            <input id="tk-k" name="key" type="text" ${keyFromCookie ? `value="${esc(keyFromCookie)}"` : ""} placeholder="v402_…" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-height:46px;padding:0 12px;font:500 14px var(--mono);border:1px solid var(--line-strong);background:#fff">
-            <button class="btn sm" type="submit">Activate</button>
-          </form>
-        </details>
       </div>
     </div>
-  </div></section>
-  <script>
-  (function () {
-    var b = document.getElementById("co-start");
-    b.addEventListener("click", function () {
-      b.disabled = true; b.textContent = "Creating your payment request…";
-      fetch("/token/pro/invoice", { method: "POST" }).then(function (r) { return r.json(); }).then(function (inv) {
-        if (!inv.id) throw new Error(inv.error || "failed");
-        location.href = "/token/pro/pay/" + inv.id;
-      }).catch(function () { b.disabled = false; b.textContent = "Something went wrong. Try again"; });
-    });
-  })();
-  </script>`;
+  </div></section>`;
 }
 
 /** The hosted payment page for one invoice (from the web or from Telegram). */
-export function renderInvoicePage(inv, { telegram = false } = {}) {
+export function renderInvoicePage(inv) {
+  const telegram = true;
   const paid = inv.status === "paid";
   const expired = inv.status === "expired";
   return `${TOKEN_STYLE}${CHECKOUT_STYLE}${head(paid ? "Payment received." : "Complete your payment.",
@@ -351,7 +375,7 @@ export function renderInvoicePage(inv, { telegram = false } = {}) {
         </div>
         <div class="co-trust"><span><b>Check before you pay:</b> the recipient is <span class="mono">${esc(short6(inv.payTo))}</span>, verify402's wallet, the same one published on <a class="textlink" href="/donate">vex402.online/donate</a>. If a page or message shows any other address, do not pay it.</span></div>
         <div id="co-done" hidden></div>
-        <div class="co-meta"><span>Request <code>${esc(inv.id)}</code></span><span>Valid until ${esc(inv.expiresAt.slice(0, 16).replace("T", " "))} UTC</span><span>Questions: <a class="textlink" href="https://t.me/${esc(TELEGRAM_BOT || "")}">@${esc(TELEGRAM_BOT || "")}</a></span></div>
+        <div class="co-meta"><span>Request <code>${esc(inv.id)}</code></span><span>Valid until ${esc(inv.expiresAt.slice(0, 16).replace("T", " "))} UTC</span><span>Questions: <a class="textlink" href="${esc(botLink())}">@${esc(BOT_USERNAME)}</a></span></div>
       </div>
     </div>
   </div></section>
@@ -371,10 +395,7 @@ export function renderInvoicePage(inv, { telegram = false } = {}) {
           st.className = "co-status ok"; t.textContent = "Payment confirmed. Pro is active.";
           document.getElementById("co-paybox").hidden = true;
           var d = document.getElementById("co-done"); d.hidden = false;
-          d.innerHTML = tg
-            ? '<p class="lead">You can close this page. The bot has switched Pro on for your Telegram account.</p>'
-            : (s.key ? '<div class="co-field"><span>Your Pro key: save it to switch Pro on in another browser or in Telegram (/key)</span><div class="co-val"><code>' + s.key + '</code><button type="button" id="co-kc">Copy</button></div></div>' : "") + '<a class="co-btn" href="/token" style="margin-top:14px">Check a token</a>';
-          var kc = document.getElementById("co-kc"); if (kc) kc.onclick = function () { navigator.clipboard.writeText(s.key); kc.textContent = "Copied"; };
+          d.innerHTML = '<p class="lead">Pro is on for your Telegram account and the bot has sent you a receipt. You can close this page.</p><a class="co-btn" href="' + ${JSON.stringify(botLink())} + '" style="margin-top:14px">Back to the bot</a>';
           return;
         }
         if (s.status === "expired") { st.className = "co-status bad"; t.textContent = "This payment request has expired."; return; }

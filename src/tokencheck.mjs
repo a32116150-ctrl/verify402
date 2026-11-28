@@ -6,7 +6,7 @@
 // never measures a token.
 
 import { DatabaseSync } from "node:sqlite";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { remoteEngine } from "./engine-client.mjs";
@@ -37,6 +37,9 @@ export function tokenDb(path = TOKENCHECK_DB) {
       chat TEXT NOT NULL, chain TEXT NOT NULL, address TEXT NOT NULL, label TEXT, snapshot TEXT,
       created_at INTEGER NOT NULL, checked_at INTEGER, PRIMARY KEY (chat, chain, address));
     CREATE TABLE IF NOT EXISTS tg_state (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS users (
+      chat TEXT PRIMARY KEY, username TEXT, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
+      checks_total INTEGER NOT NULL DEFAULT 0, checks_pro INTEGER NOT NULL DEFAULT 0);
   `);
   return db;
 }
@@ -84,6 +87,56 @@ export function takeQuota(subjects, { now = Date.now() } = {}) {
   return { allowed: true, pro: false, used: used + 1, left: FREE_DAILY - used - 1 };
 }
 
+/** Lifetime usage per Telegram account (kept forever, unlike the daily counter). */
+export function recordUser(chat, { username = null, checked = false, pro = false, now = Date.now() } = {}) {
+  tokenDb().prepare(`INSERT INTO users (chat, username, first_seen, last_seen, checks_total, checks_pro) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(chat) DO UPDATE SET username = COALESCE(excluded.username, users.username), last_seen = excluded.last_seen,
+      checks_total = users.checks_total + excluded.checks_total, checks_pro = users.checks_pro + excluded.checks_pro`)
+    .run(String(chat), username, now, now, checked ? 1 : 0, checked && pro ? 1 : 0);
+}
+
+// ── Telegram links and signed report links ──────────────────────────────
+export const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || "Vex402_bot";
+/** t.me deep link that opens the bot and runs a check (or "pro"). Payload: [A-Za-z0-9_-], max 64. */
+export function botLink(chain, address) {
+  if (!address) return `https://t.me/${BOT_USERNAME}${chain ? `?start=${chain}` : ""}`;
+  return `https://t.me/${BOT_USERNAME}?start=${chain === "solana" ? address : `${chain}_${address}`}`;
+}
+/** Read a /start payload back into { chain, address } or { pro: true }. */
+export function parseStartPayload(p) {
+  const v = String(p ?? "");
+  if (v === "pro") return { pro: true };
+  const m = v.match(/^(base|bsc)_(0x[0-9a-fA-F]{40})$/);
+  if (m) return { chain: m[1], address: m[2] };
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) return { chain: "solana", address: v };
+  return null;
+}
+
+function reportSecret() {
+  const d = tokenDb();
+  const row = d.prepare("SELECT v FROM meta WHERE k = 'report_secret'").get();
+  if (row) return row.v;
+  const v = randomBytes(32).toString("hex");
+  d.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('report_secret', ?)").run(v);
+  return d.prepare("SELECT v FROM meta WHERE k = 'report_secret'").get().v;
+}
+const REPORT_LINK_DAYS = 14;
+const sig = (chain, address, exp, tier) => createHmac("sha256", reportSecret()).update(`${chain}|${address}|${exp}|${tier}`).digest("base64url").slice(0, 22);
+/** A report link that works for 14 days for anyone who has it. It carries the plan it was made for (f = free, p = Pro). */
+export function reportUrl(chain, address, { pro = false, now = Date.now() } = {}) {
+  const exp = Math.floor(now / 1000 + REPORT_LINK_DAYS * 86400).toString(36);
+  const tier = pro ? "p" : "f";
+  return `${SITE_URL}/token/${chain}/${address}?r=${exp}.${tier}.${sig(chain, address, exp, tier)}`;
+}
+/** Returns { pro } for a valid, unexpired report link, otherwise null. */
+export function checkReportSig(chain, address, r, now = Date.now()) {
+  const [exp, tier, s] = String(r ?? "").split(".");
+  if (!exp || !s || !["p", "f"].includes(tier) || parseInt(exp, 36) * 1000 < now) return null;
+  const want = Buffer.from(sig(chain, address, exp, tier));
+  const got = Buffer.from(s);
+  return want.length === got.length && timingSafeEqual(want, got) ? { pro: tier === "p" } : null;
+}
+
 /** Give back a free check that produced no result (engine busy, bad address). */
 export function refundQuota(subjects) {
   const primary = (Array.isArray(subjects) ? subjects : [subjects]).filter(Boolean)[0];
@@ -113,8 +166,13 @@ export function detectChain(address, hint) {
 }
 
 /** Pull a chain + address out of free text or a pasted link (Dexscreener, pump.fun, Birdeye, BscScan...). */
+/** Remove what phones and apps add when copying: zero-width and other invisible characters, odd spaces. */
+export function cleanPaste(text) {
+  return String(text ?? "").normalize("NFKC").replace(/[\p{Cf}\u00AD\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[\p{Zs}\t\r\n]+/gu, " ").trim();
+}
+
 export function extractToken(text) {
-  const t = String(text ?? "");
+  const t = cleanPaste(text);
   let hint = null;
   if (/bsc|bnb|four\.meme|bscscan|pancake/i.test(t)) hint = "bsc";
   else if (/\bbase\b|basescan|\/base\//i.test(t)) hint = "base";

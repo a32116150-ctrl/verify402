@@ -106,3 +106,46 @@ test("telegram text: free shows top warnings and the Pro hint; escapes names", (
   assert.ok(free.includes("&lt;b&gt;X"));
   assert.match(tc.telegramText(r, { full: true }), /No one can print/);
 });
+
+test("pasted addresses survive invisible characters added by phones and apps", () => {
+  const a = "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump";
+  for (const q of [`${a.slice(0, 20)}​${a.slice(20)}`, ` ${a}⁠`, `${a.slice(0, 10)}­${a.slice(10)}`, `﻿${a}\n`]) {
+    assert.equal(tc.extractToken(q)?.address, a, JSON.stringify(q));
+  }
+});
+
+test("Telegram deep links round-trip through /start", () => {
+  const sol = "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump";
+  const evm = "0xaCd01b442979Fa59Ff2Da7b0C35AB12eA7904444";
+  for (const [c, a] of [["solana", sol], ["bsc", evm], ["base", evm]]) {
+    const payload = new URL(tc.botLink(c, a)).searchParams.get("start");
+    assert.ok(payload.length <= 64 && /^[A-Za-z0-9_-]+$/.test(payload));
+    assert.deepEqual(tc.parseStartPayload(payload), { chain: c, address: a });
+  }
+  assert.deepEqual(tc.parseStartPayload("pro"), { pro: true });
+  assert.equal(tc.parseStartPayload("hello"), null);
+});
+
+test("report links: signed per token and plan, expire, cannot be upgraded or moved", () => {
+  const a = "HnRPNwcYZFhsuRg5ChqdBEUR7DLx1XrGXdYkuSBqpump";
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  const free = new URL(tc.reportUrl("solana", a, { now })).searchParams.get("r");
+  const pro = new URL(tc.reportUrl("solana", a, { pro: true, now })).searchParams.get("r");
+  assert.deepEqual(tc.checkReportSig("solana", a, free, now), { pro: false });
+  assert.deepEqual(tc.checkReportSig("solana", a, pro, now), { pro: true });
+  const [exp, , sig] = free.split(".");
+  assert.equal(tc.checkReportSig("solana", a, `${exp}.p.${sig}`, now), null); // free link edited to Pro
+  assert.equal(tc.checkReportSig("solana", "So11111111111111111111111111111111111111112", free, now), null); // other token
+  assert.equal(tc.checkReportSig("solana", a, free, now + 15 * 86_400_000), null); // expired
+  assert.equal(tc.checkReportSig("solana", a, undefined, now), null);
+});
+
+test("users: lifetime checks are counted per Telegram account", () => {
+  tc.recordUser("900", { username: "alice" });
+  tc.recordUser("900", { checked: true });
+  tc.recordUser("900", { checked: true, pro: true });
+  const u = tc.tokenDb().prepare("SELECT * FROM users WHERE chat = '900'").get();
+  assert.equal(u.username, "alice");
+  assert.equal(u.checks_total, 2);
+  assert.equal(u.checks_pro, 1);
+});
