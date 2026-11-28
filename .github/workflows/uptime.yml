@@ -1,0 +1,36 @@
+name: uptime
+
+# Outside check every 30 minutes, free, no secrets. A red run makes GitHub
+# email the repo owner, so an outage is noticed without anyone watching.
+#
+# Red means one of:
+#   * the site or /health is down (VPS, tunnel or app),
+#   * the daily accuracy scan has not run for more than 30 hours,
+#   * the sitemap or robots.txt stopped answering.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site answers
+        run: |
+          for path in /health / /sitemap.xml /robots.txt; do
+            code=$(curl -s -o /dev/null -m 20 --retry 2 --retry-delay 10 -w "%{http_code}" "https://vex402.online$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || { echo "::error::$path returned $code"; exit 1; }
+          done
+      - name: Accuracy scan is fresh
+        run: |
+          at=$(curl -s -m 20 https://vex402.online/accuracy.json | jq -r .generatedAt)
+          age=$(( ( $(date +%s) - $(date -d "$at" +%s) ) / 3600 ))
+          echo "accuracy generated $at ($age h ago)"
+          [ "$age" -le 30 ] || { echo "::error::accuracy scan is $age hours old"; exit 1; }
