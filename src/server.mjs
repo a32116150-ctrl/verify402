@@ -66,6 +66,7 @@ import {
 import { inspectUrl, inspectPaymentChallenge, extractChallenge, InspectError } from "./inspect.mjs";
 import { loadBoard, renderBoardPage, renderBadgeSvg, badgeFor, BOARD_SOURCE } from "./board.mjs";
 import { loadAccuracy, renderAccuracyPage } from "./accuracy.mjs";
+import { loadAggregators, publicView, renderIndexPage, renderDetailPage } from "./aggregators.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -1503,7 +1504,12 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/checks</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/proof</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/accuracy</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://vex402.online/live</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+${(() => {
+  const slugs = Object.keys(publicView(loadAggregators())?.aggregators ?? {});
+  if (!slugs.length) return "";
+  return [`  <url><loc>https://vex402.online/aggregators</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+    ...slugs.map((s) => `  <url><loc>https://vex402.online/aggregators/${s}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`)].join("\n") + "\n";
+})()}  <url><loc>https://vex402.online/live</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
 ${Object.keys(CHAINS[1].tokens)
   .filter((t) => t !== "USDC")
   .map((t) => `  <url><loc>https://vex402.online/finding/${t}</loc><changefreq>daily</changefreq><priority>0.6</priority></url>`)
@@ -2447,6 +2453,32 @@ app.get("/accuracy", (_req, res) => {
   const page = renderAccuracyPage(readFileSync(`${SITE_DIR}/accuracy.html`, "utf8"), loadAccuracy());
   res.set("Cache-Control", "public, max-age=300");
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(page, { mode: MODE, path: "/accuracy" })), "/accuracy"));
+});
+
+// Swap-aggregator report card: scripts/aggregator-scan.mjs writes the data;
+// publicView() drops every aggregator that is not yet cleared to publish.
+const aggregatorTemplate = () => readFileSync(`${SITE_DIR}/aggregators.html`, "utf8");
+const sendSitePage = (res, html, path) => {
+  res.set("Cache-Control", "public, max-age=300");
+  res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));
+};
+app.get("/aggregators", (_req, res) => {
+  sendSitePage(res, renderIndexPage(aggregatorTemplate(), publicView(loadAggregators())), "/aggregators");
+});
+app.get("/aggregators.json", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=300");
+  const view = publicView(loadAggregators());
+  if (!view || !Object.keys(view.aggregators).length) {
+    return res.json({ aggregators: {}, trades: [], note: "The first edition is being checked with each aggregator before it is published." });
+  }
+  res.json(view);
+});
+app.get("/aggregators/:slug", (req, res, next) => {
+  const slug = String(req.params.slug).toLowerCase();
+  if (!/^[a-z0-9-]{1,40}$/.test(slug)) return next();
+  const html = renderDetailPage(aggregatorTemplate(), publicView(loadAggregators()), slug);
+  if (!html) return next();
+  sendSitePage(res, html, `/aggregators/${slug}`);
 });
 
 app.get("/accuracy.json", (_req, res) => {
