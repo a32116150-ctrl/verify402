@@ -160,9 +160,14 @@ export function publicView(doc, now = Date.now(), registry = REGISTRY) {
 }
 
 export function rankAggregators(view) {
+  // Rank by the share of quotes at the best price, so a missed API call is not
+  // counted as a bad price. Fewer than half the trades answered ranks below.
+  const enough = (a) => a.summary.quoted > 0 && a.summary.quoted * 2 >= a.summary.trades;
+  const share = (a) => (a.summary.quoted ? a.summary.matchedBest / a.summary.quoted : 0);
   return Object.values(view?.aggregators ?? {}).sort((a, b) =>
     (Number(b.summary.quoted > 0) - Number(a.summary.quoted > 0)) ||
-    (b.summary.matchedBest - a.summary.matchedBest) ||
+    (Number(enough(b)) - Number(enough(a))) ||
+    (share(b) - share(a)) ||
     ((b.summary.typicalShortfallBps ?? -1e9) - (a.summary.typicalShortfallBps ?? -1e9)) ||
     a.name.localeCompare(b.name));
 }
@@ -464,7 +469,7 @@ ${hist.map((h) => { const x = h.aggregators[slug]; return `<tr><td>${esc(h.date)
   <section class="tight">
     <div class="wrap">
       <div class="rc-stats">
-        ${stat(`#${rank} of ${total}`, "Rank today", "by trades at the best price")}
+        ${stat(`#${rank} of ${total}`, "Rank today", "by share of quotes at the best price")}
         ${stat(`${s.matchedBest} / ${s.quoted}`, "Best price", "within 0.10% of the best quote")}
         ${stat(shortfall(s.typicalShortfallBps), "Typical gap", "below the best quote")}
         ${stat(c.text, "Who can change the router", c.note)}
