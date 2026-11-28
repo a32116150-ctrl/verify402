@@ -213,67 +213,174 @@ export function renderTokenLimit({ quota }) {
     `<p style="margin-top:26px"><a class="btn" href="/token/pro">Get Pro, $${PRO_PRICE_USDC} for ${PRO_DAYS} days</a></p>`)}`;
 }
 
-export function renderTokenPro({ pro = null, keyFromCookie = null } = {}) {
-  return `${TOKEN_STYLE}${head("verify402 Pro.",
-    `Unlimited token checks, full reports and Telegram alerts. $${PRO_PRICE_USDC} for ${PRO_DAYS} days, paid once in USDC on Solana. No account, no card, nothing renews by itself.`)}
+const CHECKOUT_STYLE = `<style>
+.co { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border: 1px solid var(--line-strong); background: #fff; margin-top: 8px; }
+.co-sum { padding: clamp(22px, 3vw, 36px); background: var(--soft); border-right: 1px solid var(--line); display: grid; gap: 18px; align-content: start; }
+.co-pay { padding: clamp(22px, 3vw, 36px); display: grid; gap: 22px; align-content: start; }
+.co-kicker { font: 700 11px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.co-plan { font: 800 26px/1.1 var(--display); letter-spacing: -.02em; }
+.co-list { list-style: none; display: grid; gap: 9px; font-size: 15px; }
+.co-list li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+.co-list li::before { content: "✓"; color: var(--green); font-weight: 700; }
+.co-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 16px; }
+.co-total b { font: 800 30px/1 var(--display); }
+.co-steps { list-style: none; counter-reset: st; display: grid; gap: 14px; font-size: 15px; }
+.co-steps li { counter-increment: st; display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.co-steps li::before { content: counter(st); width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line-strong); font: 700 13px var(--sans); }
+.co-fine { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.co-row { display: grid; grid-template-columns: 172px 1fr; gap: 24px; align-items: center; }
+.co-qr { width: 172px; height: 172px; padding: 8px; border: 1px solid var(--line); background: #fff; }
+.co-qr svg { width: 100%; height: 100%; display: block; }
+.co-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; background: var(--ink); color: var(--paper); font: 700 16px var(--sans); text-decoration: none; border: 0; cursor: pointer; width: 100%; }
+.co-btn:hover { background: #000; }
+.co-btn[disabled] { opacity: .6; cursor: wait; }
+.co-field { display: grid; gap: 6px; }
+.co-field span { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.co-val { display: flex; border: 1px solid var(--line); background: var(--soft); }
+.co-val code { flex: 1; padding: 11px 12px; font: 500 13.5px var(--mono); overflow-wrap: anywhere; }
+.co-val button { border: 0; border-left: 1px solid var(--line); background: #fff; padding: 0 14px; font: 600 13px var(--sans); cursor: pointer; }
+.co-val button:hover { background: var(--soft); }
+.co-status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); font-weight: 600; }
+.co-status .sp { width: 14px; height: 14px; border: 2px solid var(--line-strong); border-top-color: var(--ink); border-radius: 50%; animation: cospin 1s linear infinite; flex: none; }
+.co-status.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.co-status.ok .sp { animation: none; border-color: var(--green); background: var(--green); }
+.co-status.bad { background: var(--amber-soft); color: var(--amber); }
+.co-status.bad .sp { animation: none; }
+@keyframes cospin { to { transform: rotate(360deg); } }
+.co-trust { display: grid; gap: 8px; padding: 14px 16px; border-left: 3px solid var(--green); background: var(--green-soft); font-size: 14px; }
+.co-trust b { font-weight: 700; }
+.co details summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+.co details[open] summary { margin-bottom: 14px; }
+.co-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); }
+.co-meta code { font-family: var(--mono); }
+@media (max-width: 820px) {
+  .co { grid-template-columns: 1fr; }
+  .co-sum { border-right: 0; border-bottom: 1px solid var(--line); }
+  .co-row { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+}
+</style>`;
+
+const short6 = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-6)}` : "");
+
+function orderSummary(priceText) {
+  return `<aside class="co-sum">
+      <span class="co-kicker">Order summary</span>
+      <div><div class="co-plan">verify402 Pro</div><p class="small muted" style="margin-top:6px">${PRO_DAYS}-day pass · token checks</p></div>
+      <ul class="co-list">
+        <li>Unlimited checks on Solana, Base and BNB Chain</li>
+        <li>Full reports: sell losses, holders, creator record, launch buyers</li>
+        <li>Telegram alerts on up to 20 watched tokens</li>
+        <li>Works on the web and in @${esc(TELEGRAM_BOT || "the Telegram bot")}</li>
+      </ul>
+      <div class="co-total"><span>Total</span><b>${priceText}</b></div>
+      <p class="co-fine">One-time payment in USDC on Solana. No account, no card, no subscription: it does not renew by itself. Paying again adds ${PRO_DAYS} days.</p>
+    </aside>`;
+}
+
+export function renderTokenPro({ pro = null, keyFromCookie = null, error = null } = {}) {
+  return `${TOKEN_STYLE}${CHECKOUT_STYLE}${head("verify402 Pro.",
+    `Unlimited memecoin checks, full reports and Telegram alerts. $${PRO_PRICE_USDC.toFixed(2)} for ${PRO_DAYS} days, paid once in USDC.`)}
   <section class="tight"><div class="wrap">
-    ${pro ? `<p class="lead tk-status" style="color:var(--green)">Pro is active on this browser until ${esc(new Date(pro).toISOString().slice(0, 10))}. Paying again adds ${PRO_DAYS} days.</p>` : ""}
-    <div id="tk-start">
-      <p class="lead">1. Press the button to get a payment request. 2. Pay it from any Solana wallet (Phantom, Solflare, Backpack, an exchange). 3. Pro switches on by itself within a minute, and you get a Pro key.</p>
-      <button class="btn" id="tk-buy" type="button" style="margin-top:20px">Get a payment request</button>
-    </div>
-    <div id="tk-invoice" hidden>
-      <div class="tk-pay">
-        <div class="tk-qr" id="tk-qr" aria-label="Solana Pay QR code"></div>
-        <div style="display:grid;gap:14px">
-          <p class="lead">Send exactly <b id="tk-amt"></b> USDC on Solana to:</p>
-          <div class="tk-copy" id="tk-to"></div>
-          <p class="small muted">The amount is unique to your request: that is how we match your payment, so send that exact amount. On a phone, tap <a class="textlink" id="tk-link" href="#">open in wallet</a>. Or scan the code with your wallet.</p>
-          <p class="tk-status" id="tk-status">Waiting for payment…</p>
-        </div>
+    ${pro ? `<div class="co-status ok" style="margin-bottom:22px"><span class="sp"></span>Pro is active on this browser until ${esc(new Date(pro).toISOString().slice(0, 10))}.</div>` : ""}
+    ${error ? `<div class="co-status bad" style="margin-bottom:22px"><span class="sp"></span>${esc(error)}</div>` : ""}
+    <div class="co">
+      ${orderSummary(`$${PRO_PRICE_USDC.toFixed(2)}`)}
+      <div class="co-pay">
+        <span class="co-kicker">Payment</span>
+        <ol class="co-steps">
+          <li><span><b>Create a payment request.</b> It carries its own reference, so your payment is matched to you automatically.</span></li>
+          <li><span><b>Pay $${PRO_PRICE_USDC.toFixed(2)} in USDC</b> from Phantom, Solflare, Backpack or an exchange.</span></li>
+          <li><span><b>Pro switches on by itself</b> once the payment is confirmed on-chain, usually in under a minute.</span></li>
+        </ol>
+        <button class="co-btn" id="co-start" type="button">Continue to payment</button>
+        <div class="co-trust"><span><b>Paid directly to verify402's wallet</b> on Solana, the same address published on <a class="textlink" href="/donate">our donate page</a>. We never ask for your seed phrase, never ask you to connect or sign anything else, and never message you first.</span></div>
+        <details>
+          <summary>Already have a Pro key?</summary>
+          <form method="post" action="/token/pro/key" style="display:flex;gap:10px;flex-wrap:wrap">
+            <label class="sr-only" for="tk-k">Pro key</label>
+            <input id="tk-k" name="key" type="text" ${keyFromCookie ? `value="${esc(keyFromCookie)}"` : ""} placeholder="v402_…" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-height:46px;padding:0 12px;font:500 14px var(--mono);border:1px solid var(--line-strong);background:#fff">
+            <button class="btn sm" type="submit">Activate</button>
+          </form>
+        </details>
       </div>
     </div>
-    <div id="tk-done" hidden>
-      <p class="lead tk-status" style="color:var(--green)">Payment received. Pro is on for ${PRO_DAYS} days in this browser.</p>
-      <p class="small" style="margin-top:12px">Your Pro key (save it: it switches Pro on in another browser and in the Telegram bot with <span class="mono">/key</span>):</p>
-      <div class="tk-copy" id="tk-key" style="margin-top:8px"></div>
-      <p style="margin-top:18px"><a class="btn sm" href="/token">Check a token</a></p>
+  </div></section>
+  <script>
+  (function () {
+    var b = document.getElementById("co-start");
+    b.addEventListener("click", function () {
+      b.disabled = true; b.textContent = "Creating your payment request…";
+      fetch("/token/pro/invoice", { method: "POST" }).then(function (r) { return r.json(); }).then(function (inv) {
+        if (!inv.id) throw new Error(inv.error || "failed");
+        location.href = "/token/pro/pay/" + inv.id;
+      }).catch(function () { b.disabled = false; b.textContent = "Something went wrong. Try again"; });
+    });
+  })();
+  </script>`;
+}
+
+/** The hosted payment page for one invoice (from the web or from Telegram). */
+export function renderInvoicePage(inv, { telegram = false } = {}) {
+  const paid = inv.status === "paid";
+  const expired = inv.status === "expired";
+  return `${TOKEN_STYLE}${CHECKOUT_STYLE}${head(paid ? "Payment received." : "Complete your payment.",
+    paid ? (telegram ? "Pro is active on your Telegram account. Go back to the bot and paste any token." : "Pro is active in this browser.")
+      : `Payment request <span class="mono" style="font-size:.85em">${esc(inv.id)}</span> · $${inv.priceUsdc.toFixed(2)} USDC on Solana`)}
+  <section class="tight"><div class="wrap">
+    <div class="co">
+      ${orderSummary(`$${inv.priceUsdc.toFixed(2)}`)}
+      <div class="co-pay">
+        <div class="co-status${paid ? " ok" : expired ? " bad" : ""}" id="co-status" role="status" aria-live="polite"><span class="sp"></span><span id="co-status-t">${paid ? "Paid. Pro is active." : expired ? "This payment request has expired. Create a new one." : "Waiting for your payment. This page updates by itself."}</span></div>
+        <div id="co-paybox"${paid || expired ? " hidden" : ""}>
+          <div class="co-row">
+            <div class="co-qr" id="co-qr" aria-label="Solana Pay QR code"></div>
+            <div style="display:grid;gap:12px;width:100%">
+              <a class="co-btn" href="${esc(inv.solanaPayUrl)}">Pay $${inv.priceUsdc.toFixed(2)} with a Solana wallet</a>
+              <p class="co-fine">On your phone, tap the button to open Phantom, Solflare or Backpack with everything filled in. On a computer, scan the code with your wallet app.</p>
+            </div>
+          </div>
+          <details style="margin-top:22px">
+            <summary>Paying from an exchange or typing it in by hand?</summary>
+            <div style="display:grid;gap:14px">
+              <div class="co-field"><span>Network</span><div class="co-val"><code>Solana (SPL), token USDC</code></div></div>
+              <div class="co-field"><span>Send to</span><div class="co-val"><code id="co-to">${esc(inv.payTo)}</code><button type="button" data-copy="${esc(inv.payTo)}">Copy</button></div></div>
+              <div class="co-field"><span>Exact amount (USDC)</span><div class="co-val"><code>${inv.amountUsdc.toFixed(6)}</code><button type="button" data-copy="${inv.amountUsdc.toFixed(6)}">Copy</button></div></div>
+              <p class="co-fine">Without the wallet button there is no reference attached, so we match your payment by this exact amount: the last digits are unique to your request. Send it in a single transfer. Some exchanges round amounts; if yours does, use a wallet instead.</p>
+            </div>
+          </details>
+        </div>
+        <div class="co-trust"><span><b>Check before you pay:</b> the recipient is <span class="mono">${esc(short6(inv.payTo))}</span>, verify402's wallet, the same one published on <a class="textlink" href="/donate">vex402.online/donate</a>. If a page or message shows any other address, do not pay it.</span></div>
+        <div id="co-done" hidden></div>
+        <div class="co-meta"><span>Request <code>${esc(inv.id)}</code></span><span>Valid until ${esc(inv.expiresAt.slice(0, 16).replace("T", " "))} UTC</span><span>Questions: <a class="textlink" href="https://t.me/${esc(TELEGRAM_BOT || "")}">@${esc(TELEGRAM_BOT || "")}</a></span></div>
+      </div>
     </div>
-    <form method="post" action="/token/pro/key" style="margin-top:44px;display:flex;gap:10px;flex-wrap:wrap;max-width:620px">
-      <label class="small" for="tk-k" style="flex-basis:100%">Already have a Pro key?</label>
-      <input id="tk-k" name="key" type="text" ${keyFromCookie ? `value="${esc(keyFromCookie)}"` : ""} placeholder="v402_…" style="flex:1 1 260px;min-height:46px;padding:0 12px;font:500 14px var(--mono);border:1px solid var(--line-strong);background:#fff">
-      <button class="btn sm" type="submit">Use key</button>
-    </form>
   </div></section>
   <script src="/assets/qrcode.js"></script>
   <script>
   (function () {
-    var buy = document.getElementById("tk-buy");
-    buy.addEventListener("click", function () {
-      buy.disabled = true; buy.textContent = "Creating…";
-      fetch("/token/pro/invoice", { method: "POST" }).then(function (r) { return r.json(); }).then(function (inv) {
-        if (!inv.id) throw new Error(inv.error || "failed");
-        document.getElementById("tk-start").hidden = true;
-        document.getElementById("tk-invoice").hidden = false;
-        document.getElementById("tk-amt").textContent = inv.amountUsdc.toFixed(6);
-        document.getElementById("tk-to").textContent = inv.payTo;
-        document.getElementById("tk-link").href = inv.solanaPayUrl;
-        try { var q = qrcode(0, "M"); q.addData(inv.solanaPayUrl); q.make(); document.getElementById("tk-qr").innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) {}
-        var tries = 0;
-        (function poll() {
-          fetch("/token/pro/invoice/" + inv.id).then(function (r) { return r.json(); }).then(function (s) {
-            if (s.status === "paid") {
-              document.getElementById("tk-invoice").hidden = true;
-              document.getElementById("tk-done").hidden = false;
-              document.getElementById("tk-key").textContent = s.key || "";
-              return;
-            }
-            if (++tries < 240) setTimeout(poll, 10000);
-            else document.getElementById("tk-status").textContent = "Still waiting. If you paid, reload this page in a minute.";
-          }).catch(function () { setTimeout(poll, 15000); });
-        })();
-      }).catch(function (e) { buy.disabled = false; buy.textContent = "Try again"; alert("Could not create a payment request: " + e.message); });
+    var url = ${JSON.stringify(inv.solanaPayUrl)}, id = ${JSON.stringify(inv.id)}, tg = ${telegram ? "true" : "false"};
+    try { var q = qrcode(0, "M"); q.addData(url); q.make(); document.getElementById("co-qr").innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) {}
+    document.querySelectorAll("[data-copy]").forEach(function (b) {
+      b.addEventListener("click", function () { navigator.clipboard.writeText(b.getAttribute("data-copy")).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }); });
     });
+    if (${paid || expired ? "true" : "false"}) return;
+    var st = document.getElementById("co-status"), t = document.getElementById("co-status-t"), tries = 0;
+    (function poll() {
+      fetch("/token/pro/invoice/" + id, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) {
+        if (s.status === "paid") {
+          st.className = "co-status ok"; t.textContent = "Payment confirmed. Pro is active.";
+          document.getElementById("co-paybox").hidden = true;
+          var d = document.getElementById("co-done"); d.hidden = false;
+          d.innerHTML = tg
+            ? '<p class="lead">You can close this page. The bot has switched Pro on for your Telegram account.</p>'
+            : (s.key ? '<div class="co-field"><span>Your Pro key: save it to switch Pro on in another browser or in Telegram (/key)</span><div class="co-val"><code>' + s.key + '</code><button type="button" id="co-kc">Copy</button></div></div>' : "") + '<a class="co-btn" href="/token" style="margin-top:14px">Check a token</a>';
+          var kc = document.getElementById("co-kc"); if (kc) kc.onclick = function () { navigator.clipboard.writeText(s.key); kc.textContent = "Copied"; };
+          return;
+        }
+        if (s.status === "expired") { st.className = "co-status bad"; t.textContent = "This payment request has expired."; return; }
+        if (++tries < 500) setTimeout(poll, 8000);
+      }).catch(function () { setTimeout(poll, 15000); });
+    })();
   })();
   </script>`;
 }

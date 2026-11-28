@@ -161,9 +161,13 @@ export function createInvoice(subject, now = Date.now()) {
 }
 export const getInvoice = (id) => tokenDb().prepare("SELECT * FROM invoices WHERE id = ?").get(String(id));
 
+export const SITE_URL = process.env.TOKENCHECK_SITE_URL || "https://vex402.online";
+/** The round price a wallet pays through Solana Pay (the reference identifies the invoice). */
+export const basePrice = (inv) => Math.floor(inv.amount_usdc * 100 + 1e-6) / 100;
+
 export function solanaPayUrl(inv) {
   const q = new URLSearchParams({
-    amount: String(inv.amount_usdc), "spl-token": USDC_SOLANA, reference: inv.reference,
+    amount: basePrice(inv).toFixed(2), "spl-token": USDC_SOLANA, reference: inv.reference,
     label: "verify402", message: `verify402 Pro, ${PRO_DAYS} days`,
   });
   return `solana:${payTo()}?${q}`;
@@ -172,9 +176,10 @@ export function solanaPayUrl(inv) {
 export function invoiceView(inv) {
   if (!inv) return null;
   return {
-    id: inv.id, status: inv.status, amountUsdc: inv.amount_usdc, payTo: payTo(), token: "USDC (Solana)",
+    id: inv.id, status: inv.status, priceUsdc: basePrice(inv), amountUsdc: inv.amount_usdc, payTo: payTo(), token: "USDC (Solana)",
+    payPage: `${SITE_URL}/token/pro/pay/${inv.id}`, paidAt: inv.paid_at ? new Date(inv.paid_at).toISOString() : null,
     reference: inv.reference, solanaPayUrl: solanaPayUrl(inv), createdAt: new Date(inv.created_at).toISOString(),
-    expiresAt: new Date(inv.created_at + INVOICE_TTL_MS).toISOString(), tx: inv.tx ?? null,
+    expiresAt: new Date(inv.created_at + INVOICE_TTL_MS * 24).toISOString(), tx: inv.tx ?? null,
   };
 }
 
@@ -231,7 +236,7 @@ export async function scanPayments({ rpc = solRpc, now = Date.now() } = {}) {
     if (got <= 0) continue;
     const keys = (tx?.transaction?.message?.accountKeys ?? []).map((k) => (typeof k === "string" ? k : k.pubkey));
     const when = (tx?.blockTime ?? s.blockTime ?? now / 1000) * 1000;
-    const inv = open.find((i) => i.status === "open" && keys.includes(i.reference) && got + 1e-9 >= i.amount_usdc)
+    const inv = open.find((i) => i.status === "open" && keys.includes(i.reference) && got + 1e-9 >= basePrice(i))
       ?? open.find((i) => i.status === "open" && Math.abs(got - i.amount_usdc) < 5e-7 && when >= i.created_at - 60_000);
     if (inv) { markPaid(inv, s.signature, now); inv.status = "paid"; matched++; }
   }

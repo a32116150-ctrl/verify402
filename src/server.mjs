@@ -69,9 +69,9 @@ import { loadAccuracy, renderAccuracyPage } from "./accuracy.mjs";
 import { loadAggregators, publicView, renderIndexPage, renderDetailPage } from "./aggregators.mjs";
 import {
   runTokenCheck, takeQuota, refundQuota, ipSubject, keySubject, proUntil, isProKey, extractToken, detectChain,
-  createInvoice, settleInvoice, getInvoice, newProKey, payTo, scanPayments, openInvoices,
+  createInvoice, settleInvoice, getInvoice, invoiceView, newProKey, payTo, scanPayments, openInvoices,
 } from "./tokencheck.mjs";
-import { renderTokenHome, renderTokenResult, renderTokenLimit, renderTokenPro } from "./tokencheck-page.mjs";
+import { renderTokenHome, renderTokenResult, renderTokenLimit, renderTokenPro, renderInvoicePage } from "./tokencheck-page.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -2506,6 +2506,11 @@ app.post("/token/pro/invoice", (req, res) => {
     res.status(503).json({ error: "could not create a payment request" });
   }
 });
+app.get("/token/pro/pay/:id", (req, res, next) => {
+  const inv = getInvoice(req.params.id);
+  if (!inv) return next();
+  tokenPage(res, renderInvoicePage(invoiceView(inv), { telegram: inv.subject.startsWith("tg:") }), "/token/pro", { noindex: true, title: "Complete your payment — verify402 Pro" });
+});
 let lastPaymentScan = 0;
 app.get("/token/pro/invoice/:id", async (req, res) => {
   const inv = getInvoice(req.params.id);
@@ -2523,7 +2528,7 @@ app.get("/token/pro/invoice/:id", async (req, res) => {
 });
 app.post("/token/pro/key", express.urlencoded({ extended: false, limit: "2kb" }), (req, res) => {
   const key = String(req.body?.key ?? "").trim();
-  if (!isProKey(key)) return tokenPage(res, renderTokenPro({}).replace("<div id=\"tk-start\">", '<p class="lead" style="color:var(--red)">That key is not active. Check it, or buy Pro below.</p><div id="tk-start">'), "/token/pro", { noindex: true });
+  if (!isProKey(key)) return tokenPage(res, renderTokenPro({ error: "That Pro key is not active. Check it for typos, or get Pro below." }), "/token/pro", { noindex: true });
   res.set("Set-Cookie", `v402pro=${key}; Max-Age=${60 * 86400}; ${cookieOpts}`);
   res.redirect(303, "/token");
 });

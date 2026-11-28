@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// verify402 Telegram bot: paste a token (address or link), get the check.
-// Free: FREE_DAILY checks a day per chat. Pro (USDC on Solana): unlimited,
-// full reports, and alerts on watched tokens.
+// verify402 Telegram bot (@Vex402_bot): paste a token (address or link), get
+// a risk check. Free: FREE_DAILY checks a day per chat. Pro (USDC on Solana,
+// paid on the hosted checkout page): unlimited full reports and alerts.
 //
 // Needs TELEGRAM_BOT_TOKEN plus the same env as the site (engine URL/token,
 // PAY_TO_SVM, SOLANA_RPC_URL). Long polling; no webhook, no public port.
@@ -9,18 +9,20 @@
 // usage: node scripts/telegram-bot.mjs
 
 import {
-  runTokenCheck, takeQuota, tgSubject, keySubject, proUntil, isProKey, extractToken, detectChain,
-  createInvoice, scanPayments, refundQuota, tokenDb, telegramText, addWatch, removeWatch, listWatches, dueWatches,
+  runTokenCheck, takeQuota, refundQuota, tgSubject, keySubject, proUntil, isProKey, extractToken, detectChain,
+  createInvoice, scanPayments, getInvoice, invoiceView, tokenDb, addWatch, removeWatch, listWatches, dueWatches,
   saveWatch, snapshotOf, alertChanges, FREE_DAILY, PRO_PRICE_USDC, PRO_DAYS, MAX_WATCHES, CHAIN_NAME,
-  LEVEL_ICON, LEVEL_LABEL, payTo,
+  LEVEL_ICON, LEVEL_LABEL, payTo, money, price, ago, SITE_URL,
 } from "../src/tokencheck.mjs";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 if (!TOKEN) { console.error("telegram-bot: TELEGRAM_BOT_TOKEN is not set"); process.exit(2); }
 const API = `https://api.telegram.org/bot${TOKEN}`;
-const SITE = "https://vex402.online";
 const WATCH_EVERY_MS = 15 * 60_000;
+const PRICE = `$${PRO_PRICE_USDC.toFixed(2)}`;
+const SITE_HOST = SITE_URL.replace("https://", "");
 
+// ── Telegram plumbing ───────────────────────────────────────────────────
 async function tg(method, body) {
   const r = await fetch(`${API}/${method}`, {
     method: "POST", headers: { "content-type": "application/json" },
@@ -30,7 +32,11 @@ async function tg(method, body) {
   if (!j.ok && method !== "getUpdates") console.error(`telegram ${method}: ${j.description ?? r.status}`);
   return j;
 }
-const send = (chat, text, extra = {}) => tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true, ...extra });
+const kb = (rows) => ({ reply_markup: { inline_keyboard: rows.filter((r) => r.length) } });
+const send = (chat, text, extra = {}) => tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", link_preview_options: { is_disabled: true }, ...extra });
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const shortAddr = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? "");
+const day = (ms) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const state = {
   get: (k) => tokenDb().prepare("SELECT v FROM tg_state WHERE k = ?").get(k)?.v ?? null,
@@ -40,24 +46,196 @@ const linkedKey = (chat) => state.get(`key:${chat}`);
 const subjectsFor = (chat) => [tgSubject(chat), ...(linkedKey(chat) ? [keySubject(linkedKey(chat))] : [])];
 const proFor = (chat) => subjectsFor(chat).map((s) => proUntil(s)).filter(Boolean).sort((a, b) => b - a)[0] ?? null;
 
-const HELP = `<b>verify402 token check</b>
-Paste a token address or a link (Dexscreener, pump.fun, four.meme, BscScan…). You get one plain answer and the reasons: can you sell it, who holds it, what the creator did before, what the contract allows.
+const BTN = {
+  pro: { text: "⭐ Upgrade to Pro", callback_data: "pro" },
+  help: { text: "How it works", callback_data: "help" },
+  site: { text: "Website", url: `${SITE_URL}/token` },
+  plan: { text: "My plan", callback_data: "plan" },
+};
 
-Works on <b>Solana</b>, <b>Base</b> and <b>BNB Chain</b>. For a 0x address on BNB, add "bsc" (example: <code>bsc 0x…</code>).
+// ── messages ────────────────────────────────────────────────────────────
+const WELCOME = `<b>verify402 · Token Check</b>
+Independent risk checks for memecoins on Solana, Base and BNB Chain.
 
-Free: ${FREE_DAILY} checks a day, verdict + top warnings.
-Pro: $${PRO_PRICE_USDC} / ${PRO_DAYS} days in USDC on Solana: unlimited full reports + alerts.
+<b>How to use</b>
+Send a contract address, or a link from Dexscreener, pump.fun, four.meme, Birdeye or BscScan.
 
-/pro – get Pro
-/key v402_… – use a Pro key bought on the website
-/watch &lt;address&gt; – alert me when this token changes (Pro)
-/list – my watched tokens
-/unwatch &lt;address or symbol&gt;
-/status – my plan
+<b>Every check covers</b>
+• Exit: can you sell, and what it costs you
+• Control: what the creator can still change
+• Holders: who owns the supply, launch snipers
+• Creator: their track record of launches
 
-Facts, not financial advice.`;
+<b>Free:</b> ${FREE_DAILY} checks a day
+<b>Pro:</b> unlimited full reports and alerts, ${PRICE} for ${PRO_DAYS} days
 
+<i>Facts and risk signals, not financial advice.</i>`;
+
+const HELP = `<b>How it works</b>
+
+<b>1. Send a token</b>
+Paste the contract address or a link. Solana is detected automatically. For BNB Chain, links from BscScan, PancakeSwap or four.meme are detected; for a bare 0x address, write <code>bsc 0x…</code>.
+
+<b>2. Read the verdict</b>
+🔴 High risk · 🟠 Risky · 🟡 Be careful · 🟢 No major red flags
+Each verdict lists the reasons in plain language.
+
+<b>3. Watch it (Pro)</b>
+/watch &lt;address&gt; and the bot checks it every 15 minutes. You get a message if the creator sells, liquidity is pulled, the tax changes or the verdict gets worse.
+
+<b>Commands</b>
+/pro · upgrade
+/plan · your plan
+/watch · /list · /unwatch · alerts
+/key · activate a key bought on the website`;
+
+const PRO_OFFER = `<b>verify402 Pro</b>
+${PRO_DAYS}-day pass · <b>${PRICE} USDC</b>
+One-time payment. No subscription, nothing renews by itself.
+
+✓ Unlimited checks
+✓ Full reports: sell losses, top holders, creator record, launch buyers
+✓ Alerts on up to ${MAX_WATCHES} tokens
+✓ Same pass works on ${SITE_HOST}
+
+<b>How payment works</b>
+You pay on our checkout page at ${SITE_HOST}, from any Solana wallet (Phantom, Solflare, Backpack) or an exchange. Pro switches on automatically once the payment is confirmed on-chain, usually within a minute, and this bot confirms it here.
+
+🔒 We never ask for your seed phrase, never ask you to connect or sign anything except the payment itself, and never message you first.`;
+
+function resultCard(r, { pro, left }) {
+  if (!r?.ok) return { text: `<b>Could not check this token</b>\n${esc(r?.error ?? "Unknown error")}.\n\nCheck the address and the chain, then try again. This did not use one of your free checks.`, extra: {} };
+  const t = r.token ?? {};
+  const m = r.market ?? {};
+  const L = [];
+  L.push(`<b>${esc(t.symbol ? `$${t.symbol}` : "Token")}</b>${t.name ? ` · ${esc(t.name)}` : ""}`);
+  L.push(`${CHAIN_NAME[r.chain]} · <code>${esc(r.address)}</code>`);
+  L.push("");
+  L.push(`${LEVEL_ICON[r.verdict.level]} <b>${esc(LEVEL_LABEL[r.verdict.level])}</b>`);
+  L.push(`<i>${esc(r.verdict.headline)}</i>`);
+  L.push("");
+  L.push("<b>Market</b>");
+  L.push(`Price ${price(m.priceUsd)} · MC ${money(m.mcapUsd)}`);
+  L.push(`Liquidity ${money(m.liquidityUsd)} · Vol 24h ${money(m.volume24hUsd)}`);
+  L.push(`${m.holderCount ? `Holders ${Number(m.holderCount).toLocaleString("en-US")} · ` : ""}Age ${ago(t.ageMinutes)}`);
+  L.push("");
+  const icon = { critical: "⛔", high: "⚠️", medium: "🔸", low: "▫️", info: "ℹ️", good: "✅" };
+  const warnings = r.findings.filter((f) => ["critical", "high", "medium"].includes(f.severity));
+  const shown = pro ? r.findings.filter((f) => f.severity !== "info" || f.code === "curve") : [...warnings, ...r.findings.filter((f) => f.severity === "good")].slice(0, 3);
+  L.push(`<b>${pro ? "Findings" : "Top findings"}</b>`);
+  for (const f of shown) L.push(`${icon[f.severity] ?? "•"} ${esc(f.title)}`);
+  if (pro) {
+    const sells = (r.sell ?? []).filter((s) => s.ok);
+    if (sells.length) { L.push(""); L.push("<b>Exit test</b> (real sell quotes now)"); L.push(sells.map((s) => `$${s.usd.toLocaleString("en-US")} → −${s.lossPct.toFixed(1)}%`).join(" · ")); }
+    if (r.dev) { L.push(""); L.push("<b>Creator</b>"); L.push(`<code>${esc(shortAddr(r.dev.address))}</code>${r.dev.holdingPct != null ? ` · holds ${r.dev.holdingPct.toFixed(2)}%` : ""}${r.dev.tokensLaunched != null ? ` · ${r.dev.tokensLaunched} tokens launched` : ""}`); }
+    const e = r.launch?.early;
+    if (e?.status === "ok") L.push(`Launch: ${e.wallets} wallet${e.wallets === 1 ? "" : "s"} bought ${e.pctOfSupply?.toFixed(1)}% in the first 2 blocks`);
+  } else {
+    const more = r.findings.length - shown.length;
+    L.push("");
+    L.push(`🔒 <i>${more > 0 ? `${more} more findings, ` : ""}exit test, holders and creator record are in Pro.</i>`);
+  }
+  L.push("");
+  L.push(pro ? `<i>Pro · checked ${r.checkedAt.slice(11, 16)} UTC · not financial advice</i>` : `<i>Free plan · ${left} check${left === 1 ? "" : "s"} left today · not financial advice</i>`);
+  const rows = [
+    [{ text: "Full report", url: `${SITE_URL}/token/${r.chain}/${r.address}` }, ...(m.dexUrl ? [{ text: "Chart", url: m.dexUrl }] : [])],
+    [pro ? { text: "🔔 Watch this token", callback_data: `w:${r.chain}:${r.address}` } : BTN.pro, { text: "↻ Re-check", callback_data: `c:${r.chain}:${r.address}` }],
+  ];
+  return { text: L.join("\n"), extra: kb(rows) };
+}
+
+// ── actions ─────────────────────────────────────────────────────────────
 const lastAsk = new Map();
+
+async function doCheck(chat, chain, address, { guessed = false } = {}) {
+  const now = Date.now();
+  if (now - (lastAsk.get(chat) ?? 0) < 2500) return;
+  lastAsk.set(chat, now);
+  const pro = proFor(chat);
+  const q = takeQuota(subjectsFor(chat));
+  if (!q.allowed) {
+    return send(chat, `<b>Daily limit reached</b>\nYou have used today's ${FREE_DAILY} free checks. They reset at 00:00 UTC.\n\nPro gives you unlimited full reports and alerts for ${PRICE} (${PRO_DAYS} days).`, kb([[BTN.pro]]));
+  }
+  await tg("sendChatAction", { chat_id: chat, action: "typing" });
+  const r = await runTokenCheck({ chain, address });
+  if (!r?.ok && !q.pro) refundQuota(subjectsFor(chat));
+  const card = resultCard(r, { pro: Boolean(pro), left: q.left });
+  if (guessed && chain === "base" && r?.ok) card.text += `\n\n<i>Checked on Base. Is it a BNB Chain token? Send: bsc ${esc(address)}</i>`;
+  return send(chat, card.text, card.extra);
+}
+
+async function doPro(chat) {
+  if (!payTo()) return send(chat, "Payments are temporarily unavailable. Please try again later.");
+  const pro = proFor(chat);
+  let inv = null;
+  const prevId = state.get(`openinv:${chat}`);
+  const prev = prevId ? getInvoice(prevId) : null;
+  if (prev && prev.status === "open" && Date.now() - prev.created_at < 20 * 3600_000) inv = invoiceView(prev);
+  if (!inv) { inv = createInvoice(tgSubject(chat)); state.set(`openinv:${chat}`, inv.id); }
+  const top = pro ? `✅ <i>Pro is active until ${day(pro)}. Paying again adds ${PRO_DAYS} days.</i>\n\n` : "";
+  return send(chat, `${top}${PRO_OFFER}`, kb([
+    [{ text: `Continue to secure checkout · ${PRICE}`, url: inv.payPage }],
+    [{ text: "Paying from an exchange?", callback_data: `x:${inv.id}` }],
+    [{ text: "I've paid · check status", callback_data: `s:${inv.id}` }],
+  ]));
+}
+
+async function doExchange(chat, id) {
+  const inv = invoiceView(getInvoice(id));
+  if (!inv || inv.status !== "open") return send(chat, "This payment request is no longer open. Use /pro to start a new one.");
+  return send(chat, `<b>Paying from an exchange</b>
+
+Withdraw <b>USDC</b> on the <b>Solana</b> network.
+
+Address
+<code>${inv.payTo}</code>
+
+Exact amount
+<code>${inv.amountUsdc.toFixed(6)}</code>
+
+The last digits are unique to your request: that is how we match an exchange payment, which cannot carry a reference. Send it in one withdrawal. If your exchange rounds the amount, use the checkout page with a wallet instead.
+
+Recipient check: <code>${shortAddr(inv.payTo)}</code> is verify402's wallet, published at ${SITE_HOST}/donate.`, kb([
+    [{ text: "Copy address", copy_text: { text: inv.payTo } }, { text: "Copy amount", copy_text: { text: inv.amountUsdc.toFixed(6) } }],
+    [{ text: "I've paid · check status", callback_data: `s:${inv.id}` }],
+  ]));
+}
+
+async function doStatus(chat, id) {
+  try { await scanPayments(); } catch {}
+  const inv = getInvoice(id);
+  if (!inv || inv.subject !== tgSubject(chat)) return send(chat, "Payment request not found. Use /pro to start a new one.");
+  if (inv.status === "paid") { state.set(`notified:${inv.id}`, ""); return notifyOne(inv); }
+  if (inv.status === "expired") return send(chat, "This payment request has expired. Use /pro to start a new one.");
+  return send(chat, `<b>Not received yet</b>\nNo matching payment is on-chain yet. Solana payments usually confirm within a minute; this bot will message you as soon as it arrives.\n\nRequest <code>${inv.id}</code>`,
+    kb([[{ text: "Open checkout", url: invoiceView(inv).payPage }], [{ text: "Check again", callback_data: `s:${inv.id}` }]]));
+}
+
+async function doWatch(chat, chain, address) {
+  if (!proFor(chat)) return send(chat, `<b>Alerts are part of Pro</b>\nWatch up to ${MAX_WATCHES} tokens and get a message when the creator sells, liquidity is pulled, the tax changes or the verdict gets worse.`, kb([[BTN.pro]]));
+  const r = await runTokenCheck({ chain, address });
+  if (!r?.ok) return send(chat, `Could not check that token: ${esc(r?.error ?? "unknown error")}`);
+  const add = addWatch(chat, r.chain, r.address, snapshotOf(r), r.token?.symbol ?? null);
+  if (!add.ok) return send(chat, esc(add.error));
+  return send(chat, `🔔 <b>Watching $${esc(r.token?.symbol ?? "token")}</b> on ${CHAIN_NAME[r.chain]}\nChecked every 15 minutes. You will get a message if the creator sells, liquidity drops, the tax changes or the verdict gets worse.\n\nNow: ${LEVEL_ICON[r.verdict.level]} ${LEVEL_LABEL[r.verdict.level]}`,
+    kb([[{ text: "My watch list", callback_data: "list" }, { text: "Stop watching", callback_data: `u:${r.address}` }]]));
+}
+
+async function doPlan(chat) {
+  const pro = proFor(chat);
+  const n = listWatches(chat).length;
+  if (pro) return send(chat, `<b>Your plan: Pro</b>\nActive until <b>${day(pro)}</b>\nWatching ${n} of ${MAX_WATCHES} tokens`, kb([[{ text: `Extend by ${PRO_DAYS} days`, callback_data: "pro" }]]));
+  return send(chat, `<b>Your plan: Free</b>\n${FREE_DAILY} checks a day, verdict and top findings.\n\nPro: unlimited full reports and alerts, ${PRICE} for ${PRO_DAYS} days.`, kb([[BTN.pro]]));
+}
+
+async function doList(chat) {
+  const w = listWatches(chat);
+  if (!w.length) return send(chat, "<b>Watch list</b>\nEmpty. Send /watch followed by an address (Pro).");
+  return send(chat, `<b>Watch list</b> (${w.length}/${MAX_WATCHES})\n${w.map((x) => `• ${x.label ? `<b>$${esc(x.label)}</b> · ` : ""}${CHAIN_NAME[x.chain]} · <code>${esc(shortAddr(x.address))}</code>`).join("\n")}`,
+    kb(w.slice(0, 10).map((x) => [{ text: `Stop ${x.label ? `$${x.label}` : shortAddr(x.address)}`, callback_data: `u:${x.address}` }])));
+}
+
+// ── routing ─────────────────────────────────────────────────────────────
 async function handle(msg) {
   const chat = String(msg.chat?.id ?? "");
   const text = String(msg.text ?? "").trim();
@@ -65,90 +243,69 @@ async function handle(msg) {
   const [cmdRaw, ...args] = text.split(/\s+/);
   const cmd = cmdRaw.startsWith("/") ? cmdRaw.slice(1).split("@")[0].toLowerCase() : null;
 
-  if (cmd === "start" || cmd === "help") return send(chat, HELP);
-
-  if (cmd === "status") {
-    const pro = proFor(chat);
-    const watches = listWatches(chat).length;
-    return send(chat, pro
-      ? `Plan: <b>Pro</b> until ${new Date(pro).toISOString().slice(0, 10)}.\nWatching ${watches} of ${MAX_WATCHES} tokens.`
-      : `Plan: <b>Free</b> (${FREE_DAILY} checks a day).\n/pro for unlimited full reports and alerts.`);
-  }
-
-  if (cmd === "pro") {
-    if (!payTo()) return send(chat, "Payments are not set up yet. Please try again later.");
-    const inv = createInvoice(tgSubject(chat));
-    state.set(`inv:${inv.id}`, chat);
-    return send(chat, `<b>verify402 Pro</b>: unlimited full reports and alerts for ${PRO_DAYS} days.
-
-Send <b>exactly ${inv.amountUsdc.toFixed(6)} USDC</b> on <b>Solana</b> to:
-<code>${inv.payTo}</code>
-
-The amount is unique to you: that is how we match your payment, so send that exact number. Pro switches on by itself within a minute and I will message you. Request valid for 24 hours.
-
-Wallet link: ${inv.solanaPayUrl.replace(/&/g, "&amp;")}`);
-  }
-
+  if (cmd === "start") return send(chat, WELCOME, kb([[BTN.pro, BTN.help], [BTN.site]]));
+  if (cmd === "help") return send(chat, HELP, kb([[BTN.pro, BTN.site]]));
+  if (cmd === "plan" || cmd === "status") return doPlan(chat);
+  if (cmd === "pro") return doPro(chat);
+  if (cmd === "list") return doList(chat);
   if (cmd === "key") {
     const key = args[0];
-    if (!isProKey(key)) return send(chat, "That key is not active. Keys look like <code>v402_…</code>. Get one with /pro or on the website.");
+    if (!isProKey(key)) return send(chat, "<b>Key not recognised</b>\nPro keys look like <code>v402_…</code> and are shown after paying on the website.");
     state.set(`key:${chat}`, key);
-    return send(chat, `Pro key linked. Pro until ${new Date(proUntil(keySubject(key))).toISOString().slice(0, 10)}.`);
+    return send(chat, `✅ <b>Pro key activated</b>\nPro is active until ${day(proUntil(keySubject(key)))}.`);
   }
-
-  if (cmd === "list") {
-    const w = listWatches(chat);
-    if (!w.length) return send(chat, "You are not watching any token. Use /watch &lt;address&gt; (Pro).");
-    return send(chat, `<b>Watching</b>\n${w.map((x) => `• ${x.label ? `<b>${x.label}</b> ` : ""}${CHAIN_NAME[x.chain]} <code>${x.address}</code>`).join("\n")}`);
-  }
-
   if (cmd === "unwatch") {
     const n = args[0] ? removeWatch(chat, args[0].replace(/^\$/, "")) : 0;
-    return send(chat, n ? "Stopped watching." : "Not found in your list. /list shows what you watch.");
+    return send(chat, n ? "Removed from your watch list." : "Not on your watch list. /list shows what you watch.");
   }
 
-  // A check (plain message with an address) or /watch
   const found = extractToken(cmd === "watch" || cmd === "check" ? args.join(" ") : text);
   if (!found) {
-    if (cmd) return send(chat, "I did not understand that. /help shows what I can do.");
-    return send(chat, "Paste a token address or a link and I will check it. /help for more.");
+    if (cmd) return send(chat, "Unknown command. /help lists what this bot can do.");
+    return send(chat, "Send a contract address or a token link to check it.", kb([[BTN.help]]));
   }
-  const now = Date.now();
-  if (now - (lastAsk.get(chat) ?? 0) < 3000) return;
-  lastAsk.set(chat, now);
   const chain = detectChain(found.address, found.guessed ? "" : found.chain) ?? found.chain;
+  if (cmd === "watch") return doWatch(chat, chain, found.address);
+  return doCheck(chat, chain, found.address, { guessed: found.guessed });
+}
 
-  if (cmd === "watch") {
-    if (!proFor(chat)) return send(chat, `Alerts are a Pro feature. /pro to get it ($${PRO_PRICE_USDC} for ${PRO_DAYS} days).`);
-    const r = await runTokenCheck({ chain, address: found.address });
-    if (!r?.ok) return send(chat, `Could not check that token: ${r?.error ?? "unknown error"}`);
-    const add = addWatch(chat, r.chain, r.address, snapshotOf(r), r.token?.symbol ?? null);
-    if (!add.ok) return send(chat, add.error);
-    return send(chat, `Watching <b>${r.token?.symbol ?? "token"}</b> on ${CHAIN_NAME[r.chain]}. I check it every 15 minutes and message you if the creator sells, liquidity drops, the tax changes, or the verdict gets worse.\n\nNow: ${LEVEL_ICON[r.verdict.level]} ${LEVEL_LABEL[r.verdict.level]}`);
-  }
-
-  const pro = proFor(chat);
-  const q = takeQuota(subjectsFor(chat));
-  if (!q.allowed) return send(chat, `You used today's ${FREE_DAILY} free checks (reset at midnight UTC).\n/pro for unlimited checks: $${PRO_PRICE_USDC} for ${PRO_DAYS} days in USDC.`);
-  await tg("sendChatAction", { chat_id: chat, action: "typing" });
-  const r = await runTokenCheck({ chain, address: found.address });
-  if (!r?.ok && !q.pro) refundQuota(subjectsFor(chat));
-  let out = telegramText(r, { siteUrl: SITE, full: Boolean(pro) });
-  if (found.guessed && chain === "base" && r?.ok) out += `\n\n<i>Checked on Base. For BNB Chain send: bsc ${found.address}</i>`;
-  if (!pro && q.left <= 2) out += `\n\n${q.left} free check${q.left === 1 ? "" : "s"} left today.`;
-  return send(chat, out);
+async function handleCallback(cq) {
+  const chat = String(cq.message?.chat?.id ?? "");
+  const data = String(cq.data ?? "");
+  await tg("answerCallbackQuery", { callback_query_id: cq.id });
+  if (!chat) return;
+  const [kind, a, b] = data.split(":");
+  if (kind === "pro") return doPro(chat);
+  if (kind === "help") return send(chat, HELP, kb([[BTN.pro, BTN.site]]));
+  if (kind === "plan") return doPlan(chat);
+  if (kind === "list") return doList(chat);
+  if (kind === "x") return doExchange(chat, a);
+  if (kind === "s") return doStatus(chat, a);
+  if (kind === "w") return doWatch(chat, a, b);
+  if (kind === "c") return doCheck(chat, a, b);
+  if (kind === "u") { const n = removeWatch(chat, a); return send(chat, n ? "Removed from your watch list." : "Already removed."); }
 }
 
 // ── background: payments and alerts ────────────────────────────────────
+async function notifyOne(inv) {
+  if (state.get(`notified:${inv.id}`)) return;
+  state.set(`notified:${inv.id}`, "1");
+  const chat = inv.subject.slice(3);
+  return send(chat, `✅ <b>Payment confirmed</b>
+verify402 Pro is active until <b>${day(proUntil(inv.subject))}</b>.
+
+<b>Receipt</b>
+Plan: Pro, ${PRO_DAYS} days
+Request: <code>${inv.id}</code>
+Transaction: <a href="https://solscan.io/tx/${inv.tx}">${shortAddr(inv.tx)}</a>
+
+Send any token for a full report, or /watch an address for alerts.`, kb([[BTN.help, BTN.plan]]));
+}
+
 async function notifyPaid() {
   try { await scanPayments(); } catch (e) { console.error("payment scan:", e.message); }
-  const paid = tokenDb().prepare("SELECT id, subject FROM invoices WHERE status = 'paid' AND subject LIKE 'tg:%' AND paid_at > ?").all(Date.now() - 86_400_000);
-  for (const inv of paid) {
-    if (state.get(`notified:${inv.id}`)) continue;
-    state.set(`notified:${inv.id}`, "1");
-    const chat = inv.subject.slice(3);
-    await send(chat, `✅ Payment received. <b>Pro is on</b> until ${new Date(proUntil(inv.subject)).toISOString().slice(0, 10)}.\nUnlimited full reports, and /watch for alerts.`);
-  }
+  const paid = tokenDb().prepare("SELECT * FROM invoices WHERE status = 'paid' AND subject LIKE 'tg:%' AND paid_at > ?").all(Date.now() - 86_400_000);
+  for (const inv of paid) await notifyOne(inv);
 }
 
 async function runAlerts() {
@@ -160,9 +317,35 @@ async function runAlerts() {
     const changes = alertChanges(JSON.parse(w.snapshot ?? "null"), next);
     saveWatch(w, next);
     if (changes.length) {
-      await send(w.chat, `🚨 <b>${r.token?.symbol ?? "Token"}</b> (${CHAIN_NAME[r.chain]}) changed:\n${changes.map((c) => `• ${c}`).join("\n")}\n\nNow: ${LEVEL_ICON[r.verdict.level]} ${LEVEL_LABEL[r.verdict.level]}\n<a href="${SITE}/token/${r.chain}/${r.address}">Full report</a>`);
+      await send(w.chat, `🚨 <b>Alert · $${esc(r.token?.symbol ?? "token")}</b> on ${CHAIN_NAME[r.chain]}\n\n${changes.map((c) => `• ${esc(c)}`).join("\n")}\n\nVerdict now: ${LEVEL_ICON[r.verdict.level]} <b>${LEVEL_LABEL[r.verdict.level]}</b>`,
+        kb([[{ text: "Full report", url: `${SITE_URL}/token/${r.chain}/${r.address}` }, ...(r.market?.dexUrl ? [{ text: "Chart", url: r.market.dexUrl }] : [])], [{ text: "Stop watching", callback_data: `u:${r.address}` }]]));
     }
   }
+}
+
+// ── profile and main loop ───────────────────────────────────────────────
+async function setupProfile() {
+  await tg("setMyCommands", { commands: [
+    { command: "start", description: "Welcome and how to check a token" },
+    { command: "pro", description: `Upgrade to Pro (${PRICE} / ${PRO_DAYS} days)` },
+    { command: "plan", description: "Your plan and Pro expiry" },
+    { command: "watch", description: "Get alerts on a token (Pro)" },
+    { command: "list", description: "Your watch list" },
+    { command: "help", description: "How it works" },
+  ] });
+  await tg("setMyShortDescription", { short_description: "Memecoin risk checks for Solana, Base and BNB Chain. Paste a token, get a plain-language verdict. By verify402." });
+  await tg("setMyDescription", { description: `Check a memecoin before you trade it.
+
+Paste a contract address or a Dexscreener / pump.fun / four.meme link and get one plain verdict with the reasons:
+• Can you sell, and what it costs
+• What the creator can still change
+• Who holds the supply
+• The creator's track record
+
+Solana, Base and BNB Chain. ${FREE_DAILY} free checks a day.
+
+By verify402 · ${SITE_HOST}
+Facts and risk signals, not financial advice.` });
 }
 
 let stopping = false;
@@ -172,22 +355,17 @@ process.on("SIGINT", () => { stopping = true; });
 setInterval(() => { notifyPaid().catch(() => {}); }, 20_000);
 setInterval(() => { runAlerts().catch((e) => console.error("alerts:", e.message)); }, 60_000);
 
-await tg("setMyCommands", { commands: [
-  { command: "help", description: "How it works" },
-  { command: "pro", description: "Get Pro (unlimited + alerts)" },
-  { command: "watch", description: "Alert me when a token changes" },
-  { command: "list", description: "My watched tokens" },
-  { command: "status", description: "My plan" },
-] });
+await setupProfile().catch((e) => console.error("profile:", e.message));
 console.log("telegram-bot: running");
 let offset = Number(state.get("offset") ?? 0);
 while (!stopping) {
-  const j = await tg("getUpdates", { offset, timeout: 50, allowed_updates: ["message"] }).catch(() => null);
+  const j = await tg("getUpdates", { offset, timeout: 50, allowed_updates: ["message", "callback_query"] }).catch(() => null);
   if (!j?.ok) { await new Promise((r) => setTimeout(r, 3000)); continue; }
   for (const u of j.result) {
     offset = u.update_id + 1;
     state.set("offset", offset);
     if (u.message) handle(u.message).catch((e) => console.error("handle:", e.message));
+    if (u.callback_query) handleCallback(u.callback_query).catch((e) => console.error("callback:", e.message));
   }
 }
 process.exit(0);
