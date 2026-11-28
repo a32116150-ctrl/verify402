@@ -1,18 +1,18 @@
 {
  "spec": "verify402/board@1",
- "generatedAt": "2026-11-28T00:36:44.882Z",
- "scanStartedAt": "2026-11-28T00:36:41.095Z",
- "scanSeconds": 67,
+ "generatedAt": "2026-11-28T14:21:06.110Z",
+ "scanStartedAt": "2026-11-28T14:21:02.105Z",
+ "scanSeconds": 71,
  "source": "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources",
- "catalogTotal": 90245,
+ "catalogTotal": 90129,
  "scanned": 300,
  "method": "first 300 catalog entries in the API's own order, one read-only request each (3 in flight, 400 ms apart, 6 s timeout, no wallet, no payment, no credentials forwarded)",
  "counts": {
-  "pass": 240,
+  "pass": 241,
   "caution": 48,
   "refused": 6,
   "block": 0,
-  "unreachable": 6
+  "unreachable": 5
  },
  "caveats": [
   "One read-only request per endpoint at the time shown. A 402 may differ by method, path, payload, or day.",
@@ -25,8 +25,8 @@
   {
    "resource": "https://keyring-agent.blockchhub.link/api/send-native",
    "method": "GET",
-   "calls30d": 12637,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 12576,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -38,8 +38,8 @@
   {
    "resource": "https://ax1-new.vercel.app/api/dashboard/q-verdict/resource",
    "method": "POST",
-   "calls30d": 312851,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 322129,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -49,8 +49,8 @@
   {
    "resource": "https://keyring-agent.blockchhub.link/api/send-token",
    "method": "GET",
-   "calls30d": 12753,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 12696,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -62,8 +62,8 @@
   {
    "resource": "https://x402.clashofcoins.com/shop/x402/buy",
    "method": "POST",
-   "calls30d": 137880,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 140499,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -73,8 +73,8 @@
   {
    "resource": "https://x402.tbs-digital.com/weather/current",
    "method": "GET",
-   "calls30d": 1436,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 1437,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -84,8 +84,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/quote",
    "method": "GET",
-   "calls30d": 93769,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96218,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -95,8 +95,8 @@
   {
    "resource": "https://api.agents-trust.com/recommend",
    "method": "GET",
-   "calls30d": 28543,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 28250,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -106,8 +106,8 @@
   {
    "resource": "https://api.exa.ai/search",
    "method": "POST",
-   "calls30d": 11478,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 11465,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "multiple_payees",
@@ -120,8 +120,8 @@
   {
    "resource": "https://blockrun.ai/api/v1/chat/completions",
    "method": "POST",
-   "calls30d": 71036,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 66671,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -131,8 +131,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/ping",
    "method": "GET",
-   "calls30d": 94625,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 97115,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -142,8 +142,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/time",
    "method": "GET",
-   "calls30d": 93678,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96132,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -153,8 +153,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/network",
    "method": "GET",
-   "calls30d": 93603,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96049,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -164,8 +164,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/payment",
    "method": "GET",
-   "calls30d": 93807,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96275,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -175,8 +175,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/uuid",
    "method": "GET",
-   "calls30d": 93661,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96116,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -186,8 +186,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/ip",
    "method": "GET",
-   "calls30d": 93626,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96078,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -197,8 +197,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/random",
    "method": "GET",
-   "calls30d": 93615,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96070,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -208,8 +208,8 @@
   {
    "resource": "https://www.api-xpay.com/x402/status",
    "method": "GET",
-   "calls30d": 93695,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 96150,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -219,8 +219,8 @@
   {
    "resource": "https://glim.sh/api/v1/twitter/search",
    "method": "POST",
-   "calls30d": 14689,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 14731,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
@@ -230,8 +230,8 @@
   {
    "resource": "https://x402.telnyx.com/v1/chat/completions/_t/deepseek-v4.1-flash",
    "method": "POST",
-   "calls30d": 674,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 673,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -241,8 +241,8 @@
   {
    "resource": "https://crypto.apitoll.cloud/v1/crypto/price",
    "method": "GET",
-   "calls30d": 325,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 327,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -252,8 +252,8 @@
   {
    "resource": "https://cheaptokens.ai/api/buy",
    "method": "POST",
-   "calls30d": 763,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 768,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": null,
    "error": "no_challenge",
    "reasons": []
@@ -261,8 +261,8 @@
   {
    "resource": "https://agi.apify.com/protocols/x402/prepaid-tokens",
    "method": "GET",
-   "calls30d": 229,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 231,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -273,7 +273,7 @@
    "resource": "https://skycast.clawca.sh/weather",
    "method": "GET",
    "calls30d": 329,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -283,8 +283,8 @@
   {
    "resource": "https://www.blockchainiq.co/api/x402/v1/brief",
    "method": "GET",
-   "calls30d": 103,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 105,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -295,7 +295,7 @@
    "resource": "https://stableupload.dev/api/upload",
    "method": "POST",
    "calls30d": 823,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "amount_above_default_cap"
@@ -308,7 +308,7 @@
    "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/search/pools",
    "method": "GET",
    "calls30d": 163,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -318,8 +318,8 @@
   {
    "resource": "https://laso.finance/auth",
    "method": "GET",
-   "calls30d": 336,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 334,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -329,8 +329,8 @@
   {
    "resource": "https://api.bitrefill.com/x402/gift-cards/search",
    "method": "GET",
-   "calls30d": 153,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 151,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -338,23 +338,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/api/chain/erc20-balance",
-   "method": "GET",
-   "calls30d": 540,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
-  },
-  {
    "resource": "https://stableenrich.dev/api/fullenrich/people-search",
    "method": "POST",
-   "calls30d": 352,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 358,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -362,10 +349,23 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://api.onesource.io/api/chain/erc20-balance",
+   "method": "GET",
+   "calls30d": 527,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 3600
+  },
+  {
    "resource": "https://api.onesource.io/api/chain/block-number",
    "method": "GET",
-   "calls30d": 548,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 540,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -375,21 +375,10 @@
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://x402tap.com/api/weather",
-   "method": "GET",
-   "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://edgar.apitoll.cloud/v1/edgar/filings",
    "method": "GET",
    "calls30d": 107,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -397,21 +386,21 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://web.cyberwarex.com/fetch",
+   "resource": "https://x402tap.com/api/weather",
    "method": "GET",
-   "calls30d": 143,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 56,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.001,
+   "priceUsd": 0.01,
    "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://twitter.use.x402atlas.com/search",
    "method": "GET",
-   "calls30d": 659,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 655,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -419,10 +408,32 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://web.cyberwarex.com/fetch",
+   "method": "GET",
+   "calls30d": 141,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://x402.clashofcoins.com/x402/cheap-health",
+   "method": "GET",
+   "calls30d": 172,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://api.onesource.io/api/chain/live-balance",
    "method": "GET",
-   "calls30d": 429,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 418,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -432,10 +443,10 @@
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://x402.clashofcoins.com/x402/cheap-health",
+   "resource": "https://api.402rates.com/v1/ping",
    "method": "GET",
-   "calls30d": 176,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 78,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -443,45 +454,35 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.gondola-ai.com/v1/chat/completions",
+   "resource": "https://win.oneshotagent.com/v1/tools/search",
    "method": "POST",
-   "calls30d": 1961,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 3378,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 120
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://api.exa.ai/contents",
    "method": "POST",
    "calls30d": 1142,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
-    "multiple_payees"
+    "multiple_payees",
+    "non_https_resource"
    ],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://win.oneshotagent.com/v1/tools/search",
-   "method": "POST",
-   "calls30d": 3381,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://websearch.use.x402atlas.com/search",
    "method": "GET",
    "calls30d": 98,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -489,21 +490,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.402rates.com/v1/ping",
-   "method": "GET",
-   "calls30d": 65,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://vibesprings.net/api/price/btc-usd",
    "method": "GET",
    "calls30d": 134,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -511,10 +501,32 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://api.gondola-ai.com/v1/chat/completions",
+   "method": "POST",
+   "calls30d": 1960,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://api.hyperextend.xyz/v1/candles/BTC/1m/latest",
+   "method": "GET",
+   "calls30d": 60,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://api.clawfetch.ai/fetch",
    "method": "POST",
-   "calls30d": 250,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 248,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -524,8 +536,8 @@
   {
    "resource": "https://api.onesource.io/api/chain/contract/:address",
    "method": "GET",
-   "calls30d": 371,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 361,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -537,8 +549,8 @@
   {
    "resource": "https://api.onesource.io/api/chain/erc20-transfers",
    "method": "GET",
-   "calls30d": 368,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 360,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -548,21 +560,10 @@
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://api.hyperextend.xyz/v1/candles/BTC/1m/latest",
-   "method": "GET",
-   "calls30d": 59,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 60
-  },
-  {
    "resource": "https://minifetch.com/api/v1/x402/preflight/url-check",
    "method": "GET",
-   "calls30d": 101,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 98,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -570,23 +571,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/api/chain/total-supply",
-   "method": "GET",
-   "calls30d": 353,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
-  },
-  {
    "resource": "https://api.bitrefill.com/x402/checkout/info",
    "method": "GET",
-   "calls30d": 139,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 136,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -597,29 +585,29 @@
    "resource": "https://theartillerist.com/api/v1/x402-trial",
    "method": "GET",
    "calls30d": 67,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": null,
    "error": "no_challenge",
    "reasons": []
   },
   {
-   "resource": "https://api.onesource.io/api/chain/ens/:input",
+   "resource": "https://api.onesource.io/api/chain/total-supply",
    "method": "GET",
-   "calls30d": 339,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 345,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
    ],
    "chain": "eip155:8453",
-   "priceUsd": 0.005,
+   "priceUsd": 0.003,
    "maxTimeoutSeconds": 3600
   },
   {
    "resource": "https://api.gondola-ai.com/v1/images/generations",
    "method": "POST",
    "calls30d": 137,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -630,7 +618,7 @@
    "resource": "https://x402.asterpay.io/v1/agent/deep-analysis/:address",
    "method": "GET",
    "calls30d": 34,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -638,10 +626,23 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://api.onesource.io/api/chain/ens/:input",
+   "method": "GET",
+   "calls30d": 334,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 3600
+  },
+  {
    "resource": "https://x402.asterpay.io/v1/crypto/wallet-score/:address",
    "method": "GET",
    "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -652,7 +653,7 @@
    "resource": "https://api.arkm.com/x402/intelligence/address",
    "method": "POST",
    "calls30d": 1104,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -660,47 +661,19 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/api/chain/nonce/:address",
-   "method": "GET",
-   "calls30d": 329,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://rubric-protocol.com/v1/x402/hedera-facts/exchange-rate",
-   "method": "GET",
-   "calls30d": 53,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/block/:number",
-   "method": "GET",
-   "calls30d": 322,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
+   "resource": "https://api.flashpoint.ai/mcp",
+   "method": "POST",
+   "calls30d": 476,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "no_challenge",
+   "reasons": []
   },
   {
    "resource": "https://x402.asterpay.io/v2/x402/agent/trust-score/:address",
    "method": "GET",
    "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -708,34 +681,23 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
-   "method": "POST",
-   "calls30d": 7178,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://api.onesource.io/deepstate/v1/book/:book",
+   "resource": "https://api.onesource.io/api/chain/nonce/:address",
    "method": "GET",
-   "calls30d": 495,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 320,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
    ],
    "chain": "eip155:8453",
-   "priceUsd": 0.005,
+   "priceUsd": 0.003,
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://x402.asterpay.io/v1/crypto/token-analysis/:address",
+   "resource": "https://api.kadec0.xyz/v1/token-price",
    "method": "GET",
-   "calls30d": 29,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 8488,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -743,10 +705,34 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/deepstate/v1/candles/:book",
+   "resource": "https://x402.asterpay.io/v1/crypto/token-analysis/:address",
    "method": "GET",
-   "calls30d": 458,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 29,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.02,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/block/:number",
+   "method": "GET",
+   "calls30d": 314,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.onesource.io/deepstate/v1/book/:book",
+   "method": "GET",
+   "calls30d": 487,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -756,30 +742,21 @@
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://energy.halowerk.com/demo/paid-sample",
+   "resource": "https://rubric-protocol.com/v1/x402/hedera-facts/exchange-rate",
    "method": "GET",
-   "calls30d": 100,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 51,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.flashpoint.ai/mcp",
-   "method": "POST",
-   "calls30d": 469,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "no_challenge",
-   "reasons": []
+   "maxTimeoutSeconds": 120
   },
   {
    "resource": "https://search.cyberwarex.com/search",
    "method": "GET",
    "calls30d": 76,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -787,10 +764,32 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/deepstate/v1/stats/:book",
+   "resource": "https://energy.halowerk.com/demo/paid-sample",
    "method": "GET",
-   "calls30d": 452,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 97,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://x402.klimalabs.com/api/catalog",
+   "method": "GET",
+   "calls30d": 222,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/deepstate/v1/candles/:book",
+   "method": "GET",
+   "calls30d": 450,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -800,10 +799,21 @@
    "maxTimeoutSeconds": 3600
   },
   {
+   "resource": "https://agent.pocket.network/v1/agentsearch-web-search-v1",
+   "method": "POST",
+   "calls30d": 7181,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://scvd.store/api/buy/spot_check",
    "method": "GET",
    "calls30d": 107,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -811,10 +821,23 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://api.onesource.io/deepstate/v1/stats/:book",
+   "method": "GET",
+   "calls30d": 445,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 3600
+  },
+  {
    "resource": "https://api.onesource.io/api/chain/tx/:hash",
    "method": "GET",
-   "calls30d": 289,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 287,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -824,21 +847,21 @@
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://api.kadec0.xyz/v1/token-price",
+   "resource": "https://wiki.use.x402atlas.com/summary",
    "method": "GET",
-   "calls30d": 8828,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 62,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.02,
+   "priceUsd": 0.005,
    "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://www.api-xpay.com/x402/rewrite",
    "method": "POST",
-   "calls30d": 321,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 324,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "amount_above_default_cap"
@@ -848,21 +871,10 @@
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://x402.klimalabs.com/api/catalog",
-   "method": "GET",
-   "calls30d": 163,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://api.onesource.io/api/chain/network-info",
    "method": "GET",
-   "calls30d": 303,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 298,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -870,47 +882,23 @@
    "chain": "eip155:8453",
    "priceUsd": 0.001,
    "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://wiki.use.x402atlas.com/summary",
-   "method": "GET",
-   "calls30d": 62,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://api.opencheap.si/v1/chat/completions",
    "method": "POST",
-   "calls30d": 528,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 529,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
    "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.onesource.io/deepstate/v1/markets",
-   "method": "GET",
-   "calls30d": 267,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 3600
   },
   {
    "resource": "https://headers.use.x402atlas.com/",
    "method": "GET",
    "calls30d": 296,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -920,8 +908,43 @@
   {
    "resource": "https://win.oneshotagent.com/v1/tools/web-read",
    "method": "POST",
-   "calls30d": 31780,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 31777,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://agent.massive.com/v2/reference/news",
+   "method": "GET",
+   "calls30d": 71,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://api.onesource.io/deepstate/v1/markets",
+   "method": "GET",
+   "calls30d": 262,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://brasil-dados-api.onrender.com/cambio",
+   "method": "GET",
+   "calls30d": 88,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -931,8 +954,8 @@
   {
    "resource": "https://api.onesource.io/deepstate/v1/trades/:book",
    "method": "GET",
-   "calls30d": 263,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 258,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -940,23 +963,12 @@
    "chain": "eip155:8453",
    "priceUsd": 0.005,
    "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://agent.massive.com/v2/reference/news",
-   "method": "GET",
-   "calls30d": 70,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 60
   },
   {
    "resource": "https://api.onesource.io/api/chain/events",
    "method": "GET",
-   "calls30d": 261,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 256,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -966,21 +978,21 @@
    "maxTimeoutSeconds": 3600
   },
   {
-   "resource": "https://vibesprings.net/api/price/base-gas",
-   "method": "GET",
-   "calls30d": 38,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "resource": "https://agent.pocket.network/v1/meadow",
+   "method": "POST",
+   "calls30d": 12925,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://brasil-dados-api.onrender.com/cambio",
+   "resource": "https://api.zkrobotics.fr/x402/weather/forecast",
    "method": "GET",
-   "calls30d": 86,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 109,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -988,21 +1000,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://agent.pocket.network/v1/meadow",
-   "method": "POST",
-   "calls30d": 12901,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 60
-  },
-  {
    "resource": "https://x402.botsmith.dev/x/search",
    "method": "GET",
-   "calls30d": 1249,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 1264,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1012,8 +1013,8 @@
   {
    "resource": "https://agent.pocket.network/v1/table-extraction",
    "method": "POST",
-   "calls30d": 3027,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 3028,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1024,7 +1025,7 @@
    "resource": "https://hyperliquid-predict.use.x402atlas.com/outcomes",
    "method": "GET",
    "calls30d": 38,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1032,10 +1033,21 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://vibesprings.net/api/price/base-gas",
+   "method": "GET",
+   "calls30d": 37,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://rubric-protocol.com/v1/x402/hedera-facts/supply",
    "method": "GET",
-   "calls30d": 38,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 37,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1043,23 +1055,10 @@
    "maxTimeoutSeconds": 120
   },
   {
-   "resource": "https://www.api-xpay.com/x402/sentiment",
-   "method": "POST",
-   "calls30d": 297,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "amount_above_default_cap"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 10,
-   "maxTimeoutSeconds": 60
-  },
-  {
    "resource": "https://x402.telnyx.com/v1/chat/completions/_t/llama-3.3-70b",
    "method": "POST",
-   "calls30d": 126,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 127,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1069,8 +1068,8 @@
   {
    "resource": "https://agent.pocket.network/v1/package-advisories",
    "method": "POST",
-   "calls30d": 3164,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 3167,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1078,10 +1077,23 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://www.api-xpay.com/x402/sentiment",
+   "method": "POST",
+   "calls30d": 302,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "amount_above_default_cap"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 10,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://search.cyberwarex.com/news",
    "method": "GET",
    "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1091,8 +1103,8 @@
   {
    "resource": "https://blockrun.ai/api/v1/pm/polymarket/markets",
    "method": "GET",
-   "calls30d": 570,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 562,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1100,32 +1112,19 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://agent.pocket.network/v1/dns-whois-rdap",
+   "resource": "https://api-onchain.optimai.network/external/v1/x402/search",
    "method": "POST",
-   "calls30d": 1469,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 60
+   "calls30d": 506,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "no_challenge",
+   "reasons": []
   },
   {
-   "resource": "https://api.zkrobotics.fr/x402/weather/forecast",
+   "resource": "https://7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws/paid/interest-rates",
    "method": "GET",
-   "calls30d": 71,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://x402.ottoai.services/crypto-news",
-   "method": "GET",
-   "calls30d": 214,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 88,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1135,8 +1134,8 @@
   {
    "resource": "https://readx.sh/api/search/tweets",
    "method": "GET",
-   "calls30d": 232,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 274,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1144,10 +1143,21 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://x402.ottoai.services/crypto-news",
+   "method": "GET",
+   "calls30d": 212,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://pool.linkrra.com/api/billing/x402/chat/completions",
    "method": "POST",
    "calls30d": 146,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "resource_host_mismatch"
@@ -1157,10 +1167,21 @@
    "maxTimeoutSeconds": 120
   },
   {
+   "resource": "https://coingecko.use.x402atlas.com/price",
+   "method": "GET",
+   "calls30d": 89,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://api.onesource.io/api/chain/receipt/:hash",
    "method": "GET",
-   "calls30d": 222,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 220,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -1170,10 +1191,21 @@
    "maxTimeoutSeconds": 3600
   },
   {
+   "resource": "https://hypernatt.com/api/m2m/liq-radar",
+   "method": "GET",
+   "calls30d": 41,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://stableenrich.dev/api/exa/search",
    "method": "POST",
-   "calls30d": 35369,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 35422,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "discovery_incomplete"
@@ -1183,156 +1215,21 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://coingecko.use.x402atlas.com/price",
-   "method": "GET",
-   "calls30d": 89,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "resource": "https://agent.pocket.network/v1/dns-whois-rdap",
+   "method": "POST",
+   "calls30d": 1391,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.005,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://7mavs5vu7ggbhtxvbavdgs26qa0cbawg.lambda-url.us-east-1.on.aws/paid/interest-rates",
-   "method": "GET",
-   "calls30d": 86,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://hypernatt.com/api/m2m/liq-radar",
-   "method": "GET",
-   "calls30d": 41,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://api.kadec0.xyz/v1/weather",
+   "resource": "https://lionx402.com/api/x402/wallet-screen-json",
    "method": "GET",
-   "calls30d": 1887,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/erc721-tokens",
-   "method": "GET",
-   "calls30d": 216,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.008,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/call",
-   "method": "POST",
-   "calls30d": 214,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/code/:address",
-   "method": "GET",
-   "calls30d": 210,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/chain-id",
-   "method": "GET",
-   "calls30d": 218,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://kushbitx.com/api/agentproof-quick-check",
-   "method": "GET",
-   "calls30d": 45,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/nft-metadata",
-   "method": "GET",
-   "calls30d": 204,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.008,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/allowance",
-   "method": "GET",
-   "calls30d": 204,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/estimate-gas",
-   "method": "POST",
-   "calls30d": 200,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.004,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://x402-seller-pmlm.onrender.com/price",
-   "method": "GET",
-   "calls30d": 110,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 39,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1342,8 +1239,8 @@
   {
    "resource": "https://paid-md.hihat.workers.dev/md",
    "method": "GET",
-   "calls30d": 283,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 284,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1351,10 +1248,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://gas.apitoll.cloud/v1/base/gas",
+   "resource": "https://x402-seller-pmlm.onrender.com/price",
    "method": "GET",
-   "calls30d": 71,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 112,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1362,10 +1259,167 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://gas.apitoll.cloud/v1/base/gas",
+   "method": "GET",
+   "calls30d": 74,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/erc721-tokens",
+   "method": "GET",
+   "calls30d": 215,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.008,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://kushbitx.com/api/agentproof-quick-check",
+   "method": "GET",
+   "calls30d": 46,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/chain-id",
+   "method": "GET",
+   "calls30d": 217,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://glim.sh/api/v1/twitter/tweets/search",
+   "method": "POST",
+   "calls30d": 625,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/code/:address",
+   "method": "GET",
+   "calls30d": 206,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/call",
+   "method": "POST",
+   "calls30d": 208,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/nft-metadata",
+   "method": "GET",
+   "calls30d": 204,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.008,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.kadec0.xyz/v1/weather",
+   "method": "GET",
+   "calls30d": 1845,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/allowance",
+   "method": "GET",
+   "calls30d": 203,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://news.apitoll.cloud/v1/cointelegraph/news",
+   "method": "GET",
+   "calls30d": 103,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://data.tollkit.dev/sec/company",
+   "method": "POST",
+   "calls30d": 31,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/estimate-gas",
+   "method": "POST",
+   "calls30d": 196,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.004,
+   "maxTimeoutSeconds": 3600
+  },
+  {
    "resource": "https://api.onesource.io/deepstate/v1/analytics/makers",
    "method": "GET",
-   "calls30d": 196,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 193,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "long_timeout"
@@ -1375,10 +1429,190 @@
    "maxTimeoutSeconds": 3600
   },
   {
+   "resource": "https://api.chit402.com/v1/chat/completions",
+   "method": "POST",
+   "calls30d": 59,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://api.clawfetch.ai/extractors",
+   "method": "GET",
+   "calls30d": 36,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://www.api-xpay.com/x402/keywords",
+   "method": "POST",
+   "calls30d": 244,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "amount_above_default_cap"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 10,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://agent.pocket.network/v1/federal-register",
+   "method": "POST",
+   "calls30d": 4061,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers",
+   "method": "GET",
+   "calls30d": 284,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://ssl.use.x402atlas.com/check",
+   "method": "GET",
+   "calls30d": 281,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://stablestudio.dev/api/upload",
+   "method": "POST",
+   "calls30d": 97,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/deepstate/v1/analytics/cost-to-quote",
+   "method": "GET",
+   "calls30d": 179,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.02,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.onesource.io/deepstate/v1/analytics/depth-history",
+   "method": "GET",
+   "calls30d": 178,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.02,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.financialdatasets.ai/insider-trades",
+   "method": "GET",
+   "calls30d": 54,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.02,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://fundamental-scores-x402.onrender.com/v1/sample",
+   "method": "GET",
+   "calls30d": 54,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://cdp-agent-0-01.onrender.com/",
+   "method": "GET",
+   "calls30d": 35,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.stablecoingateways.com/v1/fx/rates",
+   "method": "GET",
+   "calls30d": 23,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 600
+  },
+  {
+   "resource": "https://api.aestheticdata.io/x402/brands",
+   "method": "GET",
+   "calls30d": 52,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://crypto.apitoll.cloud/v1/crypto/perps",
+   "method": "GET",
+   "calls30d": 32,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://app.fortiblox.com/api/tokens",
+   "method": "GET",
+   "calls30d": 76,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "challenge_mismatch",
+   "reasons": []
+  },
+  {
    "resource": "https://api.bitrefill.com/x402/invoice/pay",
    "method": "POST",
-   "calls30d": 31,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 29,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "non_exact_scheme",
@@ -1390,126 +1624,41 @@
    "maxTimeoutSeconds": 1800
   },
   {
-   "resource": "https://news.apitoll.cloud/v1/cointelegraph/news",
+   "resource": "https://coil.trade/api/crypto/gate",
    "method": "GET",
-   "calls30d": 102,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 114,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "challenge_mismatch",
+   "reasons": []
+  },
+  {
+   "resource": "https://blockrun.ai/api/v1/exa/answer",
+   "method": "POST",
+   "calls30d": 990,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.001,
+   "priceUsd": 0.011,
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://data.tollkit.dev/sec/company",
-   "method": "POST",
-   "calls30d": 30,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "resource": "https://search.cyberwarex.com/contents",
+   "method": "GET",
+   "calls30d": 64,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.002,
    "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://www.api-xpay.com/x402/keywords",
-   "method": "POST",
-   "calls30d": 238,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "amount_above_default_cap"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 10,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://api.chit402.com/v1/chat/completions",
-   "method": "POST",
-   "calls30d": 59,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://lionx402.com/api/x402/wallet-screen-json",
-   "method": "GET",
-   "calls30d": 36,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://glim.sh/api/v1/twitter/tweets/search",
-   "method": "POST",
-   "calls30d": 624,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.bitrefill.com/x402/invoice/create",
-   "method": "POST",
-   "calls30d": 105,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://agent.pocket.network/v1/federal-register",
-   "method": "POST",
-   "calls30d": 4066,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://api.onesource.io/deepstate/v1/analytics/depth-history",
-   "method": "GET",
-   "calls30d": 182,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.02,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://api.onesource.io/deepstate/v1/analytics/cost-to-quote",
-   "method": "GET",
-   "calls30d": 182,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.02,
-   "maxTimeoutSeconds": 3600
   },
   {
    "resource": "https://api.aidress.ai/pay/agent_ottoai_crypto_news",
    "method": "GET",
-   "calls30d": 64,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 63,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1520,7 +1669,7 @@
    "resource": "https://tolca.tonbot.ca/v1/web-search",
    "method": "POST",
    "calls30d": 101,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1528,43 +1677,21 @@
    "maxTimeoutSeconds": 120
   },
   {
-   "resource": "https://agent.massive.com/v2/snapshot/locale/us/markets/stocks/tickers",
+   "resource": "https://fomo.x4o2.com/v1/leaderboard",
    "method": "GET",
-   "calls30d": 283,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 38,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://ssl.use.x402atlas.com/check",
-   "method": "GET",
-   "calls30d": 282,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://stablestudio.dev/api/upload",
-   "method": "POST",
-   "calls30d": 96,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
+   "priceUsd": 0.001,
    "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://x402.telnyx.com/v1/chat/completions/_t/llama-3.1-8b",
    "method": "POST",
-   "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 56,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1572,184 +1699,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://fundamental-scores-x402.onrender.com/v1/sample",
-   "method": "GET",
-   "calls30d": 53,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://api.clawfetch.ai/extractors",
-   "method": "GET",
-   "calls30d": 34,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.financialdatasets.ai/insider-trades",
-   "method": "GET",
-   "calls30d": 51,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.02,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.aestheticdata.io/x402/brands",
-   "method": "GET",
-   "calls30d": 51,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://crypto.apitoll.cloud/v1/crypto/perps",
-   "method": "GET",
-   "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://app.fortiblox.com/api/tokens",
-   "method": "GET",
-   "calls30d": 76,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "challenge_mismatch",
-   "reasons": []
-  },
-  {
-   "resource": "https://blockrun.ai/api/v1/exa/answer",
-   "method": "POST",
-   "calls30d": 1046,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.011,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://coil.trade/api/crypto/gate",
-   "method": "GET",
-   "calls30d": 114,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "challenge_mismatch",
-   "reasons": []
-  },
-  {
-   "resource": "https://api.bitrefill.com/x402/products/detail",
-   "method": "GET",
-   "calls30d": 71,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://ontarioprotocol.com/api/x402/base/gas",
-   "method": "GET",
-   "calls30d": 42,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.0015,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://search.cyberwarex.com/contents",
-   "method": "GET",
-   "calls30d": 63,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://agent.pocket.network/v1/prompt-injection-detect",
-   "method": "POST",
-   "calls30d": 5528,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://fomo.x4o2.com/v1/leaderboard",
-   "method": "GET",
-   "calls30d": 37,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.nansen.ai/api/v1/profiler/address/current-balance",
-   "method": "POST",
-   "calls30d": 688,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.vapinetwork.ai/shim/o1/tokens",
-   "method": "POST",
-   "calls30d": 218,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "discovery_incomplete"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://cdp-agent-0-01.onrender.com/",
-   "method": "GET",
-   "calls30d": 34,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://convert.guru/api/x402/v1/detect-file-type",
    "method": "POST",
-   "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 34,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1759,8 +1712,32 @@
   {
    "resource": "https://crypto.apitoll.cloud/v1/crypto/sentiment",
    "method": "GET",
-   "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 34,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.vapinetwork.ai/shim/o1/tokens",
+   "method": "POST",
+   "calls30d": 218,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "discovery_incomplete"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://api.gadgethumans.com/uuid",
+   "method": "GET",
+   "calls30d": 52,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1771,7 +1748,7 @@
    "resource": "https://api.financialdatasets.ai/financial-metrics/snapshot",
    "method": "GET",
    "calls30d": 85,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1779,32 +1756,30 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.gadgethumans.com/uuid",
+   "resource": "https://tariffmonkee.com/paid/ping",
    "method": "GET",
    "calls30d": 51,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "challenge_mismatch",
+   "reasons": []
+  },
+  {
+   "resource": "https://nbu.navistri.com/v1/rates",
+   "method": "GET",
+   "calls30d": 32,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://google-trends.use.x402atlas.com/trend",
-   "method": "GET",
-   "calls30d": 83,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.05,
-   "maxTimeoutSeconds": 300
+   "maxTimeoutSeconds": 120
   },
   {
    "resource": "https://pro-api.coingecko.com/api/v3/x402/onchain/simple/networks/:network/token_price/:addresses",
    "method": "GET",
    "calls30d": 142,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1812,10 +1787,32 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://google-trends.use.x402atlas.com/trend",
+   "method": "GET",
+   "calls30d": 82,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.05,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.oblique.markets/api/v1/paid/time",
+   "method": "GET",
+   "calls30d": 80,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://x402.telnyx.com/v1/chat/completions/_t/gemma-2b",
    "method": "POST",
    "calls30d": 31,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1826,7 +1823,7 @@
    "resource": "https://x402.aispace.bot/api/v1/image/generate",
    "method": "POST",
    "calls30d": 81,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1836,8 +1833,8 @@
   {
    "resource": "https://deskfeed.dev/v1/events",
    "method": "GET",
-   "calls30d": 48,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 49,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1845,10 +1842,21 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://api.nansen.ai/api/v1/profiler/address/current-balance",
+   "method": "POST",
+   "calls30d": 672,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://fathom-api.mioku-fathom.workers.dev/v1/assess",
    "method": "GET",
    "calls30d": 48,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1856,10 +1864,21 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://agent.pocket.network/v1/prompt-injection-detect",
+   "method": "POST",
+   "calls30d": 5518,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://kronossignals.com/api/v1/funding-extremes",
    "method": "GET",
-   "calls30d": 77,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 78,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1869,8 +1888,8 @@
   {
    "resource": "https://api.nansen.ai/api/v1/tgm/who-bought-sold",
    "method": "POST",
-   "calls30d": 304,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 335,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1878,30 +1897,32 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.oblique.markets/api/v1/paid/time",
+   "resource": "https://ontarioprotocol.com/api/x402/base/gas",
    "method": "GET",
-   "calls30d": 78,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 42,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 60
+   "priceUsd": 0.0015,
+   "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://nanoparse.app/fetch",
-   "method": "POST",
-   "calls30d": 203,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "unresolvable_host",
-   "reasons": []
+   "resource": "https://api.bitrefill.com/x402/products/detail",
+   "method": "GET",
+   "calls30d": 69,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://offercheck.offercheck.workers.dev/v1/read",
    "method": "GET",
    "calls30d": 39,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1909,21 +1930,32 @@
    "maxTimeoutSeconds": 120
   },
   {
-   "resource": "https://quartermaster.surewhynot.app/v1/gas",
+   "resource": "https://finder.kagurazaka.dev/v1/find",
    "method": "GET",
-   "calls30d": 37,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 103,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.001,
+   "priceUsd": 0.005,
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://finder.kagurazaka.dev/v1/find",
-   "method": "GET",
-   "calls30d": 102,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "resource": "https://api.bitrefill.com/x402/invoice/create",
+   "method": "POST",
+   "calls30d": 103,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.fresh402.com/v1/check",
+   "method": "POST",
+   "calls30d": 36,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1933,8 +1965,8 @@
   {
    "resource": "https://checkup.kagurazaka.dev/v1/checkup",
    "method": "GET",
-   "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 58,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1945,7 +1977,7 @@
    "resource": "https://api.anchor-x402.com/v1/price/token",
    "method": "POST",
    "calls30d": 56,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1953,21 +1985,21 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.stablecoingateways.com/v1/fx/rates",
+   "resource": "https://api.oblique.markets/api/v1/paid/base-gas-price",
    "method": "GET",
-   "calls30d": 20,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 101,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 600
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 60
   },
   {
    "resource": "https://offercheck.offercheck.workers.dev/v1/check/url",
    "method": "GET",
    "calls30d": 326,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1977,8 +2009,8 @@
   {
    "resource": "https://api.zkrobotics.fr/x402/crypto/price",
    "method": "GET",
-   "calls30d": 52,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 53,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -1986,41 +2018,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://nbu.navistri.com/v1/rates",
-   "method": "GET",
-   "calls30d": 31,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://tariffmonkee.com/paid/ping",
-   "method": "GET",
-   "calls30d": 31,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "challenge_mismatch",
-   "reasons": []
-  },
-  {
-   "resource": "https://api.financialdatasets.ai/prices",
-   "method": "GET",
-   "calls30d": 157,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.02,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://api.fetchx402.com/v1/tools/dns",
    "method": "GET",
-   "calls30d": 18,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 19,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2028,10 +2029,32 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://api.financialdatasets.ai/prices",
+   "method": "GET",
+   "calls30d": 157,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.02,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://x402-data-api.onrender.com/api/geo",
+   "method": "GET",
+   "calls30d": 303,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://www.x402pulse.dev/v1/wallstreet/yield-curve",
    "method": "GET",
-   "calls30d": 48,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 49,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2042,29 +2065,18 @@
    "resource": "https://onchainpulse.theaslangroupllc.com/api/facet/honeypot",
    "method": "GET",
    "calls30d": 83,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.005,
    "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.oblique.markets/api/v1/paid/base-gas-price",
-   "method": "GET",
-   "calls30d": 99,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 60
   },
   {
    "resource": "https://api.justaname.id/ens/v2/resolve",
    "method": "GET",
-   "calls30d": 45,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 46,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2072,21 +2084,19 @@
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://www.carsonbot402.dev/api/ask",
-   "method": "POST",
-   "calls30d": 142,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
+   "resource": "https://shopperpulse.theaslangroupllc.com/api/safety/merchant",
+   "method": "GET",
+   "calls30d": 1274,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "challenge_mismatch",
+   "reasons": []
   },
   {
    "resource": "https://seo.openverbs.com/v1/keyword-overview",
    "method": "POST",
-   "calls30d": 577,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 532,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2094,19 +2104,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://shopperpulse.theaslangroupllc.com/api/safety/merchant",
-   "method": "GET",
-   "calls30d": 1274,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "challenge_mismatch",
-   "reasons": []
-  },
-  {
    "resource": "https://mcp.newstex.com/x402/trending",
    "method": "GET",
    "calls30d": 24,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2114,10 +2115,54 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://wallet-services-poc-clean-mainnet.3hz-services.workers.dev/fx-rate",
+   "method": "GET",
+   "calls30d": 39,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://x402tap.com/api/ping",
+   "method": "GET",
+   "calls30d": 37,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.oblique.markets/api/v1/paid/base-block-number",
+   "method": "GET",
+   "calls30d": 62,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://quartermaster.surewhynot.app/v1/gas",
+   "method": "GET",
+   "calls30d": 35,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://agents.dyoeway.org/verify",
    "method": "GET",
    "calls30d": 1082,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "discovery_incomplete"
@@ -2127,10 +2172,21 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://agent-reader.agent-reader.workers.dev/dns",
+   "method": "GET",
+   "calls30d": 58,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 60
+  },
+  {
    "resource": "https://nimbus.clawca.sh/weather",
    "method": "GET",
    "calls30d": 20,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2138,21 +2194,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.hyperextend.xyz/v1/liquidations/coverage",
-   "method": "GET",
-   "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 60
-  },
-  {
    "resource": "https://hl-tool.darren-pi.workers.dev/v1/funding/extremes",
    "method": "GET",
    "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2163,7 +2208,7 @@
    "resource": "https://api.prereason.com/api/events",
    "method": "GET",
    "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2171,21 +2216,32 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.oblique.markets/api/v1/paid/base-block-number",
+   "resource": "https://api.hyperextend.xyz/v1/liquidations/coverage",
    "method": "GET",
-   "calls30d": 61,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 32,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://api.coregroupimmo.com/v1/json/validate",
+   "method": "POST",
+   "calls30d": 54,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.002,
-   "maxTimeoutSeconds": 60
+   "maxTimeoutSeconds": 120
   },
   {
    "resource": "https://glim.sh/api/v1/reddit/search",
    "method": "POST",
-   "calls30d": 547,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 560,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
@@ -2193,23 +2249,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/api/chain/nft-owner",
-   "method": "GET",
-   "calls30d": 136,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
-  },
-  {
    "resource": "https://api.avedaris.com/v1/paid/delivery-proof",
    "method": "GET",
-   "calls30d": 49,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 50,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2219,8 +2262,8 @@
   {
    "resource": "https://stableupload.dev/api/site",
    "method": "POST",
-   "calls30d": 49,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 47,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "amount_above_default_cap"
@@ -2233,7 +2276,7 @@
    "resource": "https://x402check.xyz/v1/risk-check",
    "method": "POST",
    "calls30d": 27,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2244,7 +2287,7 @@
    "resource": "https://pool.linkrra.com/api/billing/x402/models/gpt-oss-20b/chat/completions",
    "method": "POST",
    "calls30d": 26,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "resource_host_mismatch"
@@ -2254,30 +2297,23 @@
    "maxTimeoutSeconds": 120
   },
   {
-   "resource": "https://dokimo.augaster.com/paid/verify",
+   "resource": "https://api.onesource.io/api/chain/nft-owner",
    "method": "GET",
-   "calls30d": 25,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
+   "calls30d": 135,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
    "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://api-onchain.optimai.network/external/v1/x402/search",
-   "method": "POST",
-   "calls30d": 319,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "no_challenge",
-   "reasons": []
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 3600
   },
   {
    "resource": "https://x402.telnyx.com/v1/chat/completions/_t/gemma-4-26b",
    "method": "POST",
-   "calls30d": 23,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 24,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2285,10 +2321,21 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://dokimo.augaster.com/paid/verify",
+   "method": "GET",
+   "calls30d": 24,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 120
+  },
+  {
    "resource": "https://veridictum.legal/api/v1/agent/verify",
    "method": "POST",
-   "calls30d": 40,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 41,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2298,8 +2345,8 @@
   {
    "resource": "https://yields.genexxis.com/rate",
    "method": "GET",
-   "calls30d": 40,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 41,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2307,21 +2354,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://geo402.com/api/fetch",
+   "resource": "https://x402-data-api.sigrunner.workers.dev/crypto/prices",
    "method": "GET",
-   "calls30d": 22,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://x402-data-api.onrender.com/api/geo",
-   "method": "GET",
-   "calls30d": 302,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 74,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2331,8 +2367,8 @@
   {
    "resource": "https://toolsmith-api.dassad10.workers.dev/t/crypto/gas",
    "method": "GET",
-   "calls30d": 39,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 40,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2340,89 +2376,32 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://www.carsonbot402.dev/api/ask",
+   "method": "POST",
+   "calls30d": 142,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://quartermaster.surewhynot.app/v1/http-check",
    "method": "GET",
-   "calls30d": 300,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 299,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://wallet-services-poc-clean-mainnet.3hz-services.workers.dev/fx-rate",
-   "method": "GET",
-   "calls30d": 37,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://x402.problocks.io/paid/ping",
-   "method": "GET",
-   "calls30d": 21,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://x402tap.com/api/ping",
-   "method": "GET",
-   "calls30d": 36,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.onesource.io/api/chain/storage",
-   "method": "GET",
-   "calls30d": 129,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 3600
-  },
-  {
-   "resource": "https://crypto.openverbs.com/v1/price",
-   "method": "POST",
-   "calls30d": 63,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://blockrun.ai/api/v1/messages",
-   "method": "POST",
-   "calls30d": 2402,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.011,
    "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://www.x402pulse.dev/v1/oil/prices",
    "method": "GET",
-   "calls30d": 19,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 20,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2430,34 +2409,43 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.telemost.io/v1/data/entities",
+   "resource": "https://x402.problocks.io/paid/ping",
    "method": "GET",
-   "calls30d": 60,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 20,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.0165,
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://crypto.openverbs.com/v1/price",
+   "method": "POST",
+   "calls30d": 64,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.onesource.io/api/chain/erc1155-balance",
-   "method": "GET",
-   "calls30d": 127,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "long_timeout"
-   ],
+   "resource": "https://api.oldcolonyweb.com/v1/email/verify",
+   "method": "POST",
+   "calls30d": 34,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 3600
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://tabularium.matt-3e0.workers.dev/write",
    "method": "POST",
-   "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 33,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2465,10 +2453,21 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://api.telemost.io/v1/data/entities",
+   "method": "GET",
+   "calls30d": 60,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.0165,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://verifylite.hydratinghealingtouch.workers.dev/ping",
    "method": "POST",
    "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2478,8 +2477,8 @@
   {
    "resource": "https://api.bitrefill.com/x402/topups/search",
    "method": "GET",
-   "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 58,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2487,21 +2486,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://agent-reader.agent-reader.workers.dev/dns",
-   "method": "GET",
-   "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 60
-  },
-  {
    "resource": "https://api.gondola-ai.com/v1/messages",
    "method": "POST",
-   "calls30d": 57,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 58,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2509,21 +2497,10 @@
    "maxTimeoutSeconds": 120
   },
   {
-   "resource": "https://x402.twit.sh/tweets/search",
-   "method": "GET",
-   "calls30d": 2725,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.006,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://web.kagurazaka.dev/v1/qr",
    "method": "GET",
-   "calls30d": 29,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 30,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2531,10 +2508,47 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://api.bitrefill.com/x402/esims/search",
+   "method": "GET",
+   "calls30d": 54,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/erc1155-balance",
+   "method": "GET",
+   "calls30d": 126,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 3600
+  },
+  {
+   "resource": "https://api.onesource.io/api/chain/storage",
+   "method": "GET",
+   "calls30d": 126,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "long_timeout"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 3600
+  },
+  {
    "resource": "https://api.insumermodel.com/v1/attest",
    "method": "POST",
    "calls30d": 29,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2542,10 +2556,32 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://x402.ottoai.services/weather",
+   "method": "GET",
+   "calls30d": 107,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://crypto.apitoll.cloud/v1/crypto/global",
+   "method": "GET",
+   "calls30d": 28,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://api.kadec0.xyz/v1/trending-coins",
    "method": "GET",
-   "calls30d": 2959,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 2804,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2553,32 +2589,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.bitrefill.com/x402/esims/search",
+   "resource": "https://x402.cloudless.sh/v1/lambda-runtimes",
    "method": "GET",
-   "calls30d": 53,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.coregroupimmo.com/v1/json/validate",
-   "method": "POST",
-   "calls30d": 52,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://crypto.apitoll.cloud/v1/crypto/global",
-   "method": "GET",
-   "calls30d": 28,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 50,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2588,8 +2602,8 @@
   {
    "resource": "https://minifetch.com/api/v1/x402/extract/url-metadata",
    "method": "POST",
-   "calls30d": 211,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 210,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2597,43 +2611,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://blockrun.ai/api/v1/exa/search",
-   "method": "POST",
-   "calls30d": 1250,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.011,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://www.trezalabs.com/api/x402/image",
-   "method": "POST",
-   "calls30d": 499,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.06,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://oracle.futureus.win/api/assess-token-risk",
-   "method": "POST",
-   "calls30d": 48,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.008,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://coingecko.use.x402atlas.com/coin",
    "method": "GET",
-   "calls30d": 26,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 27,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2643,17 +2624,83 @@
   {
    "resource": "https://tariffmonkee.com/paid/content",
    "method": "GET",
-   "calls30d": 26,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 27,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": null,
    "error": "challenge_mismatch",
    "reasons": []
   },
   {
+   "resource": "https://www.trezalabs.com/api/x402/image",
+   "method": "POST",
+   "calls30d": 499,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.06,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://twitter.use.x402atlas.com/user-details",
+   "method": "GET",
+   "calls30d": 49,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://blockrun.ai/api/v1/messages",
+   "method": "POST",
+   "calls30d": 2282,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.011,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.aarn.space/v1/web/read",
+   "method": "POST",
+   "calls30d": 48,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 60
+  },
+  {
+   "resource": "https://oracle.futureus.win/api/assess-token-risk",
+   "method": "POST",
+   "calls30d": 48,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.008,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://base.kagurazaka.dev/v1/gas",
+   "method": "GET",
+   "calls30d": 25,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://wallets-demo-seller-server.calebgcarithers.workers.dev/weather",
    "method": "GET",
    "calls30d": 14,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:84532",
@@ -2663,8 +2710,8 @@
   {
    "resource": "https://opendata402.com/v1/inflation/eu",
    "method": "GET",
-   "calls30d": 42,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 43,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2672,10 +2719,32 @@
    "maxTimeoutSeconds": 30
   },
   {
+   "resource": "https://blockrun.ai/api/v1/exa/search",
+   "method": "POST",
+   "calls30d": 1077,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.011,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.stablecoingateways.com/v1/domain-facts",
+   "method": "GET",
+   "calls30d": 42,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 600
+  },
+  {
    "resource": "https://api.stocktrends.com/v1/prices/history",
    "method": "GET",
    "calls30d": 42,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2683,32 +2752,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://x402-factory.com/v1/ping",
-   "method": "GET",
-   "calls30d": 323,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://x402.ottoai.services/weather",
-   "method": "GET",
-   "calls30d": 106,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://agent.massive.com/v3/reference/tickers",
    "method": "GET",
    "calls30d": 41,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2716,10 +2763,43 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://x402.twit.sh/tweets/search",
+   "method": "GET",
+   "calls30d": 2617,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.006,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://x402-factory.com/v1/ping",
+   "method": "GET",
+   "calls30d": 323,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://geo402.com/api/fetch",
+   "method": "GET",
+   "calls30d": 22,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 120
+  },
+  {
    "resource": "https://www.blockchainiq.co/api/x402/v1/event-risk",
    "method": "GET",
    "calls30d": 40,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2730,7 +2810,7 @@
    "resource": "https://api.bskts.xyz/v1/x402/off-hours",
    "method": "GET",
    "calls30d": 38,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2738,10 +2818,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://paycheck.hectichustle.workers.dev/address/check",
-   "method": "POST",
+   "resource": "https://fomo.x4o2.com/v1/feed",
+   "method": "GET",
    "calls30d": 20,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2749,10 +2829,43 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://paycheck.hectichustle.workers.dev/address/check",
+   "method": "POST",
+   "calls30d": 20,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://social.duoleads.com/v1/reddit/search",
+   "method": "GET",
+   "calls30d": 73,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.02,
+   "maxTimeoutSeconds": 120
+  },
+  {
+   "resource": "https://api.fastaf.co/x402/v1/serp",
+   "method": "GET",
+   "calls30d": 37,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.003,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://oracle.cyberwarex.com/v1/identity/token",
    "method": "GET",
    "calls30d": 37,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2763,7 +2876,7 @@
    "resource": "https://ens-resolver.underscoredone.com/resolve",
    "method": "POST",
    "calls30d": 37,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2771,56 +2884,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://social.duoleads.com/v1/reddit/search",
-   "method": "GET",
-   "calls30d": 73,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.02,
-   "maxTimeoutSeconds": 120
-  },
-  {
-   "resource": "https://x402-data-api.sigrunner.workers.dev/crypto/prices",
-   "method": "GET",
-   "calls30d": 72,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://stableenrich.dev/api/pdl/people-enrich",
-   "method": "POST",
-   "calls30d": 1089,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "CAUTION",
-   "reasons": [
-    "discovery_incomplete"
-   ],
-   "chain": "eip155:8453",
-   "priceUsd": 0.28,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.fastaf.co/x402/v1/serp",
-   "method": "GET",
-   "calls30d": 36,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.003,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://hyperliquid.use.x402atlas.com/spot",
    "method": "GET",
    "calls30d": 36,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2831,7 +2898,7 @@
    "resource": "https://api.asi.xynatec.com/v1/x402/search",
    "method": "GET",
    "calls30d": 36,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2839,21 +2906,10 @@
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://fomo.x4o2.com/v1/feed",
-   "method": "GET",
-   "calls30d": 19,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://toolcall.click/t/fx/rates",
    "method": "GET",
    "calls30d": 19,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2864,7 +2920,7 @@
    "resource": "https://sweetai.tiamatcrypto.com/api/v1/should-i-pay-lite",
    "method": "GET",
    "calls30d": 19,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2875,7 +2931,7 @@
    "resource": "https://handelskalender-api.pages.dev/v1/trading-day",
    "method": "GET",
    "calls30d": 35,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2886,7 +2942,7 @@
    "resource": "https://glim.sh/api/v1/github/search",
    "method": "POST",
    "calls30d": 146,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
@@ -2897,7 +2953,7 @@
    "resource": "https://api.kakerapetit.dev/v2/screener",
    "method": "GET",
    "calls30d": 34,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2908,7 +2964,7 @@
    "resource": "https://api.vaults.fyi/v2/vaults",
    "method": "GET",
    "calls30d": 18,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "CAUTION",
    "reasons": [
     "discovery_incomplete",
@@ -2919,65 +2975,10 @@
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://blockrun.ai/api/v1/pm/kalshi/markets",
-   "method": "GET",
-   "calls30d": 200,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.0085,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://cryptofeed402.site/funding/extreme",
-   "method": "GET",
-   "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.0025,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://recipients-paywall.onrender.com/episode/1",
-   "method": "GET",
-   "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.oldcolonyweb.com/v1/email/verify",
-   "method": "POST",
-   "calls30d": 33,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.stablecoingateways.com/v1/sanctions/address",
-   "method": "GET",
-   "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 600
-  },
-  {
    "resource": "https://image.kagurazaka.dev/v1/resize",
    "method": "POST",
-   "calls30d": 32,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 33,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -2985,41 +2986,52 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://gl1tchbased.xyz/api/x402/radar",
+   "resource": "https://recipients-paywall.onrender.com/episode/1",
    "method": "GET",
-   "calls30d": 17,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://minifetch.com/api/v1/x402/extract/url-content",
-   "method": "POST",
-   "calls30d": 31,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 33,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.001,
+   "priceUsd": 0.01,
    "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.stablecoingateways.com/v1/sanctions/address",
+   "method": "GET",
+   "calls30d": 32,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.002,
+   "maxTimeoutSeconds": 600
   },
   {
    "resource": "https://kino402.com/v1/audio/tts",
    "method": "POST",
-   "calls30d": 31,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 32,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": null,
    "error": "challenge_mismatch",
    "reasons": []
   },
   {
+   "resource": "https://blockrun.ai/api/v1/pm/kalshi/markets",
+   "method": "GET",
+   "calls30d": 193,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.0085,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://dns.use.x402atlas.com/dnssec",
    "method": "GET",
    "calls30d": 312,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3030,7 +3042,7 @@
    "resource": "https://glim.sh/api/v1/twitter/get",
    "method": "POST",
    "calls30d": 60,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
@@ -3038,10 +3050,21 @@
    "maxTimeoutSeconds": 300
   },
   {
+   "resource": "https://minifetch.com/api/v1/x402/extract/url-content",
+   "method": "POST",
+   "calls30d": 30,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://execbox.xyz/execute",
    "method": "POST",
    "calls30d": 30,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3052,7 +3075,7 @@
    "resource": "https://swarm-agent.net/services/read-page",
    "method": "POST",
    "calls30d": 16,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3060,10 +3083,21 @@
    "maxTimeoutSeconds": 60
   },
   {
+   "resource": "https://fetch.halowerk.com/extract",
+   "method": "POST",
+   "calls30d": 301,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
    "resource": "https://x402.twit.sh/tweets/user",
    "method": "GET",
    "calls30d": 1220,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3071,21 +3105,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://fetch.halowerk.com/extract",
-   "method": "POST",
-   "calls30d": 301,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://x402.ottoai.services/tweet-search",
    "method": "GET",
-   "calls30d": 2844,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 2843,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3093,21 +3116,32 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://x402-doctor.fizzl.eu/api/v1/preflight",
+   "resource": "https://signals.edge.report/v1/gas",
    "method": "GET",
    "calls30d": 15,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
    "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://attention-trends.shopttyass-85f.workers.dev/top",
+   "method": "GET",
+   "calls30d": 28,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 120
   },
   {
    "resource": "https://lionx402.com/api/x402/composite-bundle-json",
    "method": "GET",
-   "calls30d": 27,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 28,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3115,21 +3149,32 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.geoprimitives.dev/v1/marine/depth",
+   "resource": "https://api.kadec0.xyz/v1/domain-info",
    "method": "GET",
-   "calls30d": 269,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 427,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.005,
+   "priceUsd": 0.02,
    "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://x402-data-api.sigrunner.workers.dev/defi/yields",
    "method": "GET",
-   "calls30d": 26,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 27,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://x402-doctor.fizzl.eu/api/v1/preflight",
+   "method": "GET",
+   "calls30d": 14,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3140,7 +3185,7 @@
    "resource": "https://sanctions.genexxis.com/address",
    "method": "GET",
    "calls30d": 26,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3151,7 +3196,7 @@
    "resource": "https://x402.tickerlayer.com/v1/commodities/symbols",
    "method": "GET",
    "calls30d": 26,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3159,21 +3204,10 @@
    "maxTimeoutSeconds": 60
   },
   {
-   "resource": "https://api.quorumz.com/api/agent/v1/articles/can_top_11681f4ea1ee4bf9",
-   "method": "GET",
-   "calls30d": 51,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://blockrun.ai/api/v1/images/generations",
    "method": "POST",
-   "calls30d": 1345,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 1423,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3181,21 +3215,67 @@
    "maxTimeoutSeconds": 600
   },
   {
-   "resource": "https://chain.cyberwarex.com/block",
+   "resource": "https://api.geoprimitives.dev/v1/marine/depth",
+   "method": "GET",
+   "calls30d": 265,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.quorumz.com/api/agent/v1/articles/can_top_11681f4ea1ee4bf9",
+   "method": "GET",
+   "calls30d": 51,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.005,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://api.keenable.ai/v1/x402/search",
+   "method": "GET",
+   "calls30d": 109,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.01,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://stableenrich.dev/api/pdl/people-enrich",
+   "method": "POST",
+   "calls30d": 1082,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "CAUTION",
+   "reasons": [
+    "discovery_incomplete"
+   ],
+   "chain": "eip155:8453",
+   "priceUsd": 0.28,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://402rpc.com/v1/eth/price",
    "method": "GET",
    "calls30d": 25,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
    "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
+   "maxTimeoutSeconds": 30
   },
   {
-   "resource": "https://base.kagurazaka.dev/v1/gas",
+   "resource": "https://chain.cyberwarex.com/block",
    "method": "GET",
    "calls30d": 25,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3206,7 +3286,7 @@
    "resource": "https://notary.genexxis.com/time",
    "method": "GET",
    "calls30d": 25,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3217,7 +3297,7 @@
    "resource": "https://data.kagurazaka.dev/v1/spend",
    "method": "GET",
    "calls30d": 25,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3225,21 +3305,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://x402.cloudless.sh/v1/lambda-runtimes",
-   "method": "GET",
-   "calls30d": 49,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://email-auth.use.x402atlas.com/check",
    "method": "GET",
    "calls30d": 251,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3250,7 +3319,7 @@
    "resource": "https://api.nexismvp.com/forecast/btc",
    "method": "GET",
    "calls30d": 24,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3258,43 +3327,10 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.nansen.ai/api/v1/tgm/token-information",
-   "method": "POST",
-   "calls30d": 108,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://api.aarn.space/v1/web/read",
-   "method": "POST",
-   "calls30d": 47,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.002,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://twitter.use.x402atlas.com/user-details",
-   "method": "GET",
-   "calls30d": 47,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.005,
-   "maxTimeoutSeconds": 300
-  },
-  {
    "resource": "https://dev.kagurazaka.dev/v1/facilitators",
    "method": "GET",
    "calls30d": 46,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3302,30 +3338,32 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://kronossignals.com/api/v1/forecast/btc",
-   "method": "GET",
-   "calls30d": 45,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "resource": "https://api.nansen.ai/api/v1/tgm/token-information",
+   "method": "POST",
+   "calls30d": 107,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
-   "priceUsd": 0.05,
+   "priceUsd": 0.01,
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://api.extendivo.com/v1/safe-fetch",
-   "method": "POST",
-   "calls30d": 95,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": null,
-   "error": "no_challenge",
-   "reasons": []
+   "resource": "https://nordata.hihat.workers.dev/helligdager",
+   "method": "GET",
+   "calls30d": 23,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.001,
+   "maxTimeoutSeconds": 300
   },
   {
    "resource": "https://bob.assimilatethis.com/search",
    "method": "GET",
-   "calls30d": 22,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 23,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3333,10 +3371,21 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://nordata.hihat.workers.dev/helligdager",
+   "resource": "https://kronossignals.com/api/v1/forecast/btc",
    "method": "GET",
-   "calls30d": 22,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
+   "calls30d": 45,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": "PASS",
+   "reasons": [],
+   "chain": "eip155:8453",
+   "priceUsd": 0.05,
+   "maxTimeoutSeconds": 300
+  },
+  {
+   "resource": "https://x402-seller.onrender.com/gas/price",
+   "method": "GET",
+   "calls30d": 12,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
    "verdict": "PASS",
    "reasons": [],
    "chain": "eip155:8453",
@@ -3344,59 +3393,13 @@
    "maxTimeoutSeconds": 300
   },
   {
-   "resource": "https://4yearcycle.com/x402/web-search",
-   "method": "GET",
-   "calls30d": 42,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://x402-gateway.blackwoodstate8.workers.dev/v1/x402-check",
+   "resource": "https://api.extendivo.com/v1/safe-fetch",
    "method": "POST",
-   "calls30d": 21,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.007,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://intel.degenscan.io/v1/pulse",
-   "method": "GET",
-   "calls30d": 61,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.001,
-   "maxTimeoutSeconds": 60
-  },
-  {
-   "resource": "https://api.telemost.io/v1/data/post",
-   "method": "GET",
-   "calls30d": 11,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.0165,
-   "maxTimeoutSeconds": 300
-  },
-  {
-   "resource": "https://x402.botsmith.dev/x/timeline",
-   "method": "GET",
-   "calls30d": 215,
-   "checkedAt": "2026-11-28T00:36:44.882Z",
-   "verdict": "PASS",
-   "reasons": [],
-   "chain": "eip155:8453",
-   "priceUsd": 0.01,
-   "maxTimeoutSeconds": 60
+   "calls30d": 95,
+   "checkedAt": "2026-11-28T14:21:06.110Z",
+   "verdict": null,
+   "error": "no_challenge",
+   "reasons": []
   }
  ]
 }
