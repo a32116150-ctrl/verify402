@@ -1,0 +1,108 @@
+// Token check product layer: quota, Pro, payment matching, parsing, alerts. No network.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+process.env.TOKENCHECK_DB = join(mkdtempSync(join(tmpdir(), "tc-")), "t.sqlite");
+process.env.PAY_TO_SVM = "PayeeWa11et1111111111111111111111111111111";
+const tc = await import("../src/tokencheck.mjs");
+const { USDC_SOLANA, PRO_PRICE_USDC, FREE_DAILY } = tc;
+
+test("free quota: FREE_DAILY a day, then refused; Pro is unlimited", () => {
+  const s = "ip:test-a";
+  for (let i = 0; i < FREE_DAILY; i++) assert.equal(tc.takeQuota(s).allowed, true);
+  const no = tc.takeQuota(s);
+  assert.equal(no.allowed, false);
+  assert.equal(no.left, 0);
+  tc.grantPro(s, 1);
+  const yes = tc.takeQuota(s);
+  assert.equal(yes.allowed, true);
+  assert.equal(yes.pro, true);
+});
+
+test("Pro time stacks when paid again", () => {
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  const a = tc.grantPro("tg:1", 30, now);
+  const b = tc.grantPro("tg:1", 30, now);
+  assert.equal(b - a, 30 * 86_400_000);
+});
+
+test("extractToken reads addresses and links", () => {
+  assert.deepEqual(tc.extractToken("https://pump.fun/coin/4YxqqeA5mHkGv16JhSECKTkTQsto4NfuY5QGv8Rrpump"), { chain: "solana", address: "4YxqqeA5mHkGv16JhSECKTkTQsto4NfuY5QGv8Rrpump", guessed: false });
+  assert.equal(tc.extractToken("https://dexscreener.com/bsc/0xaCd01b442979Fa59Ff2Da7b0C35AB12eA7904444").chain, "bsc");
+  assert.equal(tc.extractToken("bsc 0xaCd01b442979Fa59Ff2Da7b0C35AB12eA7904444").chain, "bsc");
+  const plain = tc.extractToken("0x532f27101965dd16442E59d40670FaF5eBB142E4");
+  assert.equal(plain.chain, "base");
+  assert.equal(plain.guessed, true);
+  assert.equal(tc.extractToken("hello there"), null);
+});
+
+const tx = (amountUsdc, keys = [], blockTime = Math.floor(Date.now() / 1000)) => ({
+  blockTime,
+  transaction: { message: { accountKeys: keys.map((k) => ({ pubkey: k })) } },
+  meta: {
+    err: null,
+    preTokenBalances: [{ mint: USDC_SOLANA, owner: process.env.PAY_TO_SVM, uiTokenAmount: { amount: "1000000" } }],
+    postTokenBalances: [{ mint: USDC_SOLANA, owner: process.env.PAY_TO_SVM, uiTokenAmount: { amount: String(1000000 + Math.round(amountUsdc * 1e6)) } }],
+  },
+});
+
+test("usdcReceived counts only USDC to the payee", () => {
+  assert.equal(tc.usdcReceived(tx(9.5), process.env.PAY_TO_SVM), 9.5);
+  assert.equal(tc.usdcReceived(tx(9.5), "someoneElse"), 0);
+});
+
+test("invoices: unique amounts, matched by exact amount or reference, never twice", async () => {
+  const a = tc.createInvoice("key:v402_aaaaaaaaaaaaaaaaaaaaaa");
+  const b = tc.createInvoice("tg:42");
+  assert.notEqual(a.amountUsdc, b.amountUsdc);
+  assert.ok(a.amountUsdc > PRO_PRICE_USDC && a.amountUsdc < PRO_PRICE_USDC + 0.01);
+  assert.match(a.solanaPayUrl, /^solana:PayeeWa11et/);
+
+  const txs = {
+    sigWrong: tx(PRO_PRICE_USDC + 0.5),            // matches nothing
+    sigA: tx(a.amountUsdc),                          // exact amount -> invoice a
+    sigB: tx(PRO_PRICE_USDC + 1, [b.reference]),     // reference + enough -> invoice b
+  };
+  const rpc = async (method, params) => {
+    if (method === "getTokenAccountsByOwner") return { value: [{ pubkey: "ATA111" }] };
+    if (method === "getSignaturesForAddress") return [{ signature: "sigB" }, { signature: "sigA" }, { signature: "sigWrong" }];
+    if (method === "getTransaction") return txs[params[0]];
+    throw new Error(method);
+  };
+  const n = await tc.scanPayments({ rpc });
+  assert.equal(n, 2);
+  assert.equal(tc.getInvoice(a.id).status, "paid");
+  assert.equal(tc.getInvoice(b.id).tx, "sigB");
+  assert.ok(tc.proUntil("tg:42"));
+  // the same signatures again change nothing
+  assert.equal(await tc.scanPayments({ rpc }), 0);
+});
+
+test("alerts describe real changes only", () => {
+  const prev = { level: "caution", liquidityUsd: 50_000, devPct: 10, top10: 20, priceUsd: 1, honeypot: false, curveComplete: false };
+  assert.deepEqual(tc.alertChanges(prev, { ...prev }), []);
+  const ch = tc.alertChanges(prev, { ...prev, level: "high_risk", liquidityUsd: 10_000, devPct: 1, curveComplete: true });
+  assert.equal(ch.length, 4);
+  assert.match(ch.join(" "), /creator sold/i);
+});
+
+test("telegram text: free shows top warnings and the Pro hint; escapes names", () => {
+  const r = {
+    ok: true, chain: "solana", address: "Mint111", checkedAt: new Date().toISOString(),
+    token: { symbol: "<b>X", ageMinutes: 30 }, market: { priceUsd: 0.0000123, mcapUsd: 12000, liquidityUsd: 5000, dexUrl: "https://dexscreener.com/solana/Mint111" },
+    verdict: { level: "risky", headline: "Selling $1,000 loses 30%, plus other warning signs." },
+    findings: [
+      { severity: "high", title: "Selling $1,000 loses 30%" }, { severity: "medium", title: "Brand new" },
+      { severity: "good", title: "No one can print more tokens" },
+    ],
+  };
+  const free = tc.telegramText(r, { full: false });
+  assert.match(free, /Risky/);
+  assert.match(free, /Full report/);
+  assert.ok(!free.includes("No one can print"));
+  assert.ok(free.includes("&lt;b&gt;X"));
+  assert.match(tc.telegramText(r, { full: true }), /No one can print/);
+});

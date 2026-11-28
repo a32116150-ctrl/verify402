@@ -68,6 +68,11 @@ import { loadBoard, renderBoardPage, renderBadgeSvg, badgeFor, BOARD_SOURCE } fr
 import { loadAccuracy, renderAccuracyPage } from "./accuracy.mjs";
 import { loadAggregators, publicView, renderIndexPage, renderDetailPage } from "./aggregators.mjs";
 import {
+  runTokenCheck, takeQuota, refundQuota, ipSubject, keySubject, proUntil, isProKey, extractToken, detectChain,
+  createInvoice, settleInvoice, getInvoice, newProKey, payTo, scanPayments, openInvoices,
+} from "./tokencheck.mjs";
+import { renderTokenHome, renderTokenResult, renderTokenLimit, renderTokenPro } from "./tokencheck-page.mjs";
+import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
 } from "./watch.mjs";
@@ -2454,6 +2459,110 @@ app.get("/accuracy", (_req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(page, { mode: MODE, path: "/accuracy" })), "/accuracy"));
 });
+
+// ── Token check (memecoins: Solana, Base, BNB) ──────────────────────────
+// Free: FREE_DAILY checks a day per visitor (hashed IP, never stored raw).
+// Pro: a key bought with USDC on Solana, kept in a cookie. Analysis runs in
+// the private engine; see src/tokencheck.mjs for quota, invoices and keys.
+const tokenTemplate = () => readFileSync(`${SITE_DIR}/token.html`, "utf8");
+const readCookie = (req, name) => {
+  const m = String(req.headers.cookie ?? "").match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return m ? decodeURIComponent(m[1]) : null;
+};
+const cookieOpts = "Path=/token; HttpOnly; Secure; SameSite=Lax";
+const tokenPage = (res, main, path, { title, noindex = false } = {}) => {
+  let html = tokenTemplate().replace("<!--TOKEN_MAIN-->", main);
+  if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${title.replace(/[<&]/g, "")}</title>`);
+  if (noindex) html = html.replace("</head>", '<meta name="robots" content="noindex">\n</head>');
+  res.set("Cache-Control", "private, no-store");
+  res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));
+};
+const tokenPro = (req) => {
+  const key = readCookie(req, "v402pro");
+  return key && isProKey(key) ? { key, until: proUntil(keySubject(key)) } : null;
+};
+
+app.get("/token", (req, res) => {
+  tokenPage(res, renderTokenHome({ pro: tokenPro(req)?.until ?? null }), "/token");
+});
+app.get("/token/check", (req, res) => {
+  const found = extractToken(req.query.q);
+  if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }), "/token", { noindex: true });
+  const chain = detectChain(found.address, req.query.chain || (found.guessed ? "" : found.chain)) ?? found.chain;
+  res.redirect(302, `/token/${chain}/${found.address}`);
+});
+app.get("/token/pro", (req, res) => {
+  const pro = tokenPro(req);
+  tokenPage(res, renderTokenPro({ pro: pro?.until ?? null, keyFromCookie: pro?.key ?? null }), "/token/pro", { title: "verify402 Pro — token checks" });
+});
+app.post("/token/pro/invoice", (req, res) => {
+  if (!payTo()) return res.status(503).json({ error: "payments are not set up on this server" });
+  const key = tokenPro(req)?.key ?? newProKey();
+  try {
+    const inv = createInvoice(keySubject(key));
+    res.set("Set-Cookie", `v402inv=${inv.id}.${key}; Max-Age=172800; ${cookieOpts}`);
+    res.json(inv);
+  } catch (e) {
+    res.status(503).json({ error: "could not create a payment request" });
+  }
+});
+let lastPaymentScan = 0;
+app.get("/token/pro/invoice/:id", async (req, res) => {
+  const inv = getInvoice(req.params.id);
+  if (!inv) return res.status(404).json({ error: "not_found" });
+  // One chain scan per 8 seconds, whoever is asking.
+  const view = Date.now() - lastPaymentScan > 8_000 ? (lastPaymentScan = Date.now(), await settleInvoice(inv.id)) : null;
+  const status = view?.status ?? getInvoice(inv.id).status;
+  const out = { id: inv.id, status };
+  const [cid, ckey] = String(readCookie(req, "v402inv") ?? "").split(".");
+  if (status === "paid" && cid === inv.id && ckey && keySubject(ckey) === inv.subject) {
+    out.key = ckey;
+    res.set("Set-Cookie", `v402pro=${ckey}; Max-Age=${60 * 86400}; ${cookieOpts}`);
+  }
+  res.set("Cache-Control", "no-store").json(out);
+});
+app.post("/token/pro/key", express.urlencoded({ extended: false, limit: "2kb" }), (req, res) => {
+  const key = String(req.body?.key ?? "").trim();
+  if (!isProKey(key)) return tokenPage(res, renderTokenPro({}).replace("<div id=\"tk-start\">", '<p class="lead" style="color:var(--red)">That key is not active. Check it, or buy Pro below.</p><div id="tk-start">'), "/token/pro", { noindex: true });
+  res.set("Set-Cookie", `v402pro=${key}; Max-Age=${60 * 86400}; ${cookieOpts}`);
+  res.redirect(303, "/token");
+});
+app.get("/token/:chain/:address", async (req, res, next) => {
+  const chain = String(req.params.chain).toLowerCase();
+  if (!["solana", "base", "bsc"].includes(chain)) return next();
+  const address = String(req.params.address);
+  if (!/^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(address)) return next();
+  const pro = tokenPro(req);
+  const subjects = pro ? [keySubject(pro.key)] : [ipSubject(req.ip || req.socket?.remoteAddress || "")];
+  const quota = takeQuota(subjects);
+  if (!quota.allowed) return tokenPage(res, renderTokenLimit({ quota }), "/token", { noindex: true, title: "Free checks used — verify402" });
+  const r = await runTokenCheck({ chain, address });
+  if (!r?.ok && !quota.pro) { refundQuota(subjects); quota.left += 1; }
+  const title = r?.ok ? `${r.token?.symbol ? `$${r.token.symbol}` : "Token"} check: ${r.verdict.label} — verify402` : "Token check — verify402";
+  tokenPage(res, renderTokenResult(r, { full: quota.pro, quota, pro: pro?.until }), `/token/${chain}/${address}`, { noindex: true, title });
+});
+app.get("/token/api/check", async (req, res) => {
+  const found = extractToken(req.query.address ?? req.query.q);
+  if (!found) return res.status(400).json({ ok: false, error: "address is required" });
+  const chain = detectChain(found.address, req.query.chain) ?? found.chain;
+  const key = String(req.get("x-pro-key") ?? readCookie(req, "v402pro") ?? "");
+  const pro = key && isProKey(key);
+  const subjects = pro ? [keySubject(key)] : [ipSubject(req.ip || "")];
+  const quota = takeQuota(subjects);
+  if (!quota.allowed) return res.status(429).json({ ok: false, error: "free daily limit reached", upgrade: "https://vex402.online/token/pro" });
+  const r = await runTokenCheck({ chain, address: found.address });
+  if (!r?.ok && !quota.pro) refundQuota(subjects);
+  if (r?.ok && !quota.pro) {
+    // Free tier: verdict and top warnings only.
+    const top = r.findings.filter((f) => !["good", "info", "low"].includes(f.severity)).slice(0, 3);
+    return res.set("Cache-Control", "no-store").json({ ok: true, chain: r.chain, address: r.address, token: r.token, market: r.market, verdict: r.verdict, findings: top, tier: "free", freeLeft: quota.left, upgrade: "https://vex402.online/token/pro" });
+  }
+  res.set("Cache-Control", "no-store").json({ ...r, tier: quota.pro ? "pro" : "free" });
+});
+// Background: match incoming USDC to open Pro invoices every 20 s (only when some are open).
+if (process.env.TEST_OFFLINE !== "1") {
+  setInterval(() => { try { if (payTo() && openInvoices().length) scanPayments().catch(() => {}); } catch {} }, 20_000).unref();
+}
 
 // Swap-aggregator report card: scripts/aggregator-scan.mjs writes the data;
 // publicView() drops every aggregator that is not yet cleared to publish.
