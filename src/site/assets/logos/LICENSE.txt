@@ -1,7 +1,11 @@
 Network and token logos in this folder are from web3icons
 (https://github.com/0xa3k5/web3icons), package @web3icons/core 4.0.61.
-They are trademarks of their respective owners and are shown only to name
-the networks and tokens verify402 works with; no endorsement is implied.
+The exchange logos (dex-*.svg) come from the same package: Uniswap,
+PancakeSwap and SushiSwap from its exchange set, and Curve, Velodrome, Camelot,
+Trader Joe, Pangolin and QuickSwap from its token set (CRV, VELO, GRAIL, JOE,
+PNG, QUICK). They are trademarks of their respective owners and are shown only
+to name the networks, tokens and exchanges verify402 works with; no
+partnership or endorsement is implied.
 
 MIT License
 

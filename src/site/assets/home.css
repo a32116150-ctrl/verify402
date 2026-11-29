@@ -481,6 +481,20 @@ a.network-card:hover, a.network-card:focus-visible { background: var(--accent); 
 .coin-note { margin-top: 18px; max-width: 80ch; color: var(--muted); font-size: 13px; line-height: 1.55; }
 @media (max-width: 1000px) { .network-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { .networks-head { grid-template-columns: 1fr; gap: 20px; } }
+
+/* Exchanges read by the paid checks */
+.exchanges { background: #fff; color: var(--ink); padding: clamp(72px, 9vw, 128px) 0; }
+.dex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: clamp(36px, 5vw, 64px); }
+.dex-card { padding: 22px 20px 24px; background: var(--paper); }
+.dex-name { display: flex; align-items: center; gap: 14px; font-family: var(--display); font-size: clamp(20px, 1.8vw, 26px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.dex-name img, .dex-mono { width: 40px; height: 40px; flex: 0 0 auto; }
+.dex-mono { display: inline-grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 20px; letter-spacing: 0; }
+.dex-name small { display: block; margin-top: 4px; font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.dex-chains { margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.dex-not { background: var(--ink); color: #fff; }
+.dex-not .dex-name small, .dex-not .dex-chains { color: rgba(255,255,255,.72); }
+@media (max-width: 1000px) { .dex-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .dex-grid { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .network-grid { grid-template-columns: 1fr; } }
 
 /* ── motion ──────────────────────────────────────── */
