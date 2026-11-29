@@ -893,6 +893,15 @@ function checkDecoded(decoded, { from, policy, now, value }) {
     if (decoded.protocol !== "uniswap-v2-eth-in" && !decoded.nativeValueExpected && value > 0n) {
       reasons.push(caution("value_with_token_swap", "a token swap carries native value; confirm the router expects it"));
     }
+    // A router plug-in may state exactly how much native value its swap needs.
+    if (decoded.nativeAmountIn != null && /^\d+$/.test(String(decoded.nativeAmountIn))) {
+      const need = BigInt(decoded.nativeAmountIn);
+      if (value < need) {
+        reasons.push(block("missing_value", `this native-coin swap sends ${value} wei but its amountIn is ${need}; it cannot execute as encoded`));
+      } else if (value > need) {
+        reasons.push(caution("value_exceeds_amount", `this native-coin swap sends ${value - need} wei more than its amountIn; confirm the router refunds the difference`));
+      }
+    }
     if (Array.isArray(decoded.notChecked)) {
       notChecked.push(...decoded.notChecked.map(String));
     }
