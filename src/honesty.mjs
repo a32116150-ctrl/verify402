@@ -9,9 +9,9 @@ export const UNCONFIGURED_VENUES = {
   1: "Curve pools outside the main 3pool/tricrypto/CRV set, Balancer, PancakeSwap, Uniswap V4 pools with hooks, private market makers, and other venues not in config",
   42161: "Camelot V4, Trader Joe (Liquidity Book), DODO, Uniswap V4 pools with hooks, and other venues not in config (WOOFi is read)",
   10: "Curve, the newest Velodrome Slipstream factory, Uniswap V4 pools with hooks, and other venues not in config (Velodrome classic and Slipstream pools, and WOOFi, are read)",
-  56: "THENA, Biswap, Lista, Uniswap V4 pools with hooks, PancakeSwap pools other than V2 and V3, and other venues not in config (WOOFi is read)",
+  56: "THENA, Biswap, Uniswap V4 pools with hooks, PancakeSwap pools other than V2 and V3, and other venues not in config (Lista V3 and WOOFi are read)",
   137: "Balancer, Curve, DODO, Uniswap V4 pools with hooks, and other venues not in config (QuickSwap V2 and V3, SushiSwap, Uniswap V2 and WOOFi are read)",
-  43114: "LFJ Liquidity Book (Trader Joe V2), Pharaoh, DODO, Uniswap V4 pools with hooks, and other venues not in config (Trader Joe V1, Pangolin and WOOFi are read)",
+  43114: "LFJ Liquidity Book (Trader Joe V2), Pharaoh classic pools, DODO, Uniswap V4 pools with hooks, and other venues not in config (Trader Joe V1, Pangolin, Pharaoh V3 and WOOFi are read)",
   8453: "Curve, Uniswap V4 pools with hooks, private market makers, and other Base-native venues not in config (Aerodrome classic and Slipstream pools, Uniswap V2 and WOOFi are read)",
 };
 
