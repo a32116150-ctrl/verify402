@@ -16,3 +16,18 @@ scripts/.moltbook-key
 brag-output-*/
 pitch-deck/
 tools-list-2.6.0.jsonl
+
+# Internal notes live in ~/Desktop/verify402-project/repo-internal, never here
+*_FOR_ME.md
+MAINNET_SWITCH_CHECKLIST.md
+FORUM_POSTS.md
+DEPLOY_READINESS.md
+RENDER_ENV_TESTNET.md
+AUDIT.md
+DESIGN*.md
+.agents/
+.taste-skill/
+skills-lock.json
+docs/archive/
+docs/email-*
+docs/*-audit.md

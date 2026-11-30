@@ -28,16 +28,9 @@ Free `/preflight`, payment, recovery, receipt and sign-in behavior are unchanged
 
 ## Getting a license
 
-The operator signs a short-lived token with an Ed25519 key that is not in this
-repository:
-
-```bash
-node scripts/mint-license.mjs --id agent-name --days 365 --out /path/to/license.txt
-```
-
-Options: `--id` (short identifier), `--days` (1–3650, default 365), `--out`
-(write the token to a mode-600 file instead of stdout), `--key` (override the
-signing-key path). The token format is
+The operator issues a signed, short-lived license token (Ed25519; the signing key
+is not in this repository). Ask for one through the contact in `SUPPORT.md`.
+The token format is
 `v1.<base64url payload>.<base64url signature>`; the payload carries `id`,
 `iat`, `exp`, and a fixed `kind` so tokens cannot be reused for another purpose.
 

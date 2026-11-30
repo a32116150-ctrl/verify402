@@ -558,34 +558,6 @@ test("every advertised paid MCP tool is bound to one paid route in the bridge", 
   assert.equal(new Set(values).size, values.length, "each paid tool must have a distinct route");
 });
 
-test("the release runbook sequences validation, artifact, npm, registry, then deploy", () => {
-  const runbook = read("PUBLISH_STEPS_FOR_ME.md");
-  const v = RELEASE_VERSION.replaceAll(".", "\\.");
-  const steps = [
-    "Validate and inspect the release",
-    `Create and verify the npm ${RELEASE_VERSION} artifact`,
-    `Publish npm ${RELEASE_VERSION}`,
-    `only when the npm ${RELEASE_VERSION} artifact exists`,
-    `Verify the actual ${RELEASE_VERSION} registry version`,
-    "Deploy only after",
-  ];
-  let previous = -1;
-  for (const step of steps) {
-    const index = runbook.indexOf(step);
-    assert.ok(index >= 0, `runbook must contain the step: ${step}`);
-    assert.ok(index > previous, `runbook step is out of order: ${step}`);
-    previous = index;
-  }
-  assert.match(runbook, new RegExp(`# Release verify402-mcp ${v} — for me`));
-  assert.match(runbook, new RegExp(`Transition the release metadata to published ${v}`));
-  assert.doesNotMatch(runbook, /missing\s+(registry\s+)?default/i, "obsolete missing-default instruction must be gone");
-  assert.doesNotMatch(
-    runbook,
-    /Status today: the working tree is an \*\*unpublished `1\.0\.7` candidate\*\*/i,
-    "the runbook must not describe the published release as a current unpublished candidate",
-  );
-});
-
 test("post-deploy is testnet-only and rejects unsupported modes before network access", () => {
   assert.equal(resolveExpectedVersion(undefined), RELEASE_VERSION);
   assert.equal(resolveExpectedVersion("  "), RELEASE_VERSION);

@@ -201,7 +201,7 @@ MAX_PAYMENT_USD=0.25                       # default cap on one payment
 
 The public testnet demo was retired on 2026-11-19. There is no public testnet endpoint.
 
-A testnet-only 402 is refused when the policy allows mainnet, and a mainnet-only 402 is refused when it allows testnet; the bridge never crosses rails silently. See `MAINNET_SWITCH_CHECKLIST.md`.
+A testnet-only 402 is refused when the policy allows mainnet, and a mainnet-only 402 is refused when it allows testnet; the bridge never crosses rails silently.
 
 ---
 
@@ -235,11 +235,9 @@ The skill is explicit about the limits: a `PASS` is not a guarantee, the token c
 
 - **Service Manifest:** [`/.well-known/verify402.json`](https://vex402.online/.well-known/verify402.json) ([Documentation](docs/service-manifest.md))
 - **OpenAPI 3.1 Specification:** [`/openapi.json`](https://vex402.online/openapi.json)
-- **MCP Registry Manifest:** [`server.json`](server.json) ([Publishing Guide](docs/mcp-registry-publishing.md))
+- **MCP Registry Manifest:** [`server.json`](server.json)
 - **x402 Bazaar Discovery:** [`docs/x402-discovery.md`](docs/x402-discovery.md)
 - **Plain Text Contract:** [`/llms.txt`](https://vex402.online/llms.txt)
-- **Discovery Audit:** [`docs/discovery-audit.md`](docs/discovery-audit.md)
-- **Directory Submission Checklist:** [`docs/distribution-directory-checklist.md`](docs/distribution-directory-checklist.md)
 
 **Human Pages:** [Home](https://vex402.online/) · [Start](https://vex402.online/start) · [Tester Kit](https://vex402.online/testers) · [Blog](https://vex402.online/blog) · [Preflight Gate](https://vex402.online/preflight) · [MCP Server](https://vex402.online/mcp) · [Checks](https://vex402.online/checks) · [Live Findings](https://vex402.online/live) · [Proof & Receipts](https://vex402.online/proof) · [Docs](https://vex402.online/docs) · [Donate](https://vex402.online/donate)
 

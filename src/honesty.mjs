@@ -3,7 +3,7 @@
 // The free gate has always returned `checked` and `notChecked`. The paid
 // routes are held to the same standard: every 200 and every typed failure says
 // what was measured and what was not. The lists below are the real limits from
-// AUDIT.md section 4.3, not marketing copy.
+// the internal audit (section 4.3), not marketing copy.
 
 export const UNCONFIGURED_VENUES = {
   1: "Curve pools outside the main 3pool/tricrypto/CRV set, Balancer, PancakeSwap, Uniswap V4 pools with hooks, private market makers, and other venues not in config",
