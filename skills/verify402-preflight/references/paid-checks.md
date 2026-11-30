@@ -1,4 +1,4 @@
-# The six paid checks
+# The seven paid checks
 
 These are the paid verify402 tools exposed by the MCP bridge. They use x402:
 the bridge pays per call from its configured wallet. They are not a
@@ -20,6 +20,9 @@ with a clear error; the free tools still work. Do not promise paid results when 
 4. `get_best_route` — before swapping, to see what the configured venues pay.
 5. `get_trade_depth` — before choosing a position size.
 6. `verify_arbitrage` — only when someone claims an arbitrage opportunity.
+7. `watch_contract` — once, for a contract your agent keeps depending on.
+
+`get_assurance` ($0.10) bundles any of checks 2–5 into one evidence record.
 
 This order is a guide, not a ritual. One call per decision is usually enough.
 Quotes are pinned to one block; a result is not “current” later.
@@ -184,6 +187,56 @@ different result.
 
 **Do not claim:** that you found a profitable trade, or that a positive net at
 one block is executable after latency, competition, or MEV.
+
+## `watch_contract` — $0.50 for 30 days
+
+**Question:** Will I be told if a contract I depend on changes?
+
+**Input**
+
+```json
+{
+  "chainId": 8453,
+  "address": "0x...",
+  "webhookUrl": "https://your-agent.example/hooks/verify402",
+  "label": "router I use"
+}
+```
+
+`chainId` is one of the 7 paid networks. `webhookUrl` must be a public https URL.
+
+**Output:** a watch id and its expiry. About once an hour verify402 re-reads
+the contract's code, its proxy implementation (and that code), who can upgrade
+it, `owner()` and `paused()`. On any change it POSTs one signed JSON event
+(`type: contract_changed`, old and new value per field) to the webhook.
+
+**Use it when:** your agent keeps using a token, vault, router or bridge and
+must stop if it is upgraded or paused.
+
+**Do not claim:** that it prevents a change. It is detection after the fact.
+Role grants, timelock queues and multisig changes are not watched. The default
+`MAX_PAYMENT_USD` is $0.25, so set it to `0.50` to use this tool.
+
+## Exchanges read on-chain
+
+The paid price checks ask each exchange's own on-chain quoter or router
+directly, at one pinned block, with no outside price feed in between.
+**13 exchanges** are read:
+
+| network | exchanges read |
+|---|---|
+| Ethereum | Uniswap V2, V3, V4 · SushiSwap V2, V3 · Curve (main pools: 3pool, tricrypto, TriCRV) |
+| Base | Uniswap V2, V3, V4 · PancakeSwap V3 · Aerodrome classic and Slipstream · WOOFi |
+| Arbitrum | Uniswap V2, V3, V4 · SushiSwap V2 · PancakeSwap V3 · Camelot V3 · WOOFi |
+| OP Mainnet | Uniswap V2, V3, V4 · Velodrome classic and Slipstream · WOOFi |
+| BNB Chain | PancakeSwap V2, V3 · Lista V3 · Uniswap V3, V4 · WOOFi |
+| Polygon | QuickSwap V2, V3 · SushiSwap V2 · Uniswap V2, V3, V4 · WOOFi |
+| Avalanche | Trader Joe V1 · Pangolin · Pharaoh V3 · Uniswap V3, V4 · WOOFi |
+
+**Not read yet:** DODO, Balancer, Trader Joe Liquidity Book, THENA, the newest
+Velodrome pools, Uniswap V4 pools with hooks, and private market makers or RFQ
+desks. Every paid answer names the venues it did not read in `notChecked`, so
+an agent never mistakes "not read" for "checked".
 
 ## Spend controls
 

@@ -43,6 +43,30 @@ tool names are accepted: `preflight_gate`, `inspect_402`, `directory_402`,
 | `verify_quote_fairness` | $0.05 | "A broker/bot offered me this number — is it honest?" fair / overpaying / too_good_to_be_true |
 | `get_trade_depth` | $0.05 | "How big can I trade here before the round trip eats me?" — per-size impact, round-trip cost, capacity |
 | `get_assurance` | $0.10 | One evidence bundle at one pinned block: whichever of safety/route/quotecheck/depth you supply, together. Below buying the checks separately |
+| `watch_contract` | $0.50 | "Tell me if this contract changes." Watches one contract for 30 days (code, proxy implementation, upgrade admin, owner, paused) and POSTs a signed event to your webhook on any change. Set `MAX_PAYMENT_USD=0.50` to use it |
+
+Paid answers read live prices on **7 networks**: Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche.
+
+### Exchanges read on-chain
+
+The paid price checks ask each exchange's own on-chain quoter or router
+directly, at one pinned block, with no outside price feed in between.
+**13 exchanges** are read:
+
+| network | exchanges read |
+|---|---|
+| Ethereum | Uniswap V2, V3, V4 · SushiSwap V2, V3 · Curve (main pools: 3pool, tricrypto, TriCRV) |
+| Base | Uniswap V2, V3, V4 · PancakeSwap V3 · Aerodrome classic and Slipstream · WOOFi |
+| Arbitrum | Uniswap V2, V3, V4 · SushiSwap V2 · PancakeSwap V3 · Camelot V3 · WOOFi |
+| OP Mainnet | Uniswap V2, V3, V4 · Velodrome classic and Slipstream · WOOFi |
+| BNB Chain | PancakeSwap V2, V3 · Lista V3 · Uniswap V3, V4 · WOOFi |
+| Polygon | QuickSwap V2, V3 · SushiSwap V2 · Uniswap V2, V3, V4 · WOOFi |
+| Avalanche | Trader Joe V1 · Pangolin · Pharaoh V3 · Uniswap V3, V4 · WOOFi |
+
+**Not read yet:** DODO, Balancer, Trader Joe Liquidity Book, THENA, the newest
+Velodrome pools, Uniswap V4 pools with hooks, and private market makers or RFQ
+desks. Every paid answer names the venues it did not read in `notChecked`, so
+an agent never mistakes "not read" for "checked".
 
 `preflight_gate` is the front door. `inspect_402` reads a 402 challenge
 before an agent pays it, and `directory_402` lists the endpoints we watch.

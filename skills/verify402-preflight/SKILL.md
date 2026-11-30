@@ -1,6 +1,6 @@
 ---
 name: verify402-preflight
-description: Use before signing any EVM transaction, token approval or permit, or x402/USDC payment; also use when checking a swap quote, token sellability, arbitrage claim, or position size. Calls the verify402 MCP preflight gate, reads PASS/CAUTION/BLOCK and checked/notChecked, verifies the short-lived receipt, and refuses to sign without it. Routes the six paid verify402 checks and states their limits. Requires the verify402 MCP server; the references include a non-MCP fallback.
+description: Use before signing any EVM transaction, token approval or permit, or x402/USDC payment; also use when checking a swap quote, token sellability, arbitrage claim, or position size. Calls the verify402 MCP preflight gate, reads PASS/CAUTION/BLOCK and checked/notChecked, verifies the short-lived receipt, and refuses to sign without it. Routes the seven paid verify402 checks and states their limits. Requires the verify402 MCP server; the references include a non-MCP fallback.
 requires:
   mcp: [verify402-mcp]
 license: Apache-2.0
@@ -211,7 +211,7 @@ exact verifier call, failure reasons, and an executor pattern.
 
 ## Paid checks: spend only when the answer changes a decision
 
-The six paid tools use x402. The public Base Sepolia testnet demo was retired
+The seven paid tools use x402. The public Base Sepolia testnet demo was retired
 on 2026-11-19; every paid call on the live service at vex402.online settles on
 Base mainnet in real USDC, from $0.03. The analysis reads mainnet chain data.
 
@@ -222,6 +222,10 @@ Base mainnet in real USDC, from $0.03. The analysis reads mainnet chain data.
 | `get_best_route` | $0.03 | What the configured venues would actually pay for a swap | That it is an all-DEX aggregator |
 | `verify_quote_fairness` | $0.05 | Is a third-party quote fair, overpaying, or too good to be true? | That `fair` guarantees execution |
 | `get_trade_depth` | $0.05 | Position sizing, impact, round-trip cost, and `capacityUsd` under your tolerance | That `capacityUsd` guarantees an exit |
+| `get_assurance` | $0.10 | One evidence record bundling the checks above at one pinned block | That it adds checks you did not supply |
+| `watch_contract` | $0.50 | Be told within about an hour if a contract you depend on changes (code, proxy implementation, upgrade admin, owner, paused) | That it prevents a change, or watches roles, timelocks or multisigs |
+
+Prices are read on 7 networks from 13 exchanges; the list per network and what is not read are in `references/paid-checks.md`.
 
 Spend discipline:
 
@@ -320,7 +324,7 @@ only as trustworthy as where you got it. Do not call it provenance.
   constants, and response shapes.
 - `references/receipt-verification.md` — receipt fields, verifier call, and
   executor ordering.
-- `references/paid-checks.md` — the six paid tools, inputs, outputs, ordering,
+- `references/paid-checks.md` — the seven paid tools, the exchanges read, inputs, outputs, ordering,
   and spend controls.
 - `references/failure-modes.md` — error codes, meanings, and safe recovery.
 - `references/claims-and-limits.md` — precise wording, limitations, and the

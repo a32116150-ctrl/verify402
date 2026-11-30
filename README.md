@@ -11,11 +11,62 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![a32116150-ctrl/verify402 MCP server](https://glama.ai/mcp/servers/a32116150-ctrl/verify402/badges/score.svg)](https://glama.ai/mcp/servers/a32116150-ctrl/verify402)
 
-> **Status (2026-11-22):** this service is live on **Base + Solana mainnet** at **[vex402.online](https://vex402.online)** — real USDC via the Coinbase CDP facilitator. Current paid-call volume, USDC total and outside-payer counts are published at [vex402.online/stats](https://vex402.online/stats); receipts are at [vex402.online/proof](https://vex402.online/proof). The public Base Sepolia testnet demo was retired on 2026-11-19 — the product is the mainnet service. The analysis reads mainnet chain data (Ethereum, Arbitrum, Base).
+> **Status (2026-11-22):** this service is live on **Base + Solana mainnet** at **[vex402.online](https://vex402.online)** — real USDC via the Coinbase CDP facilitator. Current paid-call volume, USDC total and outside-payer counts are published at [vex402.online/stats](https://vex402.online/stats); receipts are at [vex402.online/proof](https://vex402.online/proof). The public Base Sepolia testnet demo was retired on 2026-11-19 — the product is the mainnet service. The paid analysis reads live mainnet prices on 7 networks (Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon, Avalanche) from 13 exchanges; see [Exchanges read on-chain](#exchanges-read-on-chain).
 
 ---
 
 [![verify402 MCP server](https://mcprush.com/badge/verify402-mcp/card.svg)](https://mcprush.com/to/verify402-mcp?ref=badge)
+
+## What verify402 can do
+
+verify402 answers one question before an agent signs, pays or swaps: *is this
+what it claims to be?* It never signs or sends a trade.
+
+**Free (no wallet, no key):**
+
+| tool | what it does |
+|---|---|
+| `preflight_gate` | Checks a payment request, swap or approval before signing: PASS / CAUTION / BLOCK with typed reasons, plain-words advice, dollars at risk, and a short-lived signed receipt. 22 EVM networks plus Solana x402 payments. |
+| `inspect_402` | Reads a 402 payment challenge without paying: price, token, network, payee, bound resource, and a verdict. |
+| `directory_402` | Lists the public x402 endpoints verify402 watches, with their verdicts and recorded changes. |
+
+**Paid per call in USDC via x402, no subscription** (the MCP bridge pays on Base; the HTTP API also takes Solana):
+
+| tool | price | what it does |
+|---|---|---|
+| `check_token_safety` | $0.02 | Can this token be sold back at a realistic size, and what does the round trip cost? TRUST / CAUTION / AVOID. |
+| `get_best_route` | $0.03 | Which exchange pays the most for this swap right now, with the quote from each exchange it reads and the price impact. |
+| `verify_quote_fairness` | $0.05 | Is the price a broker, bot or aggregator offered honest? fair / overpaying / too_good_to_be_true. |
+| `get_trade_depth` | $0.05 | How big can I trade before the round trip eats me? Per-size impact and capacity. |
+| `verify_arbitrage` | $0.05 | Is this claimed arbitrage real after fees, gas and flash-loan cost? |
+| `get_assurance` | $0.10 | Bundles any of the checks above into one evidence record at one pinned block, with a recomputable hash. |
+| `watch_contract` | $0.50 | Watches one contract for 30 days; about once an hour re-reads its code, proxy implementation, upgrade admin, owner and paused state, and POSTs a signed event to your webhook when any of them changes. |
+
+Paid answers read live prices on **7 networks**: Ethereum, Base, Arbitrum,
+OP Mainnet, BNB Chain, Polygon and Avalanche.
+
+## Exchanges read on-chain
+
+The paid price checks ask each exchange's own on-chain quoter or router
+directly, at one pinned block, with no outside price feed in between.
+**13 exchanges** are read:
+
+| network | exchanges read |
+|---|---|
+| Ethereum | Uniswap V2, V3, V4 · SushiSwap V2, V3 · Curve (main pools: 3pool, tricrypto, TriCRV) |
+| Base | Uniswap V2, V3, V4 · PancakeSwap V3 · Aerodrome classic and Slipstream · WOOFi |
+| Arbitrum | Uniswap V2, V3, V4 · SushiSwap V2 · PancakeSwap V3 · Camelot V3 · WOOFi |
+| OP Mainnet | Uniswap V2, V3, V4 · Velodrome classic and Slipstream · WOOFi |
+| BNB Chain | PancakeSwap V2, V3 · Lista V3 · Uniswap V3, V4 · WOOFi |
+| Polygon | QuickSwap V2, V3 · SushiSwap V2 · Uniswap V2, V3, V4 · WOOFi |
+| Avalanche | Trader Joe V1 · Pangolin · Pharaoh V3 · Uniswap V3, V4 · WOOFi |
+
+**Not read yet:** DODO, Balancer, Trader Joe Liquidity Book, THENA, the newest
+Velodrome pools, Uniswap V4 pools with hooks, and private market makers or RFQ
+desks. Every paid answer names the venues it did not read in `notChecked`, so
+an agent never mistakes "not read" for "checked".
+
+---
 
 
 ## 30-Second Quickstart
@@ -96,8 +147,8 @@ Paste this into your client config file:
 }
 ```
 
-#### Option B: Paid Mode (Unlocks 6 Deep Truth Checks)
-Unlocks the six paid x402 checks (`verify_arbitrage`, `check_token_safety`, `get_best_route`, `verify_quote_fairness`, `get_trade_depth`, `get_assurance`). The agent pays per call via x402 in **real USDC on Base mainnet** — $0.02 to $0.05 per call for individual checks, or $0.10 for the assurance bundle, capped by `MAX_PAYMENT_USD`. The analysis reads mainnet chain data.
+#### Option B: Paid Mode (Unlocks 7 Paid Checks)
+Unlocks the seven paid x402 checks (`verify_arbitrage`, `check_token_safety`, `get_best_route`, `verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`). The agent pays per call via x402 in **real USDC on Base mainnet** — $0.02 to $0.05 per call for individual checks, $0.10 for the assurance bundle, or $0.50 for a 30-day contract watch (set `MAX_PAYMENT_USD=0.50` for that one), capped by `MAX_PAYMENT_USD`. The analysis reads mainnet chain data.
 
 ```json
 {
@@ -529,13 +580,13 @@ wiring, and the distribution order.
 ## MCP: how AI agents consume this
 
 `mcp-bridge/` is packaged as **`verify402-mcp`** (stdio). It exposes the free
-pre-signing gate (`preflight_gate`), the 402 inspector and directory, and the six paid endpoints
+pre-signing gate (`preflight_gate`), the 402 inspector and directory, and the seven paid endpoints
 (`verify_arbitrage`, `check_token_safety`, `get_best_route`,
-`verify_quote_fairness`, `get_trade_depth`, `get_assurance`) to Claude Desktop, Cursor, OpenCode,
+`verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`) to Claude Desktop, Cursor, OpenCode,
 or any MCP client.
 
-- **Free gate:** omit `EVM_PRIVATE_KEY`; the server lists all nine tools, the
-  three free ones work as before, and the six paid ones refuse with a clear error.
+- **Free gate:** omit `EVM_PRIVATE_KEY`; the server lists all ten tools, the
+  three free ones work as before, and the seven paid ones refuse with a clear error.
   Nothing can be charged.
 - **Paid tools:** add a dedicated hot wallet with a small amount of USDC on
   Base mainnet at https://vex402.online (the public testnet demo was retired on 2026-11-19). The bridge signs the x402

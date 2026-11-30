@@ -119,10 +119,12 @@
             <tr><td class="mono">verify_quote_fairness</td><td class="mono">$0.05</td><td>Is this quote someone gave me honest?</td><td>fair / overpaying / too_good_to_be_true, with the chain book</td></tr>
             <tr><td class="mono">get_trade_depth</td><td class="mono">$0.05</td><td>How big can I trade before the round trip eats me?</td><td>Per-size impact, round-trip cost, and the largest size under your tolerance</td></tr>
             <tr><td class="mono">get_assurance</td><td class="mono">$0.10</td><td>Can I bundle the paid checks into one evidence record?</td><td>One pinned block, a recomputable sha256, and supplied checks priced at least $0.10 separately</td></tr>
+            <tr><td class="mono">watch_contract</td><td class="mono">$0.50</td><td>Will I be told if this contract changes?</td><td>A 30-day watch: code, proxy implementation, upgrade admin, owner and paused re-read about hourly; a signed event to your webhook on any change</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="small muted" style="margin-top:20px">The live service is Base + Solana mainnet at https://vex402.online, real USDC via the Coinbase CDP facilitator, and the npm package defaults there. The public Base Sepolia testnet demo was retired on 2026-11-19. The bridge signs the payment only — it never signs or sends a trade — and it only pays a 402 from the configured server, on an allowlisted network, to the verify402 payee.</p>
+      <p class="small muted" style="margin-top:20px">The paid price checks read 13 exchanges on 7 networks (Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon, Avalanche) directly on-chain: <a class="textlink" href="/#exchanges">see the list</a>. Every paid answer names the venues it did not read.</p>
+      <p class="small muted" style="margin-top:12px">The live service is Base + Solana mainnet at https://vex402.online, real USDC via the Coinbase CDP facilitator, and the npm package defaults there. The public Base Sepolia testnet demo was retired on 2026-11-19. The bridge signs the payment only — it never signs or sends a trade — and it only pays a 402 from the configured server, on an allowlisted network, to the verify402 payee.</p>
     </div>
   </section>
 
