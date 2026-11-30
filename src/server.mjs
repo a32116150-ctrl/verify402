@@ -105,7 +105,7 @@ import {
 } from "./errors.mjs";
 import { paidHonesty, honestFailure, unconfiguredVenues, isPaidRoute } from "./honesty.mjs";
 import { installConsoleRedaction, logInfo, logWarn, logError } from "./log.mjs";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { rateLimitSubject } from "./rate-limit.mjs";
 import { checkSolanaPayment, solanaPaymentRef, solanaRpcUrl } from "./solana-payment.mjs";
 
@@ -473,7 +473,6 @@ const DISCOVERY_GET_PATHS = new Set([
   "/info",
   "/usage",
   "/usage/site",
-  "/stats",
   "/findings",
   "/explorer",
   "/npm-stats",
@@ -2221,7 +2220,24 @@ function ensureStats() {
   return statsPromise;
 }
 
-app.get("/stats", async (_req, res) => {
+// /stats is private: operator-only usage counts. Without STATS_TOKEN set, or
+// without the matching key (Authorization: Bearer <key> or ?key=), it answers
+// 404 so the public cannot tell the endpoint exists.
+const STATS_TOKEN = process.env.STATS_TOKEN || "";
+function statsAuthorized(req) {
+  if (!STATS_TOKEN) return false;
+  const header = String(req.get("authorization") || "");
+  const given = header.startsWith("Bearer ") ? header.slice(7) : String(req.query?.key || "");
+  const a = createHash("sha256").update(given).digest();
+  const b = createHash("sha256").update(STATS_TOKEN).digest();
+  return timingSafeEqual(a, b);
+}
+
+app.get("/stats", async (req, res) => {
+  if (!statsAuthorized(req)) {
+    res.set("Cache-Control", "no-store");
+    return res.status(404).json({ error: "not_found" });
+  }
   if (LOCAL_LIVE_STATS) {
     try {
       const upstream = await fetch("https://vex402.online/stats", {
@@ -2238,12 +2254,12 @@ app.get("/stats", async (_req, res) => {
   }
   const now = Date.now();
   if (statsSnap && now - statsAt < STATS_TTL_MS) {
-    res.set("Cache-Control", "public, max-age=30");
+    res.set("Cache-Control", "private, no-store");
     return res.json({ ...statsSnap, ageSeconds: Math.round((now - statsAt) / 1000) });
   }
   try {
     const payload = await ensureStats();
-    res.set("Cache-Control", "public, max-age=30");
+    res.set("Cache-Control", "private, no-store");
     return res.json({ ...payload, ageSeconds: 0 });
   } catch (error) {
     logError("[stats] chain counter failed", error);
@@ -2625,7 +2641,6 @@ app.get("/", (req, res) => {
       "  GET  /findings free                 live verdicts on Ethereum majors, free",
       "  GET  /usage    free                 anonymous free-gate call counts (process-local)",
       "  GET  /usage/site free               aggregate page views of the human site (no cookies, no IP)",
-      "  GET  /stats    free                 live paid-usage counter (on-chain USDC transfers)",
       "  GET  /mcp      free                 MCP server: free gate + six paid tools",
       "  GET  /start    free                 five-minute quickstart for developers (human page)",
       "  GET  /info     free                 machine-readable service description",

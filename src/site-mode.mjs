@@ -16,11 +16,11 @@ import { fileURLToPath } from "url";
 const FOOTER_PAIRS = [
   [
     "Analysis reads mainnet chain data; public demo payments are Base Sepolia testnet USDC. Testnet settlements on this demo are the operator’s own. Mainnet receipts: vex402.online/proof.",
-    "Analysis reads mainnet chain data. This instance settles real USDC on Base mainnet / Solana mainnet over x402. Live settlement counts and USDC volume: vex402.online/stats.",
+    "Analysis reads mainnet chain data. This instance settles real USDC on Base mainnet / Solana mainnet over x402.",
   ],
   [
     "Analysis reads mainnet chain data; public demo payments are Base Sepolia testnet USDC. Testnet settlements on this demo are the operator's own. Mainnet receipts: vex402.online/proof. No sponsor yet.",
-    "Analysis reads mainnet chain data. This instance settles real USDC on Base mainnet / Solana mainnet over x402. Live settlement counts and USDC volume: vex402.online/stats.",
+    "Analysis reads mainnet chain data. This instance settles real USDC on Base mainnet / Solana mainnet over x402.",
   ],
   [
     "Analysis reads mainnet chain data; demo payments are testnet. Testnet settlements on this demo are the operator's own. Mainnet receipts: vex402.online/proof. Donations are voluntary",
