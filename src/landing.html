@@ -245,77 +245,108 @@
 
   <section class="networks" id="networks">
     <div class="wrap">
-      <div class="networks-head">
-        <h2 data-reveal>23 networks.<br>The coins agents move.</h2>
-        <p data-reveal>The free gate checks transactions on 22 EVM networks, and x402 payment requests on Solana too. The paid checks read live prices on 7 of them: Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche, across 13 exchanges, listed below. Pay for a check in USDC on Base or on Solana, at the same price.</p>
+      <div class="networks-intro">
+        <p class="networks-eyebrow" data-reveal>// supported_chains</p>
+        <h2 data-reveal>23 networks. <br>The coins agents move.</h2>
+        <p data-reveal>The free gate checks transactions on 22 EVM networks, and x402 payment requests on Solana too, including who can upgrade a contract. The paid token and trade checks read live prices on 7 of them; Solana has a paid token safety check. Pay in USDC on Base or Solana, at the same price.</p>
       </div>
-      <div class="network-grid" data-ui>
-        <div class="network-card" data-reveal>
-          <div class="network-name"><img src="/assets/logos/ethereum.svg" alt="" width="36" height="36">Ethereum</div>
-          <ul>
-            <li>Free check of payments, swaps and approvals</li>
-            <li>Plain-words advice, dollars at risk, risk limit</li>
-            <li>Contract upgrade check</li>
-            <li>Paid token and trade checks</li>
-          </ul>
-        </div>
-        <div class="network-card" data-reveal>
-          <div class="network-name"><img src="/assets/logos/base.svg" alt="" width="36" height="36">Base</div>
-          <ul>
-            <li>Free check of payments, swaps and approvals</li>
-            <li>Plain-words advice, dollars at risk, risk limit</li>
-            <li>Contract upgrade check</li>
-            <li>Paid token and trade checks</li>
-            <li class="pay">Pay for checks in USDC</li>
-          </ul>
-        </div>
-        <div class="network-card" data-reveal>
-          <div class="network-name"><img src="/assets/logos/arbitrum.svg" alt="" width="36" height="36">Arbitrum</div>
-          <ul>
-            <li>Free check of payments, swaps and approvals</li>
-            <li>Plain-words advice, dollars at risk, risk limit</li>
-            <li>Contract upgrade check</li>
-            <li>Paid token and trade checks</li>
-          </ul>
-        </div>
-        <a class="network-card" href="/solana-x402-payments" data-reveal>
-          <div class="network-name"><img src="/assets/logos/solana.svg" alt="" width="36" height="36">Solana</div>
-          <ul>
-            <li class="pay">Pay for checks in USDC</li>
-            <li>Free check of x402 payment requests</li>
-            <li>Lost payments recovered from the chain</li>
-            <li>Paid token safety check (mint, freeze, seize, fees)</li>
-            <li class="soon">Swap price checks: not yet</li>
-          </ul>
-        </a>
-        <div class="network-card network-wide" id="more-networks" data-reveal>
-          <div class="network-wide-text">
-            <div class="network-name">+ 19 more</div>
-            <p class="net-note">Free gate on all of them. The dark ones also have paid token and trade checks.</p>
-          </div>
-          <ul class="net-chips" aria-label="More networks">
-              <li class="net-chip paid">OP Mainnet</li>
-              <li class="net-chip paid">BNB Chain</li>
-              <li class="net-chip paid">Polygon</li>
-              <li class="net-chip paid">Avalanche</li>
-              <li class="net-chip">Unichain</li>
-              <li class="net-chip">Monad</li>
-              <li class="net-chip">Arc</li>
-              <li class="net-chip">HyperEVM</li>
-              <li class="net-chip">Plasma</li>
-              <li class="net-chip">Linea</li>
-              <li class="net-chip">MegaETH</li>
-              <li class="net-chip">Ink</li>
-              <li class="net-chip">World Chain</li>
-              <li class="net-chip">Soneium</li>
-              <li class="net-chip">Gnosis</li>
-              <li class="net-chip">Cronos</li>
-              <li class="net-chip">Sonic</li>
-              <li class="net-chip">ZKsync Era</li>
-              <li class="net-chip">Robinhood Chain</li>
-          </ul>
-        </div>
-      </div>
+      <ul class="chain-logo-grid" id="more-networks" data-reveal>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/ethereum.svg" alt="" width="76" height="76">
+          <span class="chain-name">Ethereum<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/base.svg" alt="" width="76" height="76">
+          <span class="chain-name">Base<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/arbitrum-one.svg" alt="" width="76" height="76">
+          <span class="chain-name">Arbitrum<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo paid">
+          <a class="chain-logo-link" href="/solana-x402-payments">
+            <img src="/assets/logos/chains/solana.svg" alt="" width="76" height="76">
+            <span class="chain-name">Solana<span class="paid-tag" title="Paid token safety check and USDC payment rail" aria-label="Paid token safety check and USDC payment rail">Paid</span></span>
+          </a>
+        </li>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/optimism.svg" alt="" width="76" height="76">
+          <span class="chain-name">OP Mainnet<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/binance-smart-chain.svg" alt="" width="76" height="76">
+          <span class="chain-name">BNB Chain<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/polygon.svg" alt="" width="76" height="76">
+          <span class="chain-name">Polygon<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo paid">
+          <img src="/assets/logos/chains/avalanche.svg" alt="" width="76" height="76">
+          <span class="chain-name">Avalanche<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/unichain.svg" alt="" width="76" height="76">
+          <span class="chain-name">Unichain</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/monad.svg" alt="" width="76" height="76">
+          <span class="chain-name">Monad</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/arc.svg" alt="" width="76" height="76">
+          <span class="chain-name">Arc</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/hyper-evm.svg" alt="" width="76" height="76">
+          <span class="chain-name">HyperEVM</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/plasma.svg" alt="" width="76" height="76">
+          <span class="chain-name">Plasma</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/linea.svg" alt="" width="76" height="76">
+          <span class="chain-name">Linea</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/mega-eth.svg" alt="" width="76" height="76">
+          <span class="chain-name">MegaETH</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/ink.svg" alt="" width="76" height="76">
+          <span class="chain-name">Ink</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/world.svg" alt="" width="76" height="76">
+          <span class="chain-name">World Chain</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/soneium.svg" alt="" width="76" height="76">
+          <span class="chain-name">Soneium</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/gnosis.svg" alt="" width="76" height="76">
+          <span class="chain-name">Gnosis</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/cronos.svg" alt="" width="76" height="76">
+          <span class="chain-name">Cronos</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/sonic.svg" alt="" width="76" height="76">
+          <span class="chain-name">Sonic</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/zksync.svg" alt="" width="76" height="76">
+          <span class="chain-name">ZKsync Era</span>
+        </li>
+        <li class="chain-logo">
+          <img src="/assets/logos/chains/robinhood.svg" alt="" width="76" height="76">
+          <span class="chain-name">Robinhood Chain</span>
+        </li>
+      </ul>
+      <p class="chain-note">Free gate on all 23. <b>PAID marks a paid check</b>: token and trade checks on Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche; token safety on Solana. Solana is also a USDC payment rail; swap price checks there are not available yet.</p>
       <div class="coin-row" data-ui>
         <span class="coin-label">Coins it knows by name</span>
         <span class="coin"><img src="/assets/logos/usdc.svg" alt="" width="26" height="26">USDC</span>
