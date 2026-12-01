@@ -129,7 +129,14 @@ if (targetBaseUrl) {
       if (manifestRes.status === 200) {
         const manifestJson = await manifestRes.json();
         assert(manifestJson.name === "verify402", "manifest name is 'verify402'");
-        assert(manifestJson.integrations?.mcp?.tools?.length === 6, `manifest advertises 6 MCP tools (got ${manifestJson.integrations?.mcp?.tools?.length})`);
+        // Compare against the manifest this tree actually builds instead of a
+        // hardcoded number, so adding or removing an MCP tool cannot make a
+        // healthy production deploy look broken.
+        const localToolCount = manifest.integrations?.mcp?.tools?.length ?? 0;
+        assert(
+          manifestJson.integrations?.mcp?.tools?.length === localToolCount,
+          `manifest advertises ${localToolCount} MCP tools (got ${manifestJson.integrations?.mcp?.tools?.length})`,
+        );
       } else {
         assert(false, `GET /.well-known/verify402.json returned ${manifestRes.status} (pending deployment of local master changes to Render)`);
       }

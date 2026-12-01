@@ -18,6 +18,8 @@ pitch-deck/
 tools-list-2.6.0.jsonl
 
 # Internal notes live in ~/Desktop/verify402-project/repo-internal, never here
+HANDOFF-CLAUDE-CODE.md
+HANDOVER.md
 *_FOR_ME.md
 MAINNET_SWITCH_CHECKLIST.md
 FORUM_POSTS.md
