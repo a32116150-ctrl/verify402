@@ -138,7 +138,7 @@ export async function readUpgradeControl(client, address, { timeoutMs = 4000 } =
           controller: ownerAddr ? await classifyController(client, ownerAddr) : { kind: "renounced", address: null },
           ...(await readBuiltInDelay(client, a)) };
       }
-      return { address: a, upgradeable: true, pattern: "uups", implementation, controller: { kind: "unknown", address: null } };
+      return { address: a, upgradeable: true, pattern: "uups", implementation, controller: { kind: "unknown", address: null }, ...(await readBuiltInDelay(client, a)) };
     })(), timeoutMs);
   } catch (e) {
     return { address: a, upgradeable: null, error: e?.shortMessage || e?.message || String(e) };
@@ -167,7 +167,7 @@ export function describeUpgradeControl(r, role = "contract") {
     case "timelock": return `${head} after a ${who.minDelaySeconds}s timelock (${short(who.address)}).`;
     case "renounced": return `${short(r.address)} is a proxy whose owner was renounced; upgrades look disabled, but the implementation's own rules were not read.`;
     case "contract": return `${head} by the contract ${short(who.address)}; what controls that contract was not read.`;
-    default: return `${head}; who controls upgrades could not be determined.`;
+    default: return `${head}${wait}; who controls upgrades could not be determined.`;
   }
 }
 

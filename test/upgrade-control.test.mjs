@@ -67,6 +67,20 @@ test("an implausible delay value is ignored, never shown", async () => {
   assert.match(describeUpgradeControl(r), /at any time by a single key/);
 });
 
+test("UUPS with no owner() answer but a built-in delay: the delay is still reported", async () => {
+  const c = chain({
+    storage: { [`${PROXY}:${IMPL_SLOT}`]: word(IMPL) },
+    code: { [PROXY]: "0x6000" },
+    calls: { [`${PROXY}:0x7e48d4ea`]: num(172800) },
+  });
+  const r = await readUpgradeControl(c, PROXY);
+  assert.equal(r.controller.kind, "unknown");
+  assert.equal(r.upgradeDelaySeconds, 172800);
+  assert.equal(r.upgradeDelaySource, "upgradeDelay()");
+  assert.equal(isSingleKey(r), false, "an unknown controller is never treated as a single key");
+  assert.match(describeUpgradeControl(r), /^The contract 0x0000…00aa can have its code replaced, but only after a 2-day waiting period that the contract reports \(upgradeDelay\(\); enforcement not verified\); who controls upgrades could not be determined\.$/);
+});
+
 test("UUPS owned by an EIP-7702 wallet: still a single key", async () => {
   const r = await readUpgradeControl(uups(KEY, { code: { [KEY]: `0xef0100${"12".repeat(20)}` } }), PROXY);
   assert.equal(r.controller.kind, "single_key");
