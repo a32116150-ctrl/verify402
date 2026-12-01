@@ -1095,6 +1095,32 @@ await check("POST /usage/ping stays public (no operator key needed)", async () =
   assert.equal(res.status, 202);
 });
 
+await check("unknown page: browsers get the designed 404, programs keep the plain line", async () => {
+  const page = await fetch(`${base}/this-page-does-not-exist`, { headers: { accept: "text/html" } });
+  assert.equal(page.status, 404);
+  assert.match(page.headers.get("content-type") || "", /text\/html/);
+  assert.equal(page.headers.get("x-robots-tag"), "noindex");
+  assert.equal(page.headers.get("cache-control"), "no-store");
+  const html = await page.text();
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /class="site-head"/);
+  assert.match(html, /404 · page not found/);
+  assert.match(html, /href="\/preflight#try"/);
+  assert.ok(!html.includes('rel="canonical"'), "a 404 page must not claim a canonical URL");
+  assert.ok(!html.includes("/usage"), "the 404 page must not advertise operator-only endpoints");
+
+  // Programs keep the exact plain response they got before this page existed.
+  const machine = await fetch(`${base}/definitely-not-an-api-route`, { headers: { accept: "application/json" } });
+  assert.equal(machine.status, 404);
+  assert.match(machine.headers.get("content-type") || "", /text\/plain/);
+  assert.equal(await machine.text(), "Cannot GET /definitely-not-an-api-route");
+
+  // A hidden operator endpoint still answers its own JSON 404, never the page.
+  const hidden = await fetch(`${base}/stats`, { headers: { accept: "text/html" } });
+  assert.equal(hidden.status, 404);
+  assert.match(hidden.headers.get("content-type") || "", /application\/json/);
+});
+
 await check("POST /inspect counts the target host without leaking path or identity", async () => {
   const before = await fetch(`${base}/usage`, { headers: operatorAuth }).then((r) => r.json());
   await fetch(`${base}/inspect`, {

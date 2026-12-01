@@ -13,8 +13,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { renderSiteHtml, withAssetFingerprint, withCanonical } from "./site-mode.mjs";
+import { renderSiteHtml, withAssetFingerprint, withCanonical, withSiteHeader } from "./site-mode.mjs";
 const LANDING_HTML = readFileSync(new URL("./landing.html", import.meta.url), "utf8");
+const NOT_FOUND_HTML = readFileSync(new URL("./site/404.html", import.meta.url), "utf8");
 const SITE_DIR = fileURLToPath(new URL("./site", import.meta.url));
 
 import express from "express";
@@ -3618,6 +3619,24 @@ app.post("/assure", async (req, res) => {
   } catch (e) {
     return paidCatch(req, res, e);
   }
+});
+
+// Unknown path: a browser gets the designed 404 page, while a program keeps
+// the exact plain line Express produced before ("Cannot GET /path"). API
+// clients see no change; the operator-only counters answered their own JSON
+// 404 above, so this page can never confirm that those endpoints exist.
+app.use((req, res) => {
+  res.set("Cache-Control", "no-store");
+  const wantsHtml = String(req.headers.accept || "").includes("text/html");
+  if (!wantsHtml) {
+    return res.status(404).type("text/plain").send(`Cannot ${req.method} ${req.path}`);
+  }
+  res.set("X-Robots-Tag", "noindex");
+  res.status(404).type("text/html").send(
+    withAssetFingerprint(
+      withSiteHeader(renderSiteHtml(NOT_FOUND_HTML, { mode: MODE, path: req.path }), req.path),
+    ),
+  );
 });
 
 app.use((err, req, res, next) => {
