@@ -24,6 +24,10 @@ process.env.ETH_RPC_URL = "http://127.0.0.1:1/FAKE_RPC_SECRET_DO_NOT_LEAK";
 // public fallbacks. Keep the same closed endpoint so the leak assertions still
 // exercise the real error path.
 process.env.TEST_OFFLINE_RPC_URL = "http://127.0.0.1:1/FAKE_RPC_SECRET_DO_NOT_LEAK";
+// /stats, /usage and /usage/site are operator-only. Give the test server a
+// throwaway token (generated fresh each run, never a real secret) so the
+// authorized path can be tested next to the 404s.
+process.env.STATS_TOKEN = randomUUID();
 
 const {
   PRICE_DEFAULTS,
@@ -50,6 +54,7 @@ const server = await new Promise((resolve) => {
   const s = app.listen(0, "127.0.0.1", () => resolve(s));
 });
 const base = `http://127.0.0.1:${server.address().port}`;
+const operatorAuth = { authorization: `Bearer ${process.env.STATS_TOKEN}` };
 
 let passed = 0;
 let failed = 0;
@@ -1033,14 +1038,14 @@ await check("POST /usage/ping rejects unknown tool names and non-boolean ok", as
 });
 
 await check("POST /usage/ping accepts a valid ping and counts it", async () => {
-  const before = await fetch(`${base}/usage`).then((r) => r.json());
+  const before = await fetch(`${base}/usage`, { headers: operatorAuth }).then((r) => r.json());
   const res = await fetch(`${base}/usage/ping`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-verify402-client": "verify402-mcp/1.1.0" },
     body: JSON.stringify({ tool: "inspect_402", ok: true }),
   });
   assert.equal(res.status, 202);
-  const after = await fetch(`${base}/usage`).then((r) => r.json());
+  const after = await fetch(`${base}/usage`, { headers: operatorAuth }).then((r) => r.json());
   assert.ok(after.total > before.total, "total must increase");
   assert.ok(after.byTool.inspect_402 >= 1, "byTool must record inspect_402");
   assert.ok(after.byKind["mcp:inspect_402"] >= 1, "byKind must record mcp:inspect_402");
@@ -1048,14 +1053,56 @@ await check("POST /usage/ping accepts a valid ping and counts it", async () => {
   assert.ok(after.byClientSource["mcp-ping"] >= 1, "mcp-ping source must be recorded");
 });
 
+await check("operator-only counters: /stats, /usage, /usage/site need the Bearer key, never ?key=", async () => {
+  // /stats may try an upstream read in its fallback; keep this suite offline by
+  // refusing any fetch that leaves the test server. Its failure is caught and
+  // reported as nulls, which is exactly the fail-closed behaviour we want.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).startsWith(base)) throw new Error("offline test: external fetch blocked");
+    return realFetch(url, init);
+  };
+  try {
+    for (const path of ["/stats", "/usage", "/usage/site"]) {
+      const noKey = await fetch(`${base}${path}`);
+      assert.equal(noKey.status, 404, `${path} must be 404 without a key`);
+      assert.equal((await noKey.json()).error, "not_found");
+
+      const queryKey = await fetch(`${base}${path}?key=${encodeURIComponent(process.env.STATS_TOKEN)}`);
+      assert.equal(queryKey.status, 404, `${path}?key= must no longer work`);
+
+      const wrongKey = await fetch(`${base}${path}`, { headers: { authorization: "Bearer definitely-wrong" } });
+      assert.equal(wrongKey.status, 404, `${path} must be 404 with a wrong key`);
+
+      const ok = await fetch(`${base}${path}`, { headers: operatorAuth });
+      assert.equal(ok.status, 200, `${path} must be 200 with the Bearer key`);
+      assert.equal(ok.headers.get("access-control-allow-origin"), null, `${path} is no longer public discovery (no CORS wildcard)`);
+      const body = await ok.json();
+      if (path === "/usage") assert.equal(body.spec, "verify402/usage@1");
+      if (path === "/stats") assert.equal(body.spec, "verify402/stats@1");
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+await check("POST /usage/ping stays public (no operator key needed)", async () => {
+  const res = await fetch(`${base}/usage/ping`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ tool: "preflight_gate", ok: true }),
+  });
+  assert.equal(res.status, 202);
+});
+
 await check("POST /inspect counts the target host without leaking path or identity", async () => {
-  const before = await fetch(`${base}/usage`).then((r) => r.json());
+  const before = await fetch(`${base}/usage`, { headers: operatorAuth }).then((r) => r.json());
   await fetch(`${base}/inspect`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ url: `${base}/verify`, method: "POST" }),
   });
-  const after = await fetch(`${base}/usage`).then((r) => r.json());
+  const after = await fetch(`${base}/usage`, { headers: operatorAuth }).then((r) => r.json());
   assert.equal(typeof after.byInspectHost, "object", "usage must expose byInspectHost");
   const host = new URL(base).hostname;
   const n = (after.byInspectHost || {})[host] || 0;

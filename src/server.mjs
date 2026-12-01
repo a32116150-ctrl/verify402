@@ -119,6 +119,8 @@ const MODE = process.env.X402_MODE === "mainnet" ? "mainnet" : "testnet";
 // Local preview only: serve the live mainnet /stats payload so the homepage
 // cards show the real chain numbers instead of offline dashes. Never honoured
 // in mainnet: a public instance must report its own settlements, not a proxy.
+// The upstream endpoint is operator-only, so this needs STATS_TOKEN set; with
+// no token the proxy is skipped and the local counters answer instead.
 const LOCAL_LIVE_STATS = process.env.VERIFY402_LOCAL_LIVE_STATS === "1" && MODE !== "mainnet";
 const LOCAL_LIVE_STATS_TIMEOUT_MS = 5000;
 
@@ -471,8 +473,6 @@ const DISCOVERY_GET_PATHS = new Set([
   "/health",
   "/ready",
   "/info",
-  "/usage",
-  "/usage/site",
   "/findings",
   "/explorer",
   "/npm-stats",
@@ -2148,6 +2148,12 @@ let statsAt = 0;
 let statsPromise = null;
 const STATS_TTL_MS = 60_000;
 
+// /stats, /usage and /usage/site are private: operator-only usage counts.
+// Without STATS_TOKEN set, or without the matching Authorization: Bearer key,
+// they answer 404 so the public cannot tell the endpoints exist. The key is
+// never accepted in a URL (?key=), because URLs end up in logs.
+const STATS_TOKEN = process.env.STATS_TOKEN || "";
+
 async function refreshStats() {
   let mainnet = null;
   if (settlementIndex) {
@@ -2175,14 +2181,16 @@ async function refreshStats() {
   }
 
   // The testnet demo has no mainnet index of its own. Read the live mainnet
-  // counter once instead of rescanning Base from the free host. If the mainnet
-  // service is down, the page shows a dash rather than a guess.
-  if (!mainnet && MODE === "testnet" && process.env.TEST_OFFLINE !== "1") {
+  // counter once instead of rescanning Base from the free host. That endpoint
+  // is operator-only, so the read carries our own STATS_TOKEN; with no token
+  // configured the fetch is skipped. If the mainnet service is down, the page
+  // shows a dash rather than a guess.
+  if (!mainnet && MODE === "testnet" && process.env.TEST_OFFLINE !== "1" && STATS_TOKEN) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4_000);
     try {
       const response = await fetch("https://vex402.online/stats", {
-        headers: { accept: "application/json" },
+        headers: { accept: "application/json", authorization: `Bearer ${STATS_TOKEN}` },
         signal: controller.signal,
       });
       if (response.ok) {
@@ -2220,14 +2228,13 @@ function ensureStats() {
   return statsPromise;
 }
 
-// /stats is private: operator-only usage counts. Without STATS_TOKEN set, or
-// without the matching key (Authorization: Bearer <key> or ?key=), it answers
-// 404 so the public cannot tell the endpoint exists.
-const STATS_TOKEN = process.env.STATS_TOKEN || "";
+// The operator key is accepted ONLY as Authorization: Bearer <key>. The old
+// ?key= URL option is gone: query strings leak into access logs and browser
+// history, and this key protects internal numbers.
 function statsAuthorized(req) {
   if (!STATS_TOKEN) return false;
   const header = String(req.get("authorization") || "");
-  const given = header.startsWith("Bearer ") ? header.slice(7) : String(req.query?.key || "");
+  const given = header.startsWith("Bearer ") ? header.slice(7) : "";
   const a = createHash("sha256").update(given).digest();
   const b = createHash("sha256").update(STATS_TOKEN).digest();
   return timingSafeEqual(a, b);
@@ -2238,9 +2245,10 @@ app.get("/stats", async (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.status(404).json({ error: "not_found" });
   }
-  if (LOCAL_LIVE_STATS) {
+  if (LOCAL_LIVE_STATS && STATS_TOKEN) {
     try {
       const upstream = await fetch("https://vex402.online/stats", {
+        headers: { authorization: `Bearer ${STATS_TOKEN}` },
         signal: AbortSignal.timeout(LOCAL_LIVE_STATS_TIMEOUT_MS),
       });
       if (upstream.ok) {
@@ -2286,8 +2294,14 @@ if (process.env.TEST_OFFLINE !== "1") {
 }
 
 // Anonymous, process-local free-gate counts. This is a call counter, not an
-// identity system; see src/usage.mjs for the boundary.
+// identity system; see src/usage.mjs for the boundary. Operator-only, exactly
+// like /stats: without the operator key it answers 404. POST /usage/ping below
+// stays public so the MCP bridge telemetry keeps working.
 app.get("/usage", (req, res) => {
+  if (!statsAuthorized(req)) {
+    res.set("Cache-Control", "no-store");
+    return res.status(404).json({ error: "not_found" });
+  }
   res.set("Cache-Control", "no-store");
   res.json(usageSnapshot());
 });
@@ -2314,7 +2328,12 @@ app.post("/usage/ping", pingRateLimit, (req, res) => {
 
 // Aggregate page views of the human site: which pages are reached, from where,
 // on which days. No cookies, no IP, no query strings. Honest about scope.
+// Operator-only, exactly like /stats: without the operator key it answers 404.
 app.get("/usage/site", (req, res) => {
+  if (!statsAuthorized(req)) {
+    res.set("Cache-Control", "no-store");
+    return res.status(404).json({ error: "not_found" });
+  }
   res.set("Cache-Control", "no-store");
   res.json(siteAnalyticsSnapshot());
 });
@@ -2639,8 +2658,6 @@ app.get("/", (req, res) => {
       `  POST /depth    ${DEPTH_PRICE} per call        how big can I trade before cost eats me?`,
       `  POST /assure   ${ASSURE_PRICE} per call       bundle of paid checks at one pinned block, one evidence record`,
       "  GET  /findings free                 live verdicts on Ethereum majors, free",
-      "  GET  /usage    free                 anonymous free-gate call counts (process-local)",
-      "  GET  /usage/site free               aggregate page views of the human site (no cookies, no IP)",
       "  GET  /mcp      free                 MCP server: free gate + six paid tools",
       "  GET  /start    free                 five-minute quickstart for developers (human page)",
       "  GET  /info     free                 machine-readable service description",
@@ -2713,9 +2730,9 @@ app.get("/info", (_req, res) => {
     },
     usage: {
       path: "/usage",
-      price: "free",
+      price: "operator-only",
       scope: "this process instance; resets on restart or deploy",
-      note: "Anonymous free-gate call counts. Not a unique-agent count; paid settlements are the identity-backed signal.",
+      note: "Operator-only: requires Authorization: Bearer <STATS_TOKEN> and answers 404 without it. Anonymous free-gate call counts. Not a unique-agent count; paid settlements are the identity-backed signal.",
     },
     state_persistence: statePersistence(),
     hosting: buildInfoHosting(MODE),

@@ -316,8 +316,9 @@ recovery and receipts are unchanged. See `docs/LOCAL-LICENSE.md`.
 | `POST /depth` | $0.05 (x402) | position sizing: how big can I trade before the round trip eats me? |
 | `GET /findings` | free | live no_edge verdicts on Ethereum majors |
 | `GET /info` | free | machine-readable service description |
-| `GET /usage` | free | anonymous tool, gate and inspect-host call counts (persisted when a durable path is configured) |
-| `GET /usage/site` | free | aggregate HTML page views of the human site: no cookies, no IP, no query strings |
+| `GET /usage` | operator-only | anonymous tool, gate and inspect-host call counts (persisted when a durable path is configured). Requires `Authorization: Bearer <STATS_TOKEN>`; answers 404 without it |
+| `GET /usage/site` | operator-only | aggregate HTML page views of the human site: no cookies, no IP, no query strings. Same operator key as `/usage` |
+| `POST /usage/ping` | free | opt-in anonymous tool ping from the MCP bridge (`{tool, ok}` only) |
 | `GET /health` | free | liveness |
 
 `POST /depth` is the pre-trade sizing question nothing on-chain answers.
@@ -462,7 +463,11 @@ Response: `PASS` / `CAUTION` / `BLOCK`, `reasons[]`, `checked[]`,
   instead of being implied. A PASS is not a counterparty audit.
 - Free is rate-limited (60/min per IP, 8 concurrent) so it cannot become a
   public RPC proxy.
-- `GET /usage` is an anonymous call counter. The MCP bridge sends
+- `GET /usage` is an anonymous call counter, readable only by the operator:
+  it needs `Authorization: Bearer <STATS_TOKEN>` and answers 404 without the
+  key (the old `?key=` URL option was removed). `GET /stats` and
+  `GET /usage/site` use the same key. `POST /usage/ping` stays public so the
+  bridge telemetry below keeps working. The MCP bridge sends
   `X-Verify402-Client: verify402-mcp/<version>` so its calls can be separated
   from generic HTTP probes. The label is self-declared, spoofable, and never an
   identity; `/usage` also reports whether each label came from the header or the

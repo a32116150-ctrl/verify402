@@ -389,9 +389,12 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
         get: {
           tags: ["Discovery"],
           operationId: "getUsage",
-          summary: "Anonymous free-gate call counts",
-          description: "Process-local counts of free preflight calls by client, client source, kind, verdict, and status. Client labels come from the optional X-Verify402-Client header or are inferred from User-Agent; they are self-declared, spoofable, and not identities. No IP addresses, request bodies, intents, or wallets are stored. A call is not a unique agent; paid settlements are the identity-backed usage signal. Resets on restart or deploy.",
+          summary: "Operator-only free-gate call counts",
+          description: "Operator-only: requires Authorization: Bearer <STATS_TOKEN> and answers 404 without it (or when STATS_TOKEN is unset). Process-local counts of free preflight calls by client, client source, kind, verdict, and status. Client labels come from the optional X-Verify402-Client header or are inferred from User-Agent; they are self-declared, spoofable, and not identities. No IP addresses, request bodies, intents, or wallets are stored. A call is not a unique agent; paid settlements are the identity-backed usage signal. Resets on restart or deploy.",
           responses: {
+            404: {
+              description: "Not found. Returned without the operator key, or when STATS_TOKEN is unset, so the public cannot tell the endpoint exists.",
+            },
             200: {
               description: "Free-gate call counts since this process started.",
               content: {
