@@ -265,4 +265,25 @@
   // No /stats fetch here: that endpoint is operator-only. Public pages must
   // not display internal usage counters.
 
+  // Deep links (for example /#integrations): the browser jumps before live
+  // data, images and the marquees finish laying out, so the target ends up
+  // lower than the top of the screen. Re-align it a few times while the page
+  // settles, and stop as soon as the visitor scrolls on their own.
+  if (location.hash && location.hash.length > 1) {
+    var anchorTarget = null;
+    try { anchorTarget = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { anchorTarget = null; }
+    if (anchorTarget) {
+      var anchorUserMoved = false;
+      var stopAnchor = function () { anchorUserMoved = true; };
+      ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (type) {
+        window.addEventListener(type, stopAnchor, { once: true, passive: true });
+      });
+      var realign = function () {
+        if (!anchorUserMoved) anchorTarget.scrollIntoView({ block: "start" });
+      };
+      [150, 600, 1200, 2000, 3000].forEach(function (ms) { window.setTimeout(realign, ms); });
+      window.addEventListener("load", realign);
+    }
+  }
+
 })();

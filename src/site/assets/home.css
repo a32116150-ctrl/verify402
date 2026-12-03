@@ -631,7 +631,7 @@
   letter-spacing: -.065em; line-height: .88; text-transform: uppercase;
 }
 .proof-live-copy p { margin-top: 18px; max-width: 38ch; color: var(--ink-2); font-size: 17px; line-height: 1.55; }
-.proof-home .integrations { background: transparent; padding: clamp(64px, 8vw, 104px) 0 0; }
+.proof-home .integrations { background: transparent; padding: clamp(64px, 8vw, 104px) 0 0; scroll-margin-top: calc(28px - clamp(64px, 8vw, 104px)); }
 .proof-home .integrations-intro h3 { margin-top: 14px; font-size: clamp(32px, 3.6vw, 54px); }
 .proof-film {
   max-width: 1120px; margin: clamp(38px, 5vw, 58px) auto 0;
@@ -667,7 +667,7 @@
   border: 1px solid #d9d9d9; background: #fff;
 }
 .integration-brand {
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 56px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 30px;
   padding: clamp(30px, 4vw, 52px); background: #001b59; color: #fff; text-decoration: none;
 }
 .integration-brand img { width: 112px; height: 112px; object-fit: contain; flex: 0 0 auto; transition: transform var(--t-hover) var(--ease-out); }
