@@ -10,6 +10,11 @@ PNG, QUICK). They are trademarks of their respective owners and are shown only
 to name the networks, tokens and exchanges verify402 works with; no
 partnership or endorsement is implied.
 
+The LCX Liberty DEX mark (lcx-liberty-dex.svg) is the unmodified official
+LCX-US-corner-shine.svg asset from https://defi.lcx.com/brand. It remains the
+property of LCX Liberty Labs Inc. and is used as supplied, with permission, to
+name the LCX Liberty DEX integration. The brand-page rules are its licence.
+
 MIT License
 
 Copyright (c) 0xa3k5
