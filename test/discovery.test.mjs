@@ -316,6 +316,51 @@ test("discovery: landing structured data is valid and matches the visible FAQ", 
   assert.match(landing, /<link rel="canonical" href="https:\/\/vex402\.online\/">/);
 });
 
+test("discovery: LCX landing integration keeps the exact approved wording and scope", () => {
+  const landing = fs.readFileSync(path.join(ROOT, "src", "landing.html"), "utf8");
+  const start = landing.indexOf('<div class="integrations" id="integrations"');
+  const end = landing.indexOf('<details class="proof-film"', start);
+  assert.ok(start > -1 && end > start, "landing must contain the integrated protocols block");
+  const section = landing.slice(start, end);
+  const coverageStart = landing.indexOf('<section class="coverage"');
+  assert.ok(start < coverageStart, "LCX stays separate from the exchange grid");
+
+  const approved = "verify402 tested LCX Liberty DEX swaps on 22 networks, including Ethereum, Base, Arbitrum and OP Mainnet. Every swap we tested was recognised by our free pre-signing gate and matched its quote: same router, same tokens, same amount in, same minimum out. On 11 quotes on Ethereum, Arbitrum and Base, our quote check rated all 11 as fair: before gas, LCX matched or beat the best Uniswap or SushiSwap pool we read shortly after each quote by 0 to 10 basis points. LCX also routes through venues we do not read, so this compares LCX with our venue set only. The LCX router is an upgradeable proxy, and upgrades go through a 48-hour timelock.";
+  const copies = [...section.matchAll(/<p class="integration-approved-copy">([\s\S]*?)<\/p>/g)];
+  assert.equal(copies.length, 1, "the approved paragraph must appear exactly once");
+  const visibleCopy = copies[0][1]
+    .replace(/<\/(?:span|p|div|li)>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  assert.equal(visibleCopy, approved, "formatting may change, but not a single word of the approved paragraph");
+
+  assert.match(section, /href="https:\/\/dex\.lcx\.com\/" rel="noopener"/);
+  assert.match(section, /class="integration-about-label" href="https:\/\/www\.lcx\.com\/" rel="noopener"/);
+  assert.match(section, /non-custodial swap product/);
+  assert.match(section, />LCX Liberty DEX</);
+  assert.match(section, /src="\/assets\/logos\/lcx-liberty-dex\.svg"/);
+  assert.ok(fs.existsSync(path.join(ROOT, "src", "site", "assets", "logos", "lcx-liberty-dex.svg")), "the official LCX asset must be shipped locally");
+  assert.doesNotMatch(section, /multisig|0x899c|recovery of stray|swapAndBridge|swapSplitAllowance|permitBatchAndSwap|cross-chain/i, "unapproved governance and method claims stay private");
+});
+
+test("discovery: landing follows the focused section order with two coverage marquees", () => {
+  const landing = fs.readFileSync(path.join(ROOT, "src", "landing.html"), "utf8");
+  const order = [...landing.matchAll(/<section class="(hero|how|checks|proof-home|coverage|install|faq)"/g)].map((match) => match[1]);
+  assert.deepEqual(order, ["hero", "how", "checks", "proof-home", "coverage", "install", "faq"]);
+
+  assert.equal((landing.match(/<li class="chain-logo/g) || []).length, 23, "all 23 networks stay listed");
+  assert.equal((landing.match(/<li class="dex-logo/g) || []).length, 13, "all 13 exchanges stay listed");
+  assert.doesNotMatch(landing, /data-marquee-toggle|coverage-motion/, "the coverage pause controls stay retired");
+  assert.match(landing, /class="marquee" id="more-networks" data-marquee data-direction="right" role="region" aria-label="Networks verify402 covers" tabindex="0"/);
+  assert.match(landing, /class="marquee" id="exchanges-grid" data-marquee data-direction="left" role="region" aria-label="Exchanges verify402 reads" tabindex="0"/);
+  assert.match(landing, /class="coverage-row coverage-row-exchanges" id="exchanges"/);
+  assert.doesNotMatch(landing, /data-coverage-tab|data-coverage-more/, "the old tabs and view-more controls stay retired");
+  assert.match(landing, /<details class="proof-film" id="film"/);
+  assert.match(landing, /data-receipt-autoplay/);
+  assert.doesNotMatch(landing, /class="(ticker|statement|pricing|soft)"/, "retired standalone bands stay off the homepage");
+});
+
 test("discovery: long-tail guides are canonical, structured, and linked from hub pages", () => {
   const guides = [
     ["/ai-agent-payment-security", "ai-agent-payment-security.html", "AI agent payment security"],

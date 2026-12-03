@@ -227,321 +227,26 @@
           </div>
           <div class="receipt-foot">Bound to the exact intent and a fresh block. Verify before signing.</div>
         </div>
-        <div class="receipt-tabs" role="tablist" aria-label="Example intents">
-          <button class="receipt-tab" type="button" role="tab" aria-selected="false" data-receipt-tab="payment">Payment</button>
-          <button class="receipt-tab" type="button" role="tab" aria-selected="true" data-receipt-tab="approval">Approval</button>
-          <button class="receipt-tab" type="button" role="tab" aria-selected="false" data-receipt-tab="swap">Swap</button>
+        <div class="receipt-controls">
+          <div class="receipt-tabs" role="tablist" aria-label="Example intents">
+            <button class="receipt-tab" type="button" role="tab" aria-selected="false" data-receipt-tab="payment">Payment</button>
+            <button class="receipt-tab" type="button" role="tab" aria-selected="true" data-receipt-tab="approval">Approval</button>
+            <button class="receipt-tab" type="button" role="tab" aria-selected="false" data-receipt-tab="swap">Swap</button>
+          </div>
+          <button class="receipt-autoplay" type="button" data-receipt-autoplay>Pause examples</button>
         </div>
       </div>
     </div>
   </section>
 
-  <div class="ticker" aria-label="What verify402 checks">
-    <div class="ticker-track">
-      <span>Payment requests</span><span>Token approvals</span><span>Swaps</span><span>Ethereum</span><span>Base</span><span>Arbitrum</span><span>BNB Chain</span><span>Polygon</span><span>OP Mainnet</span><span>Solana</span><span>USDC</span><span>x402</span><span>MCP</span>
-      <span>Payment requests</span><span>Token approvals</span><span>Swaps</span><span>Ethereum</span><span>Base</span><span>Arbitrum</span><span>BNB Chain</span><span>Polygon</span><span>OP Mainnet</span><span>Solana</span><span>USDC</span><span>x402</span><span>MCP</span>
-    </div>
-  </div>
-
-  <section class="networks" id="networks">
+  <section class="how" id="how">
     <div class="wrap">
-      <div class="networks-intro">
-        <p class="networks-eyebrow" data-reveal>// supported_chains</p>
-        <h2 data-reveal>23 networks. <br>The coins agents move.</h2>
-        <p data-reveal>The free gate checks transactions on 22 EVM networks, and x402 payment requests on Solana too, including who can upgrade a contract. The paid token and trade checks read live prices on 7 of them; Solana has a paid token safety check. Pay in USDC on Base or Solana, at the same price.</p>
-      </div>
-      <ul class="chain-logo-grid" id="more-networks" data-reveal>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/ethereum.svg" alt="" width="76" height="76">
-          <span class="chain-name">Ethereum<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/base.svg" alt="" width="76" height="76">
-          <span class="chain-name">Base<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/arbitrum-one.svg" alt="" width="76" height="76">
-          <span class="chain-name">Arbitrum<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo paid">
-          <a class="chain-logo-link" href="/solana-x402-payments">
-            <img src="/assets/logos/chains/solana.svg" alt="" width="76" height="76">
-            <span class="chain-name">Solana<span class="paid-tag" title="Paid token safety check and USDC payment rail" aria-label="Paid token safety check and USDC payment rail">Paid</span></span>
-          </a>
-        </li>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/optimism.svg" alt="" width="76" height="76">
-          <span class="chain-name">OP Mainnet<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/binance-smart-chain.svg" alt="" width="76" height="76">
-          <span class="chain-name">BNB Chain<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/polygon.svg" alt="" width="76" height="76">
-          <span class="chain-name">Polygon<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo paid">
-          <img src="/assets/logos/chains/avalanche.svg" alt="" width="76" height="76">
-          <span class="chain-name">Avalanche<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/unichain.svg" alt="" width="76" height="76">
-          <span class="chain-name">Unichain</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/monad.svg" alt="" width="76" height="76">
-          <span class="chain-name">Monad</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/arc.svg" alt="" width="76" height="76">
-          <span class="chain-name">Arc</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/hyper-evm.svg" alt="" width="76" height="76">
-          <span class="chain-name">HyperEVM</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/plasma.svg" alt="" width="76" height="76">
-          <span class="chain-name">Plasma</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/linea.svg" alt="" width="76" height="76">
-          <span class="chain-name">Linea</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/mega-eth.svg" alt="" width="76" height="76">
-          <span class="chain-name">MegaETH</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/ink.svg" alt="" width="76" height="76">
-          <span class="chain-name">Ink</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/world.svg" alt="" width="76" height="76">
-          <span class="chain-name">World Chain</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/soneium.svg" alt="" width="76" height="76">
-          <span class="chain-name">Soneium</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/gnosis.svg" alt="" width="76" height="76">
-          <span class="chain-name">Gnosis</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/cronos.svg" alt="" width="76" height="76">
-          <span class="chain-name">Cronos</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/sonic.svg" alt="" width="76" height="76">
-          <span class="chain-name">Sonic</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/zksync.svg" alt="" width="76" height="76">
-          <span class="chain-name">ZKsync Era</span>
-        </li>
-        <li class="chain-logo">
-          <img src="/assets/logos/chains/robinhood.svg" alt="" width="76" height="76">
-          <span class="chain-name">Robinhood Chain</span>
-        </li>
-      </ul>
-      <p class="chain-note">Free gate on all 23. <b>PAID marks a paid check</b>: token and trade checks on Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche; token safety on Solana. Solana is also a USDC payment rail; swap price checks there are not available yet.</p>
-      <div class="coin-row" data-ui>
-        <span class="coin-label">Coins it knows by name</span>
-        <span class="coin"><img src="/assets/logos/usdc.svg" alt="" width="26" height="26">USDC</span>
-        <span class="coin"><img src="/assets/logos/usdt.svg" alt="" width="26" height="26">USDT</span>
-        <span class="coin"><img src="/assets/logos/dai.svg" alt="" width="26" height="26">DAI</span>
-        <span class="coin"><img src="/assets/logos/eth.svg" alt="" width="26" height="26">ETH / WETH</span>
-        <span class="coin"><img src="/assets/logos/wbtc.svg" alt="" width="26" height="26">WBTC</span>
-        <span class="coin"><img src="/assets/logos/cbbtc.svg" alt="" width="26" height="26">cbBTC</span>
-        <span class="coin"><img src="/assets/logos/arbitrum.svg" alt="" width="26" height="26">ARB</span>
-      </div>
-      <p class="coin-note">Known coins are matched to their official contracts, so a look-alike token is not mistaken for the real one. The paid token check works on any token address on Ethereum, Base and Arbitrum. Logos belong to their owners and are shown only to name the networks and coins.</p>
-    </div>
-  </section>
-
-  <section class="exchanges" id="exchanges">
-    <div class="wrap">
-      <div class="exchanges-intro">
-        <p class="exchanges-eyebrow" data-reveal>// exchanges_read</p>
-        <h2 data-reveal>13 exchanges.<br>Read on-chain.</h2>
-        <p data-reveal>The paid price checks ask each of these exchanges directly, at one pinned block, with no outside price feed in between. You see which one would pay the most for your trade, and by how much.</p>
-      </div>
-      <ul class="dex-logo-grid" id="exchanges-grid" data-reveal>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-uniswap.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Uniswap</span>
-          <span class="dex-logo-version">V2, V3 and V4</span>
-          <span class="dex-logo-chains">Ethereum, Base, Arbitrum, OP, BNB Chain, Polygon, Avalanche</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-woofi.png" alt="" width="64" height="64">
-          <span class="dex-logo-name">WOOFi</span>
-          <span class="dex-logo-version">market maker</span>
-          <span class="dex-logo-chains">Base, Arbitrum, OP, BNB Chain, Polygon, Avalanche</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-pancakeswap.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">PancakeSwap</span>
-          <span class="dex-logo-version">V2 and V3</span>
-          <span class="dex-logo-chains">BNB Chain, Base, Arbitrum</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-sushiswap.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">SushiSwap</span>
-          <span class="dex-logo-version">V2 and V3</span>
-          <span class="dex-logo-chains">Ethereum, Arbitrum, Polygon</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-aerodrome.png" alt="" width="64" height="64">
-          <span class="dex-logo-name">Aerodrome</span>
-          <span class="dex-logo-version">classic and Slipstream</span>
-          <span class="dex-logo-chains">Base</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-velodrome.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Velodrome</span>
-          <span class="dex-logo-version">classic and Slipstream</span>
-          <span class="dex-logo-chains">OP Mainnet</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-curve.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Curve</span>
-          <span class="dex-logo-version">main pools</span>
-          <span class="dex-logo-chains">Ethereum</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-camelot.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Camelot</span>
-          <span class="dex-logo-version">V3</span>
-          <span class="dex-logo-chains">Arbitrum</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-quickswap.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">QuickSwap</span>
-          <span class="dex-logo-version">V2 and V3</span>
-          <span class="dex-logo-chains">Polygon</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-traderjoe.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Trader Joe</span>
-          <span class="dex-logo-version">V1</span>
-          <span class="dex-logo-chains">Avalanche</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-pangolin.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Pangolin</span>
-          <span class="dex-logo-version">classic pools</span>
-          <span class="dex-logo-chains">Avalanche</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-lista.png" alt="" width="64" height="64">
-          <span class="dex-logo-name">Lista</span>
-          <span class="dex-logo-version">V3</span>
-          <span class="dex-logo-chains">BNB Chain</span>
-        </li>
-        <li class="dex-logo">
-          <img src="/assets/logos/dex-pharaoh.svg" alt="" width="64" height="64">
-          <span class="dex-logo-name">Pharaoh</span>
-          <span class="dex-logo-version">V3</span>
-          <span class="dex-logo-chains">Avalanche</span>
-        </li>
-      </ul>
-      <div class="dex-unread" data-reveal>
-        <div class="dex-unread-head">
-          <h3>Not read yet</h3>
-          <p>said in every answer</p>
-        </div>
-        <p class="dex-unread-copy">DODO, Balancer, Trader Joe Liquidity Book, THENA, the newest Velodrome pools and private market makers. Each paid answer names the venues it could not see.</p>
-      </div>
-      <p class="coin-note">Logos belong to their owners and are shown only to name the exchanges verify402 reads; no partnership or endorsement is implied. Every paid answer also lists the venues it did not read.</p>
-    </div>
-  </section>
-
-  <section class="film" id="film">
-    <div class="wrap film-grid">
-      <div class="film-copy">
-        <p class="film-eyebrow" data-reveal>22 seconds · launch film</p>
-        <h2 class="film-title" data-reveal>Don’t sign blind.</h2>
-        <p data-reveal>Your agent can sign in milliseconds. verify402 is the check before it does: a free gate, typed reasons, and a receipt you can verify. The film shows a real BLOCK verdict and live Base numbers.</p>
-        <a class="film-link" href="/proof" data-reveal>Read the receipts →</a>
-      </div>
-      <div class="film-player" data-reveal>
-        <video controls preload="metadata" playsinline poster="/assets/verify402-film.jpg" aria-label="verify402 launch film">
-          <source src="/assets/verify402-film.mp4" type="video/mp4">
-          Your browser does not support HTML video. <a href="/assets/verify402-film.mp4">Download the MP4</a>.
-        </video>
-        <div class="film-meta"><span>22 sec · 1920×1080</span><span>Sound on</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="statement">
-    <div class="wrap statement-stack">
-      <p class="statement-line" data-reveal>Most agent failures look like a signature.</p>
-      <p class="statement-copy statement-lead" data-reveal>A model can be right about the trade and wrong about the transaction. verify402 is the check between the intent and the signature.</p>
-      <p class="statement-copy statement-note" data-reveal>It is not a guarantee. It is a measurement, with the gaps written down.</p>
-    </div>
-  </section>
-
-  <section class="checks" id="checks">
-    <div class="wrap">
-      <div class="checks-head">
-        <h2 data-reveal>One free gate.<br>Six paid checks.</h2>
-        <p data-reveal>Start with token safety at $0.02. The supporting paid checks measure one claim at a pinned block and return evidence you can recompute. No subscription.</p>
-      </div>
-      <div class="check-list" data-ui>
-        <a class="check-row is-free" href="/preflight">
-          <span class="check-name">/preflight</span>
-          <span class="check-q">Should I sign this, and how do I fix it?</span>
-          <span class="check-price">Free</span>
-        </a>
-        <a class="check-row" href="/checks#verify">
-          <span class="check-name">/verify</span>
-          <span class="check-q">Is this arbitrage real, net of costs?</span>
-          <span class="check-price">$0.05</span>
-        </a>
-        <a class="check-row" href="/checks#safety">
-          <span class="check-name">/safety</span>
-          <span class="check-q">Quote-based sellability: can this token actually be sold?</span>
-          <span class="check-price">$0.02</span>
-        </a>
-        <a class="check-row" href="/checks#route">
-          <span class="check-name">/route</span>
-          <span class="check-q">What would the chain actually pay?</span>
-          <span class="check-price">$0.03</span>
-        </a>
-        <a class="check-row" href="/checks#quotecheck">
-          <span class="check-name">/quotecheck</span>
-          <span class="check-q">Is this quote honest or too good?</span>
-          <span class="check-price">$0.05</span>
-        </a>
-        <a class="check-row" href="/checks#depth">
-          <span class="check-name">/depth</span>
-          <span class="check-q">How big can this trade be?</span>
-          <span class="check-price">$0.05</span>
-        </a>
-        <a class="check-row" href="/checks#assure">
-          <span class="check-name">/assure</span>
-          <span class="check-q">One evidence bundle at a single pinned block</span>
-          <span class="check-price">$0.10</span>
-        </a>
-      </div>
-      <div class="checks-foot">
-        <span>The free gate runs before every signature. Token safety is the lead paid check; the others are supporting measurements behind it.</span>
-        <a class="textlink" href="/checks">See how each check works</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="how">
-    <div class="wrap">
+      <p class="how-statement" data-reveal>Most agent failures look like a signature.</p>
       <div class="how-head">
         <h2 data-reveal>One call<br>before the signature.</h2>
         <p data-reveal>The gate is intentionally boring: build the exact intent, check it at a fresh block, keep the receipt. If the verdict is BLOCK, the executor stops.</p>
       </div>
-      <div class="pipeline" data-ui>
+      <div class="pipeline" data-ui data-reveal>
         <div class="stage" data-reveal>
           <div class="stage-word">Intent</div>
           <p>Build the exact payment request or transaction. No hand-waving about what the agent thinks it is signing.</p>
@@ -555,7 +260,351 @@
           <p>Verify the short-lived receipt against the intent. Then sign, or stop. The choice stays with the executor.</p>
         </div>
       </div>
-      <p class="how-foot" data-reveal>Free. No account, API key, or wallet. Set a dollar risk limit and the gate stops anything above it. The paid checks are optional.</p>
+      <p class="how-foot" data-reveal>Free. No account, API key, or wallet. Set a dollar risk limit and the gate stops anything above it. The paid checks are optional.<span>It is not a guarantee. It is a measurement, with the gaps written down.</span></p>
+    </div>
+  </section>
+
+  <section class="checks" id="checks">
+    <div class="wrap">
+      <div class="checks-head">
+        <h2 data-reveal>One free gate.<br>Six paid checks.</h2>
+        <p data-reveal>Start with token safety at $0.02. The supporting paid checks measure one claim at a pinned block and return evidence you can recompute. No subscription.</p>
+      </div>
+      <div class="check-list" data-ui>
+        <a class="check-row is-free" href="/preflight" data-reveal>
+          <span class="check-name">/preflight</span>
+          <span class="check-q">Should I sign this, and how do I fix it?</span>
+          <span class="check-price">Free</span>
+        </a>
+        <a class="check-row" href="/checks#verify" data-reveal>
+          <span class="check-name">/verify</span>
+          <span class="check-q">Is this arbitrage real, net of costs?</span>
+          <span class="check-price">$0.05</span>
+        </a>
+        <a class="check-row" href="/checks#safety" data-reveal>
+          <span class="check-name">/safety</span>
+          <span class="check-q">Quote-based sellability: can this token actually be sold?</span>
+          <span class="check-price">$0.02</span>
+        </a>
+        <a class="check-row" href="/checks#route" data-reveal>
+          <span class="check-name">/route</span>
+          <span class="check-q">What would the chain actually pay?</span>
+          <span class="check-price">$0.03</span>
+        </a>
+        <a class="check-row" href="/checks#quotecheck" data-reveal>
+          <span class="check-name">/quotecheck</span>
+          <span class="check-q">Is this quote honest or too good?</span>
+          <span class="check-price">$0.05</span>
+        </a>
+        <a class="check-row" href="/checks#depth" data-reveal>
+          <span class="check-name">/depth</span>
+          <span class="check-q">How big can this trade be?</span>
+          <span class="check-price">$0.05</span>
+        </a>
+        <a class="check-row" href="/checks#assure" data-reveal>
+          <span class="check-name">/assure</span>
+          <span class="check-q">One evidence bundle at a single pinned block</span>
+          <span class="check-price">$0.10</span>
+        </a>
+      </div>
+      <div class="checks-foot">
+        <span>The free gate runs before every signature. Token safety is the lead paid check; the others are supporting measurements behind it.</span>
+        <a class="textlink" href="/checks">See how each check works</a>
+      </div>
+      <div class="checks-pricing" data-reveal>
+        <p><strong>Free to check. From $0.02.</strong> The gate costs nothing. Individual checks are $0.02-$0.05 each; /assure bundles supplied checks at one pinned block for $0.10. Paid in USDC on Base mainnet. No subscription, no minimum, no account.</p>
+        <a class="btn" href="/checks">See all prices</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="proof-home" id="proof">
+    <div class="wrap">
+      <div class="proof-home-head">
+        <p class="proof-home-eyebrow" data-reveal>// proof_not_promises</p>
+        <h2 data-reveal>Proof, with the limits attached.</h2>
+      </div>
+      <div class="live-grid proof-live">
+        <div class="proof-live-copy">
+          <h3 data-reveal>Watch it say no.</h3>
+          <p data-reveal>A free route publishes the current verdicts on Ethereum majors, computed the same way as the paid calls. Most are no_edge. That is the point.</p>
+          <div class="live-actions" data-reveal>
+            <a class="btn" href="/live">Open the live page</a>
+            <a class="textlink" href="/proof">Read the receipts</a>
+          </div>
+        </div>
+        <div class="findings" data-ui data-reveal>
+          <div class="findings-head"><b>GET /findings</b><span>free · <span data-block>block —</span></span></div>
+          <div data-findings>
+            <div class="vrow"><span class="pair">WETH</span><span class="verdict">no_edge</span><span class="meta">loading…</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="integrations" id="integrations" aria-labelledby="integrations-title">
+        <div class="integrations-intro">
+          <p class="integrations-eyebrow" data-reveal>// integrated_protocols</p>
+          <h3 id="integrations-title" data-reveal>Integrated protocols.</h3>
+        </div>
+        <article class="integration-card" data-reveal>
+          <a class="integration-brand" href="https://dex.lcx.com/" rel="noopener" aria-label="Visit LCX Liberty DEX">
+            <img src="/assets/logos/lcx-liberty-dex.svg" alt="" width="112" height="112">
+            <span class="integration-brand-copy">
+              <span class="integration-name">LCX Liberty DEX</span>
+              <span class="integration-url">dex.lcx.com <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+          <div class="integration-copy">
+            <p class="integration-about">
+              <a class="integration-about-label" href="https://www.lcx.com/" rel="noopener">About LCX <span aria-hidden="true">↗</span></a>
+              LCX is a digital-asset platform that has built exchange and tokenization infrastructure since 2018. LCX Liberty DEX is its non-custodial swap product, where users keep their keys and route trades through LCX’s own routing engine.
+            </p>
+            <p class="integration-copy-label">Pre-signing check results</p>
+            <p class="integration-approved-copy">
+              <span class="integration-sentence integration-sentence-lead">verify402 tested LCX Liberty DEX swaps on <strong>22 networks</strong>, including Ethereum, Base, Arbitrum and OP Mainnet.</span>
+              <span class="integration-sentence integration-sentence-result">Every swap we tested was recognised by our free pre-signing gate and matched its quote: same router, same tokens, same amount in, same minimum out.</span>
+              <span class="integration-sentence">On <strong>11 quotes</strong> on Ethereum, Arbitrum and Base, our quote check rated all <strong>11 as fair</strong>: before gas, LCX matched or beat the best Uniswap or SushiSwap pool we read shortly after each quote by <strong>0 to 10 basis points</strong>.</span>
+              <span class="integration-sentence integration-sentence-scope">LCX also routes through venues we do not read, so this compares LCX with our venue set only.</span>
+              <span class="integration-sentence integration-sentence-limit">The LCX router is an upgradeable proxy, and upgrades go through a <strong>48-hour timelock</strong>.</span>
+            </p>
+          </div>
+        </article>
+        <p class="integration-note">LCX Liberty DEX name and logo used with permission.</p>
+      </div>
+      <details class="proof-film" id="film" data-reveal>
+        <summary><span>Watch the 22-second launch film</span></summary>
+        <div class="film-player">
+          <video controls preload="none" playsinline poster="/assets/verify402-film.jpg" aria-label="verify402 launch film">
+            <source src="/assets/verify402-film.mp4" type="video/mp4">
+            Your browser does not support HTML video. <a href="/assets/verify402-film.mp4">Download the MP4</a>.
+          </video>
+          <div class="film-meta"><span>22 sec · 1920×1080</span><span>Sound on</span></div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="coverage" id="networks">
+    <div class="wrap">
+      <div class="coverage-intro">
+        <p class="coverage-eyebrow" data-reveal>// coverage</p>
+        <h2 data-reveal>23 networks.<br> 13 exchanges.</h2>
+        <p data-reveal>The free gate checks transactions on 22 EVM networks and x402 payment requests on Solana. The paid price checks read 13 exchanges directly on 7 networks, at one pinned block.</p>
+      </div>
+      <div class="coverage-rows" data-coverage data-ui>
+        <section class="coverage-row" aria-labelledby="coverage-networks-title">
+          <div class="coverage-row-head">
+            <h3 id="coverage-networks-title">Networks <span>23</span></h3>
+          </div>
+          <div class="marquee" id="more-networks" data-marquee data-direction="right" role="region" aria-label="Networks verify402 covers" tabindex="0">
+            <div class="marquee-track">
+              <ul class="chain-logo-grid marquee-list">
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/ethereum.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Ethereum<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/base.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Base<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/arbitrum-one.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Arbitrum<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/solana.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Solana<span class="paid-tag" title="Paid token safety check and USDC payment rail" aria-label="Paid token safety check and USDC payment rail">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/optimism.svg" alt="" width="76" height="76">
+                  <span class="chain-name">OP Mainnet<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/binance-smart-chain.svg" alt="" width="76" height="76">
+                  <span class="chain-name">BNB Chain<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/polygon.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Polygon<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo paid">
+                  <img src="/assets/logos/chains/avalanche.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Avalanche<span class="paid-tag" title="Paid token and trade checks" aria-label="Paid token and trade checks">Paid</span></span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/unichain.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Unichain</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/monad.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Monad</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/arc.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Arc</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/hyper-evm.svg" alt="" width="76" height="76">
+                  <span class="chain-name">HyperEVM</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/plasma.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Plasma</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/linea.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Linea</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/mega-eth.svg" alt="" width="76" height="76">
+                  <span class="chain-name">MegaETH</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/ink.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Ink</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/world.svg" alt="" width="76" height="76">
+                  <span class="chain-name">World Chain</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/soneium.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Soneium</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/gnosis.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Gnosis</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/cronos.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Cronos</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/sonic.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Sonic</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/zksync.svg" alt="" width="76" height="76">
+                  <span class="chain-name">ZKsync Era</span>
+                </li>
+                <li class="chain-logo">
+                  <img src="/assets/logos/chains/robinhood.svg" alt="" width="76" height="76">
+                  <span class="chain-name">Robinhood Chain</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p class="coverage-note">Free gate on all 23. <b>PAID marks a paid check</b>: token and trade checks on Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche; token safety on Solana. Solana is also a USDC payment rail; swap price checks there are not available yet.</p>
+        </section>
+        <section class="coverage-row coverage-row-exchanges" id="exchanges" aria-labelledby="coverage-exchanges-title">
+          <div class="coverage-row-head">
+            <h3 id="coverage-exchanges-title">Exchanges <span>13</span></h3>
+          </div>
+          <div class="marquee" id="exchanges-grid" data-marquee data-direction="left" role="region" aria-label="Exchanges verify402 reads" tabindex="0">
+            <div class="marquee-track">
+              <ul class="dex-logo-grid marquee-list">
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-uniswap.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Uniswap</span>
+                  <span class="dex-logo-version">V2, V3 and V4</span>
+                  <span class="dex-logo-chains">Ethereum, Base, Arbitrum, OP, BNB Chain, Polygon, Avalanche</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-woofi.png" alt="" width="64" height="64">
+                  <span class="dex-logo-name">WOOFi</span>
+                  <span class="dex-logo-version">market maker</span>
+                  <span class="dex-logo-chains">Base, Arbitrum, OP, BNB Chain, Polygon, Avalanche</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-pancakeswap.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">PancakeSwap</span>
+                  <span class="dex-logo-version">V2 and V3</span>
+                  <span class="dex-logo-chains">BNB Chain, Base, Arbitrum</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-sushiswap.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">SushiSwap</span>
+                  <span class="dex-logo-version">V2 and V3</span>
+                  <span class="dex-logo-chains">Ethereum, Arbitrum, Polygon</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-aerodrome.png" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Aerodrome</span>
+                  <span class="dex-logo-version">classic and Slipstream</span>
+                  <span class="dex-logo-chains">Base</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-velodrome.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Velodrome</span>
+                  <span class="dex-logo-version">classic and Slipstream</span>
+                  <span class="dex-logo-chains">OP Mainnet</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-curve.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Curve</span>
+                  <span class="dex-logo-version">main pools</span>
+                  <span class="dex-logo-chains">Ethereum</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-camelot.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Camelot</span>
+                  <span class="dex-logo-version">V3</span>
+                  <span class="dex-logo-chains">Arbitrum</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-quickswap.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">QuickSwap</span>
+                  <span class="dex-logo-version">V2 and V3</span>
+                  <span class="dex-logo-chains">Polygon</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-traderjoe.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Trader Joe</span>
+                  <span class="dex-logo-version">V1</span>
+                  <span class="dex-logo-chains">Avalanche</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-pangolin.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Pangolin</span>
+                  <span class="dex-logo-version">classic pools</span>
+                  <span class="dex-logo-chains">Avalanche</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-lista.png" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Lista</span>
+                  <span class="dex-logo-version">V3</span>
+                  <span class="dex-logo-chains">BNB Chain</span>
+                </li>
+                <li class="dex-logo">
+                  <img src="/assets/logos/dex-pharaoh.svg" alt="" width="64" height="64">
+                  <span class="dex-logo-name">Pharaoh</span>
+                  <span class="dex-logo-version">V3</span>
+                  <span class="dex-logo-chains">Avalanche</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p class="coverage-note">Each exchange is queried directly, with no outside price feed in between. You see which one would pay the most for the trade, and by how much.</p>
+          <div class="dex-unread" data-reveal>
+            <div class="dex-unread-head">
+              <h3>Not read yet</h3>
+              <p>said in every answer</p>
+            </div>
+            <p class="dex-unread-copy">DODO, Balancer, Trader Joe Liquidity Book, THENA, the newest Velodrome pools and private market makers. Each paid answer names the venues it could not see.</p>
+          </div>
+          <p class="coverage-note coverage-note-small">Logos belong to their owners and are shown only to name the exchanges verify402 reads; no partnership or endorsement is implied. Every paid answer also lists the venues it did not read.</p>
+        </section>
+      </div>
+      <div class="coin-row" data-ui>
+        <span class="coin-label">Coins it knows by name</span>
+        <span class="coin"><img src="/assets/logos/usdc.svg" alt="" width="26" height="26">USDC</span>
+        <span class="coin"><img src="/assets/logos/usdt.svg" alt="" width="26" height="26">USDT</span>
+        <span class="coin"><img src="/assets/logos/dai.svg" alt="" width="26" height="26">DAI</span>
+        <span class="coin"><img src="/assets/logos/eth.svg" alt="" width="26" height="26">ETH / WETH</span>
+        <span class="coin"><img src="/assets/logos/wbtc.svg" alt="" width="26" height="26">WBTC</span>
+        <span class="coin"><img src="/assets/logos/cbbtc.svg" alt="" width="26" height="26">cbBTC</span>
+        <span class="coin"><img src="/assets/logos/arbitrum.svg" alt="" width="26" height="26">ARB</span>
+      </div>
+      <p class="coin-note">Known coins are matched to their official contracts, so a look-alike token is not mistaken for the real one. The paid token check works on any token address on Ethereum, Base and Arbitrum. Logos belong to their owners and are shown only to name the networks and coins.</p>
     </div>
   </section>
 
@@ -576,47 +625,6 @@
         </div>
         <p class="install-note">Free installs list all nine tools; only the three free ones run without a wallet. Paid mode is opt-in, capped by <code>MAX_PAYMENT_USD</code>.</p>
         <p class="install-note">npm downloads · <strong data-npm-week>—</strong> last 7 days · <strong data-npm-month>—</strong> last 30. Downloads are installs, not unique agents; the count is read from the npm registry.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="live">
-    <div class="wrap live-grid">
-      <div>
-        <h2 data-reveal>Watch it<br>say no.</h2>
-        <p data-reveal>A free route publishes the current verdicts on Ethereum majors, computed the same way as the paid calls. Most are no_edge. That is the point.</p>
-        <div class="live-actions" data-reveal>
-          <a class="btn" href="/live">Open the live page</a>
-          <a class="textlink" href="/preflight#try">Check an approval in the browser</a>
-        </div>
-      </div>
-      <div class="findings" data-ui data-reveal>
-        <div class="findings-head"><b>GET /findings</b><span>free · <span data-block>block —</span></span></div>
-        <div data-findings>
-          <div class="vrow"><span class="pair">WETH</span><span class="verdict">no_edge</span><span class="meta">loading…</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="pricing">
-    <div class="wrap">
-      <p class="pricing-line" data-reveal><span>Free to check.</span><span>From <span class="price-block">$0.02</span>.</span></p>
-      <div class="pricing-foot">
-        <p data-reveal>The gate costs nothing. Individual checks are $0.02-$0.05 each; /assure bundles supplied checks at one pinned block for $0.10. Paid in USDC on Base mainnet. No subscription, no minimum, no account.</p>
-        <a class="btn" href="/checks" data-reveal>See all prices</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="soft">
-    <div class="wrap">
-      <div class="band">
-        <div>
-          <h3>Bring three intents.</h3>
-          <p>One you expect to pass, one you are unsure about, one you think should be blocked. I will run them through the free gate and reply with the raw verdict, the reason codes, and the checks that did not run.</p>
-        </div>
-        <a class="btn" href="/testers">Open the tester kit</a>
       </div>
     </div>
   </section>

@@ -45,7 +45,14 @@
 
   var tabs = document.querySelectorAll("[data-receipt-tab]");
   var receipt = document.querySelector("[data-receipt]");
-  function select(name) {
+  var autoButton = document.querySelector("[data-receipt-autoplay]");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var activeReceipt = "approval";
+  var autoPaused = reduceMotion;
+  var autoTimer = null;
+  var checkTimer = null;
+
+  function paint(name, announce) {
     var data = receipts[name];
     if (!data || !receipt) return;
     var verdict = receipt.querySelector("[data-receipt-verdict]");
@@ -65,12 +72,112 @@
         return '<div class="receipt-row"><span>' + row[0] + "</span><b>" + row[1] + "</b></div>";
       }).join("");
     }
+    receipt.classList.remove("is-checking");
+    receipt.classList.remove("is-fresh");
+    void receipt.offsetWidth;
+    receipt.classList.add("is-fresh");
+    receipt.setAttribute("aria-live", announce ? "polite" : "off");
     tabs.forEach(function (tab) {
       tab.setAttribute("aria-selected", tab.getAttribute("data-receipt-tab") === name ? "true" : "false");
     });
   }
-  tabs.forEach(function (tab) {
-    tab.addEventListener("click", function () { select(tab.getAttribute("data-receipt-tab")); });
+
+  function setAutoButton() {
+    if (!autoButton) return;
+    autoButton.hidden = reduceMotion;
+    autoButton.textContent = autoPaused ? "Play examples" : "Pause examples";
+  }
+
+  function stopAuto() {
+    window.clearInterval(autoTimer);
+    autoTimer = null;
+  }
+
+  function pauseAuto() {
+    if (reduceMotion) return;
+    autoPaused = true;
+    stopAuto();
+    setAutoButton();
+  }
+
+  function startAuto() {
+    if (reduceMotion || autoPaused || !receipt) return;
+    stopAuto();
+    autoTimer = window.setInterval(function () {
+      var names = Object.keys(receipts);
+      var index = names.indexOf(activeReceipt);
+      select(names[(index + 1) % names.length], { auto: true });
+    }, 6500);
+    setAutoButton();
+  }
+
+  function select(name, options) {
+    var data = receipts[name];
+    if (!data || !receipt) return;
+    var isUser = Boolean(options && options.user);
+    if (isUser) pauseAuto();
+    activeReceipt = name;
+    window.clearTimeout(checkTimer);
+
+    if (reduceMotion) {
+      paint(name, isUser);
+      return;
+    }
+
+    var verdict = receipt.querySelector("[data-receipt-verdict]");
+    var reason = receipt.querySelector("[data-receipt-reason]");
+    var detail = receipt.querySelector("[data-receipt-detail]");
+    receipt.classList.remove("is-fresh");
+    receipt.classList.add("is-checking");
+    if (verdict) {
+      verdict.textContent = "CHECKING";
+      verdict.className = "receipt-verdict checking";
+    }
+    if (reason) reason.textContent = "Reading the exact intent…";
+    if (detail) detail.textContent = "Example only. No transaction is signed or sent.";
+    receipt.setAttribute("aria-live", "off");
+    checkTimer = window.setTimeout(function () {
+      paint(name, isUser);
+    }, 420);
+  }
+
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener("click", function () {
+      select(tab.getAttribute("data-receipt-tab"), { user: true });
+    });
+    tab.addEventListener("keydown", function (event) {
+      var next = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % tabs.length;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = tabs.length - 1;
+      if (next === null) return;
+      event.preventDefault();
+      var target = tabs[next];
+      target.focus();
+      select(target.getAttribute("data-receipt-tab"), { user: true });
+    });
+    tab.addEventListener("focus", pauseAuto);
+  });
+
+  if (autoButton) {
+    autoButton.addEventListener("click", function () {
+      if (autoPaused) {
+        autoPaused = false;
+        startAuto();
+      } else {
+        pauseAuto();
+      }
+    });
+  }
+  setAutoButton();
+  startAuto();
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      stopAuto();
+    } else if (!autoPaused) {
+      startAuto();
+    }
   });
 
   var revealEls = document.querySelectorAll("[data-reveal]");
@@ -85,13 +192,54 @@
       });
     }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
     revealEls.forEach(function (el, i) {
-      el.style.setProperty("--d", String(i % 4));
+      var siblings = el.parentElement
+        ? Array.prototype.filter.call(el.parentElement.children, function (node) {
+            return node.hasAttribute("data-reveal");
+          })
+        : [];
+      var index = siblings.indexOf(el);
+      el.style.setProperty("--d", String(index > -1 ? Math.min(index, 5) : i % 4));
       io.observe(el);
     });
     // Never leave a section hidden if the observer misses a layout change.
     window.setTimeout(function () {
       revealEls.forEach(function (el) { el.classList.add("is-in"); });
     }, 2500);
+  }
+
+  // Coverage marquees: duplicate each strip once so the loop has no gap. The
+  // duplicate is hidden from assistive tech; reduced motion keeps one static,
+  // horizontally scrollable strip instead.
+  var coverage = document.querySelector("[data-coverage]");
+  if (coverage) {
+    var marqueeReduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var marquees = Array.prototype.slice.call(coverage.querySelectorAll("[data-marquee]"));
+
+    marquees.forEach(function (marquee) {
+      var track = marquee.querySelector(".marquee-track");
+      var original = track ? track.querySelector(".marquee-list") : null;
+      if (!track || !original) return;
+
+      if (marqueeReduce) return;
+
+      var clone = original.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.removeAttribute("data-reveal");
+      clone.setAttribute("aria-hidden", "true");
+      clone.classList.add("marquee-clone");
+      Array.prototype.forEach.call(clone.querySelectorAll("[id]"), function (el) {
+        el.removeAttribute("id");
+      });
+      Array.prototype.forEach.call(clone.querySelectorAll("[data-reveal]"), function (el) {
+        el.removeAttribute("data-reveal");
+      });
+      Array.prototype.forEach.call(clone.querySelectorAll("a, button, input, select, textarea, [tabindex]"), function (el) {
+        el.setAttribute("tabindex", "-1");
+      });
+      track.appendChild(clone);
+      marquee.removeAttribute("tabindex");
+      marquee.classList.add("is-ready");
+    });
   }
 
   // Live npm counters: one same-origin fetch, one server cache. A dash beats a
