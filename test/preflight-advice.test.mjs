@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { encodeFunctionData, parseAbi } from "viem";
 import { preflight } from "../src/preflight.mjs";
-import { loadRouterPlugins } from "../src/routers.mjs";
+import { loadRouterPlugins, registerRouter } from "../src/routers.mjs";
 import { formatAmount } from "../src/preflight-advice.mjs";
 
 const NOW = 1_800_000_000_000;
@@ -191,4 +191,27 @@ test("an unreadable contract call still gets an explanation", async () => {
   const r = await run({ transaction: { chainId: 8453, to: ROUTER, data: "0xdeadbeef", value: "0" }, from: FROM });
   assert.match(r.advice.explanation, /does not read/);
   assert.ok(r.advice.fixes.some((f) => f.for === "unrecognized_calldata"));
+});
+
+test("swap and bridge: the preview names both chains and prices the output on the destination chain", async () => {
+  const BRIDGE_ROUTER = "0x00000000000000000000000000000000000b51d6";
+  const ARB_USDC = "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
+  registerRouter({
+    id: "test-bridge",
+    name: "Test Bridge Router",
+    deployments: { [BRIDGE_ROUTER]: [8453] },
+    decode: (data) => (data.startsWith("0x0b51d6e0") ? {
+      action: "swap", protocol: "test-bridge", tokenIn: WETH, tokenOut: ARB_USDC, amountIn: "50000000000000000",
+      amountOutMinimum: "82518946", recipient: FROM, deadline: NOW / 1000 + 300,
+      bridge: { adapter: "across", destinationChainId: 42161, destinationToken: ARB_USDC },
+      notChecked: ["delivery on the destination chain"],
+    } : null),
+  });
+  // The source chain's client would call this token ODD; the destination registry knows it is USDC.
+  const r = await run({ transaction: { chainId: 8453, to: BRIDGE_ROUTER, data: "0x0b51d6e0", value: "0" }, from: FROM });
+  assert.match(r.advice.explanation, /Swap 0\.05 WETH on Base and bridge it to Arbitrum One on Test Bridge Router \(bridge: across\), for at least 82\.518946 USDC on Arbitrum One, paid to your wallet\./);
+  assert.match(r.advice.explanation, /not checked here/);
+  const receive = r.advice.preview.effects.find((e) => e.kind === "receive_at_least");
+  assert.equal(receive.chainId, 42161);
+  assert.equal(receive.token.symbol, "USDC");
 });
