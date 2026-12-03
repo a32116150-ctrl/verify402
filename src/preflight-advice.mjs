@@ -23,6 +23,13 @@ function nativeFor(chainId) {
 const DEFAULT_SLIPPAGE_BPS = 50n;
 
 const lc = (a) => (typeof a === "string" ? a.toLowerCase() : null);
+const CHAIN_LABELS = {
+  1: "Ethereum", 10: "OP Mainnet", 56: "BNB Chain", 100: "Gnosis", 130: "Unichain", 137: "Polygon", 143: "Monad",
+  146: "Sonic", 25: "Cronos", 324: "ZKsync Era", 480: "World Chain", 999: "HyperEVM", 1868: "Soneium", 4326: "MegaETH",
+  4663: "Robinhood Chain", 5042: "Arc", 8453: "Base", 9745: "Plasma", 42161: "Arbitrum One", 43114: "Avalanche",
+  57073: "Ink", 59144: "Linea",
+};
+const chainLabel = (id) => CHAIN_LABELS[Number(id)] ?? `chain ${id}`;
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const msgs = (list) => list.map((r) => cap(String(r.message).replace(/\.$/, ""))).join(". ");
 
@@ -133,17 +140,28 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
     const path = Array.isArray(decoded.path) ? decoded.path : null;
     const inAddr = decoded.tokenIn ?? (decoded.protocol === "uniswap-v2-eth-in" ? null : path?.[0]);
     const outAddr = decoded.tokenOut ?? path?.[path.length - 1];
+    // A swap-and-bridge pays out on another chain: its output token is looked up
+    // in that chain's registry only (this chain's client cannot read it).
+    const dstChainId = Number.isSafeInteger(decoded.bridge?.destinationChainId) && decoded.bridge.destinationChainId !== Number(chainId)
+      ? decoded.bridge.destinationChainId : null;
     const tokenIn = inAddr ? await tokenInfo(inAddr, { chainId, client, cache }) : NATIVE;
-    const tokenOut = outAddr ? await tokenInfo(outAddr, { chainId, client, cache }) : null;
+    const tokenOut = !outAddr ? null
+      : dstChainId ? await tokenInfo(outAddr, { chainId: dstChainId, client: null, cache: new Map() })
+      : await tokenInfo(outAddr, { chainId, client, cache });
     const amountIn = decoded.amountIn ?? (decoded.protocol === "uniswap-v2-eth-in" ? value.toString() : null);
     if (amountIn != null) effects.push(line("send", amountIn, tokenIn, { to }));
-    effects.push(line("receive_at_least", decoded.amountOutMinimum, tokenOut, { to: decoded.recipient }));
+    const onDst = dstChainId ? { chainId: dstChainId } : {};
+    effects.push(line("receive_at_least", decoded.amountOutMinimum, tokenOut, { to: decoded.recipient, ...onDst }));
     const quotedOut = quote?.output?.amount;
-    if (quotedOut != null && /^\d+$/.test(String(quotedOut))) effects.push(line("receive_expected", quotedOut, tokenOut, { source: "quote" }));
+    if (quotedOut != null && /^\d+$/.test(String(quotedOut))) effects.push(line("receive_expected", quotedOut, tokenOut, { source: "quote", ...onDst }));
     const toSelf = from && lc(decoded.recipient) === lc(from);
     const via = router ? ` on ${router}` : decoded.protocol ? ` via ${decoded.protocol}` : "";
-    sentence = `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)}${via}, `
-      + (toSelf ? "paid to your wallet." : `paid to ${short(decoded.recipient)}${from ? " (not the signer)" : ""}.`);
+    const payee = toSelf ? "paid to your wallet" : `paid to ${short(decoded.recipient)}${from ? " (not the signer)" : ""}`;
+    sentence = dstChainId
+      ? `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} on ${chainLabel(chainId)} and bridge it to ${chainLabel(dstChainId)}${via}`
+        + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${chainLabel(dstChainId)}, ${payee}.`
+        + " Delivery on the destination chain happens after this transaction and is not checked here."
+      : `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)}${via}, ${payee}.`;
     if (decoded.deadline) {
       const mins = Math.round((decoded.deadline * 1000 - now) / 60000);
       if (mins >= 0 && mins < 24 * 60) sentence += ` It must execute within about ${mins} minute${mins === 1 ? "" : "s"}.`;
