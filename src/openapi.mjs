@@ -963,7 +963,7 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
             },
             additionalProperties: true,
           },
-          exampleRequest: { chainId: 1, tokenIn: "USDC", tokenOut: "WETH", amountIn: "1000000000", quotedOut: "326000000000000000" },
+          exampleRequest: { chainId: 1, tokenIn: "USDC", tokenOut: "USDT", amountIn: "1000000000", quotedOut: "1000000000" },
         }),
       },
       "/assure": {
@@ -991,7 +991,7 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
             chainId: 1,
             safety: { tokenAddress: "WETH", intendedUsd: 500 },
             route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "1000000" },
-            quotecheck: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "1000000", quotedOut: "326000000000000000" },
+            quotecheck: { tokenIn: "USDC", tokenOut: "USDT", amountIn: "1000000", quotedOut: "1000000" },
             depth: { tokenAddress: "WETH", sizesUsd: [100, 1000] },
           },
         }),
