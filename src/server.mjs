@@ -1043,6 +1043,48 @@ try {
 }
 if (ADVISORY_DB_PATH === ":memory:") logWarn("advisories are process-local (no ADVISORY_DB_PATH or RECOVERY_DB_PATH): they reset on restart");
 
+// The example input each paid listing publishes. Third-party testers replay
+// these exact bodies, so each must be valid on its chain and give an answer
+// that does not flip with the market (the quote check uses a stablecoin pair).
+// /.well-known/paycheck.json reuses them, so listing and tests cannot drift.
+const LISTING_EXAMPLES = Object.freeze({
+  "/verify": { chainId: 1, target: "WETH", base: "USDC", size: 100000 },
+  "/safety": { chainId: 1, tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", intendedUsd: 500 },
+  "/route": { chainId: 1, tokenIn: "USDC", tokenOut: "WETH", amountIn: "1000000000" },
+  "/depth": { chainId: 1, tokenAddress: "WETH", baseSymbol: "USDC", sizesUsd: [100, 1000, 10000, 100000] },
+  "/assure": {
+    chainId: 1,
+    safety: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", intendedUsd: 500 },
+    route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "500000000" },
+    quotecheck: { tokenIn: "USDC", tokenOut: "USDT", amountIn: "500000000", quotedOut: "500000000" },
+    depth: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", sizesUsd: [100, 500, 1000] },
+  },
+  "/quotecheck": {
+    chainId: 1, tokenIn: "USDC", tokenOut: "USDT",
+    amountIn: "1000000000",
+    quotedOut: "1000000000",
+    venueClaimed: "some-router.example",
+  },
+});
+
+// Known-answer tests for third-party paid testers (Lumière PayCheck format):
+// each replays the listing example and checks only facts every correct answer
+// has, never a market-dependent number. The one value check is the 1:1
+// USDC/USDT offer, which is "fair" unless a stablecoin loses its peg.
+const PAYCHECK_TESTS = Object.freeze(Object.fromEntries(Object.entries({
+  "/verify": [["$.ok", true], ["$.chainId", 1]],
+  "/safety": [["$.ok", true], ["$.token.chainId", 1]],
+  "/route": [["$.ok", true], ["$.chainId", 1]],
+  "/depth": [["$.ok", true], ["$.token.chainId", 1]],
+  "/assure": [["$.ok", true], ["$.chainId", 1], ["$.spec", "verify402/assurance@1"]],
+  "/quotecheck": [["$.ok", true], ["$.verdict", "fair"]],
+}).map(([path, checks]) => [path, [{
+  name: `listing example for ${path}`,
+  method: "POST",
+  body: LISTING_EXAMPLES[path],
+  expect: checks.map(([p, equals]) => ({ path: p, equals })),
+}]])));
+
 // Everything a /watch request needs, checked BEFORE the payment wall so a
 // caller never pays for a watch that cannot be created. Same helper in the
 // handler, so the two cannot drift.
@@ -1096,7 +1138,7 @@ if (!BYPASS_PAYMENT) app.use(
           ...declareDiscoveryExtension({
             method: "POST",
             bodyType: "json",
-            input: { chainId: 1, target: "WETH", base: "USDC", size: 100000 },
+            input: LISTING_EXAMPLES["/verify"],
             output: {
               example: {
                 ok: true,
@@ -1139,7 +1181,7 @@ if (!BYPASS_PAYMENT) app.use(
           ...declareDiscoveryExtension({
             method: "POST",
             bodyType: "json",
-            input: { chainId: 1, tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", intendedUsd: 500 },
+            input: LISTING_EXAMPLES["/safety"],
             output: {
               example: {
                 ok: true,
@@ -1174,7 +1216,7 @@ if (!BYPASS_PAYMENT) app.use(
           ...declareDiscoveryExtension({
             method: "POST",
             bodyType: "json",
-            input: { chainId: 1, tokenIn: "USDC", tokenOut: "WETH", amountIn: "1000000000" },
+            input: LISTING_EXAMPLES["/route"],
             output: {
               example: {
                 ok: true,
@@ -1213,7 +1255,7 @@ if (!BYPASS_PAYMENT) app.use(
           ...declareDiscoveryExtension({
             method: "POST",
             bodyType: "json",
-            input: { chainId: 1, tokenAddress: "WETH", baseSymbol: "USDC", sizesUsd: [100, 1000, 10000, 100000] },
+            input: LISTING_EXAMPLES["/depth"],
             output: {
               example: {
                 ok: true,
@@ -1253,19 +1295,13 @@ if (!BYPASS_PAYMENT) app.use(
           ...declareDiscoveryExtension({
             method: "POST",
             bodyType: "json",
-            input: {
-              chainId: 1,
-              safety: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", intendedUsd: 500 },
-              route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "500000000" },
-              quotecheck: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "500000000", quotedOut: "150000000000000000" },
-              depth: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", sizesUsd: [100, 500, 1000] },
-            },
+            input: LISTING_EXAMPLES["/assure"],
             output: {
               example: {
                 ok: true,
                 spec: "verify402/assurance@1",
                 chainId: 1,
-                chainName: "Ethereum",
+                chainName: "ethereum",
                 blockNumber: 21000000,
                 verdict: "CAUTION",
                 sections: { safety: { verdict: "CAUTION" }, route: { quote_status: "ok" } },
@@ -1333,12 +1369,7 @@ if (!BYPASS_PAYMENT) app.use(
           ...declareDiscoveryExtension({
             method: "POST",
             bodyType: "json",
-            input: {
-              chainId: 1, tokenIn: "USDC", tokenOut: "WETH",
-              amountIn: "1000000000",
-              quotedOut: "326259300000000000",
-              venueClaimed: "some-router.example",
-            },
+            input: LISTING_EXAMPLES["/quotecheck"],
             output: {
               // Same shape as the live answer: the offer and the book sit under
               // `evidence` (third-party testers compare the two).
@@ -1351,14 +1382,14 @@ if (!BYPASS_PAYMENT) app.use(
                 checked: ["offered-quote-shape", "chain-book"],
                 notes: ["the offer is inside the noise band of what the chain pays right now"],
                 evidence: {
-                  offered: { quotedOut: "326259300000000000", claimedVenue: "some-router.example", claimedChain: null },
+                  offered: { quotedOut: "1000000000", claimedVenue: "some-router.example", claimedChain: null },
                   blockNumber: 21000000,
                   amountIn: "1000000000",
-                  book: [{ venue: "uniswap-v3", kind: "v3", amountOut: "326259300000000000" }],
+                  book: [{ venue: "uni-v3-0.01%", kind: "v3", amountOut: "1001326871" }],
                   unavailable: [],
-                  chainBest: { venue: "uniswap-v3", amountOut: "326259300000000000" },
-                  bestSingleVenue: { venue: "uniswap-v3", amountOut: "326259300000000000" },
-                  ratioVsChainBest: 1.0,
+                  chainBest: { venue: "uni-v3-0.01%", amountOut: "1001326871" },
+                  bestSingleVenue: { venue: "uni-v3-0.01%", amountOut: "1001326871" },
+                  ratioVsChainBest: 0.9987,
                 },
               },
             },
@@ -1620,7 +1651,7 @@ app.get("/openapi.json", (_req, res) => {
 // wallet is visibly not ours. Only a domain owner can publish this file.
 app.get("/.well-known/paycheck.json", (_req, res) => {
   res.set("Cache-Control", "public, max-age=300");
-  res.json({ payTo: [PAY_TO_EVM, PAY_TO_SVM] });
+  res.json({ payTo: [PAY_TO_EVM, PAY_TO_SVM], tests: PAYCHECK_TESTS });
 });
 
 // x402 capability manifest, per draft-hawkins-x402-dns-discovery-02.
