@@ -1340,17 +1340,26 @@ if (!BYPASS_PAYMENT) app.use(
               venueClaimed: "some-router.example",
             },
             output: {
+              // Same shape as the live answer: the offer and the book sit under
+              // `evidence` (third-party testers compare the two).
               example: {
                 ok: true,
                 verdict: "fair",
-                offered: { quotedOut: "326259300000000000", claimedVenue: "some-router.example", claimedChain: null },
+                quote_status: "ok",
+                unavailable_reason: null,
                 blockNumber: 21000000,
-                amountIn: "1000000000",
-                book: [{ venue: "uniswap-v3", kind: "v3", amountOut: "326259300000000000" }],
-                unavailable: [],
-                evidence: { chainBest: { venue: "uniswap-v3", amountOut: "326259300000000000" }, ratioVsChainBest: 1.0 },
-                checked: ["parsed offer", "quoted the book at the pinned block", "compared offer to chain best"],
+                checked: ["offered-quote-shape", "chain-book"],
                 notes: ["the offer is inside the noise band of what the chain pays right now"],
+                evidence: {
+                  offered: { quotedOut: "326259300000000000", claimedVenue: "some-router.example", claimedChain: null },
+                  blockNumber: 21000000,
+                  amountIn: "1000000000",
+                  book: [{ venue: "uniswap-v3", kind: "v3", amountOut: "326259300000000000" }],
+                  unavailable: [],
+                  chainBest: { venue: "uniswap-v3", amountOut: "326259300000000000" },
+                  bestSingleVenue: { venue: "uniswap-v3", amountOut: "326259300000000000" },
+                  ratioVsChainBest: 1.0,
+                },
               },
             },
             inputSchema: {
