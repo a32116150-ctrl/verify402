@@ -484,6 +484,7 @@ const DISCOVERY_GET_PATHS = new Set([
   "/sitemap.xml",
   "/.well-known/verify402.json",
   "/.well-known/x402",
+  "/.well-known/paycheck.json",
   "/.well-known/agent-card.json",
   "/.well-known/agent-registration.json",
   "/.well-known/402index-verify.txt",
@@ -1253,7 +1254,7 @@ if (!BYPASS_PAYMENT) app.use(
             method: "POST",
             bodyType: "json",
             input: {
-              chainId: 8453,
+              chainId: 1,
               safety: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", intendedUsd: 500 },
               route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "500000000" },
               quotecheck: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "500000000", quotedOut: "150000000000000000" },
@@ -1263,8 +1264,8 @@ if (!BYPASS_PAYMENT) app.use(
               example: {
                 ok: true,
                 spec: "verify402/assurance@1",
-                chainId: 8453,
-                chainName: "Base",
+                chainId: 1,
+                chainName: "Ethereum",
                 blockNumber: 21000000,
                 verdict: "CAUTION",
                 sections: { safety: { verdict: "CAUTION" }, route: { quote_status: "ok" } },
@@ -1603,6 +1604,14 @@ app.get("/openapi.json", (_req, res) => {
     mode: MODE,
     baseUrl: PUBLIC_BASE_URL,
   }));
+});
+
+// Payout-wallet declaration read by third-party x402 monitors (Lumière
+// PayCheck): the wallets our 402 quotes name, so a quote naming any other
+// wallet is visibly not ours. Only a domain owner can publish this file.
+app.get("/.well-known/paycheck.json", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=300");
+  res.json({ payTo: [PAY_TO_EVM, PAY_TO_SVM] });
 });
 
 // x402 capability manifest, per draft-hawkins-x402-dns-discovery-02.
