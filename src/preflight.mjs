@@ -42,6 +42,7 @@ import { findToken, STABLE } from "./tokens.mjs";
 import { knownRouter, loadRouterPlugins, bindQuote } from "./routers.mjs";
 import { readUpgradeControl, describeUpgradeControl, isSingleKey, UPGRADE_CONTROL_NOT_CHECKED } from "./upgrade-control.mjs";
 import { prepareAdvice, finishAdvice, valueAtRiskUsd } from "./preflight-advice.mjs";
+import { activeAdvisory, advisoryStoreInstalled, ADVISORY_REASON_CODE } from "./advisories.mjs";
 
 export const PREFLIGHT_SPEC = "verify402/preflight@1";
 export const RECEIPT_SPEC = "verify402/preflight-receipt@1";
@@ -2676,6 +2677,27 @@ async function transactionPreflight(body, { clientFactory, now }) {
     notChecked.push(...extra.notChecked);
   }
 
+  // Emergency stop: a contract its owner (or the operator) has flagged as
+  // unsafe right now is blocked as the target, the approved spender, or the
+  // recipient of the funds.
+  if (advisoryStoreInstalled()) {
+    const roles = [];
+    if (to) roles.push(["called contract", to]);
+    if (decoded?.spender) roles.push(["approved spender", decoded.spender]);
+    if (decoded?.recipient) roles.push(["recipient", decoded.recipient]);
+    const seen = new Set();
+    for (const [role, address] of roles) {
+      const key = String(address).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const adv = activeAdvisory(chainId, key);
+      if (adv) {
+        reasons.push(block(ADVISORY_REASON_CODE, `the ${role} ${adv.address} was flagged unsafe by ${adv.flaggedBy} at ${adv.flaggedAt}: ${adv.reason}. Do not sign while this advisory is active (GET /advisories).`));
+      }
+    }
+    checked.push("emergency_advisories");
+  }
+
   // Optional: the quote the transaction was built from (swap APIs often
   // returns both). Binding proves the bytes to be signed are the quoted terms.
   const quoteRaw = body.quote ?? raw.quote;
@@ -2693,7 +2715,21 @@ async function transactionPreflight(body, { clientFactory, now }) {
   let simulation = null;
   let upgradeControl = null;
 
-  if (c) {
+  // A flagged contract is BLOCK on its own. If the chain cannot be read at
+  // that moment (RPC outage during an incident), answer BLOCK anyway instead
+  // of "unavailable": the agent must hear why it must not sign.
+  let chainDown = false;
+  if (c && reasons.some((r) => r.code === ADVISORY_REASON_CODE)) {
+    try {
+      await getBlockSafe(getClient(chainId, clientFactory), chainId);
+    } catch (e) {
+      if (e?.code !== "chain_unavailable") throw e;
+      chainDown = true;
+      notChecked.push("chain state (the chain could not be read; the emergency advisory alone decided BLOCK)");
+    }
+  }
+
+  if (c && !chainDown) {
     client = getClient(chainId, clientFactory);
     const codePromise = (to && data !== "0x")
       ? client.getCode({ address: to }).then((code) => ({ code })).catch((error) => ({ error }))

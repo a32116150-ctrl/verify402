@@ -284,6 +284,9 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, nativeSymbol = 
       case "burn_recipient":
         add(r.code, "The recipient is a burn address: the tokens would be destroyed. Check the recipient.");
         break;
+      case "contract_flagged_unsafe":
+        add(r.code, "Do not sign. This contract is under an active emergency advisory (for example an exploit in progress). Wait until it is lifted at GET /advisories, and revoke any open approval to it.");
+        break;
       default:
         break;
     }

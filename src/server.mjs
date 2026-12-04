@@ -31,7 +31,7 @@ import { createSigner } from "./signing.mjs";
 import { fairQuoteCheck, bestRouteBook, parseRawPositive } from "./quotecheck.mjs";
 import { depthProfile } from "./depth.mjs";
 import { enableHostedMode } from "./license.mjs";
-import { CHAINS, DEFAULT_SIZE, chain, readinessChain, resolveToken, requireChainId } from "./config.mjs";
+import { CHAINS, DEFAULT_SIZE, chain, readinessChain, resolveToken, requireChainId, gateChain, gateChainIds } from "./config.mjs";
 import {
   PRICE_DEFAULTS,
   PREFLIGHT_RATE_PER_MIN,
@@ -77,6 +77,7 @@ import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
 } from "./watch.mjs";
+import { openAdvisoryStore, setAdvisoryStore, loadAdvisoryKeys, mayAct, sourceLabel, AdvisoryError, ADVISORY_SPEC, normalizeAddress as normalizeAdvisoryAddress } from "./advisories.mjs";
 import { renderFindingPage, findingPermalink } from "./finding-page.mjs";
 import { cdpAuthHeaders, isCdpFacilitatorUrl } from "./cdp-auth.mjs";
 import { createDirectory } from "./directory.mjs";
@@ -1021,6 +1022,25 @@ const WATCH_DB_PATH = process.env.WATCH_DB_PATH
   || (process.env.RECOVERY_DB_PATH ? `${process.env.RECOVERY_DB_PATH.replace(/[^/]*$/, "")}watch.sqlite` : ":memory:");
 const watchStore = openWatchStore(WATCH_DB_PATH);
 if (WATCH_DB_PATH === ":memory:") logWarn("contract watches are process-local (no WATCH_DB_PATH or RECOVERY_DB_PATH): they reset on restart");
+
+// Emergency stop (advisories). Same placement rule as the watch store. Keys:
+// VERIFY402_ADVISORY_TOKEN (operator, any contract) and
+// VERIFY402_ADVISORY_KEYS (JSON file of owner keys, own contracts only).
+const ADVISORY_DB_PATH = process.env.ADVISORY_DB_PATH
+  || (process.env.RECOVERY_DB_PATH ? `${process.env.RECOVERY_DB_PATH.replace(/[^/]*$/, "")}advisories.sqlite` : ":memory:");
+const advisoryStore = openAdvisoryStore(ADVISORY_DB_PATH);
+setAdvisoryStore(advisoryStore);
+let advisoryKeys;
+try {
+  advisoryKeys = loadAdvisoryKeys({
+    operatorToken: process.env.VERIFY402_ADVISORY_TOKEN || "",
+    keysFile: process.env.VERIFY402_ADVISORY_KEYS || "",
+  });
+} catch (e) {
+  logError("[advisories] owner keys could not be loaded; only the operator key works", e);
+  advisoryKeys = loadAdvisoryKeys({ operatorToken: process.env.VERIFY402_ADVISORY_TOKEN || "" });
+}
+if (ADVISORY_DB_PATH === ":memory:") logWarn("advisories are process-local (no ADVISORY_DB_PATH or RECOVERY_DB_PATH): they reset on restart");
 
 // Everything a /watch request needs, checked BEFORE the payment wall so a
 // caller never pays for a watch that cannot be created. Same helper in the
@@ -2649,6 +2669,7 @@ app.get("/", (req, res) => {
       "  POST /preflight/verify free        verify a preflight receipt (HMAC + expiry)",
       "  POST /inspect  free                read an x402 402 challenge and preflight it (no wallet)",
       "  GET  /directory.json free          watched public x402 endpoints + changes",
+      "  GET  /advisories   free            contracts flagged unsafe right now (the gate BLOCKs them)",
       "  GET  /board        free            daily structural read of public x402 endpoints",
       "  GET  /board.json   free            the same data, with caveats",
       "  GET  /badge        free            embeddable SVG for a scanned endpoint",
@@ -3371,6 +3392,61 @@ app.get("/watch/:id", (req, res) => {
   res.set("Cache-Control", "no-store");
   return res.json({ ok: true, ...publicWatch(w, watchStore.events(id)) });
 });
+
+// Emergency stop. GET is public so agents and wallets can read it; changes
+// need the operator key or the contract owner's key.
+function advisoryCaller(req) {
+  const header = String(req.get("authorization") || "");
+  return advisoryKeys.authorize(header.startsWith("Bearer ") ? header.slice(7) : "");
+}
+
+function advisoryTarget(body) {
+  const chainId = body?.chainId;
+  if (typeof chainId !== "number" || !Number.isInteger(chainId) || !gateChain(chainId)) {
+    throw new AdvisoryError(400, "invalid_chain", `chainId must be one of the gate's chains: ${gateChainIds().join(", ")}`);
+  }
+  const address = normalizeAdvisoryAddress(body?.address);
+  if (!address) throw new AdvisoryError(400, "invalid_address", "address must be a 0x contract address");
+  return { chainId, address };
+}
+
+function advisoryWrite(action) {
+  return (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const who = advisoryCaller(req);
+    if (!who) return res.status(401).json({ ok: false, error: "unauthorized", message: "an advisory key is required (Authorization: Bearer <key>)" });
+    try {
+      const { chainId, address } = advisoryTarget(req.body || {});
+      if (!mayAct(who, chainId, address)) {
+        return res.status(403).json({ ok: false, error: "not_your_contract", message: "this key can only flag or lift the contracts registered for it" });
+      }
+      if (action === "flag") {
+        const advisory = advisoryStore.flag({ chainId, address, reason: req.body?.reason, source: sourceLabel(who) });
+        logInfo(`advisories: ${address} on ${chainId} flagged by ${who.name}`);
+        return res.status(201).json({ ok: true, spec: ADVISORY_SPEC, advisory });
+      }
+      const lifted = advisoryStore.lift({ chainId, address, source: sourceLabel(who) });
+      if (lifted) logInfo(`advisories: ${address} on ${chainId} lifted by ${who.name}`);
+      return res.json({ ok: true, spec: ADVISORY_SPEC, lifted });
+    } catch (e) {
+      if (e instanceof AdvisoryError) return res.status(e.status).json({ ok: false, error: e.code, message: e.message });
+      logError("[advisories] write failed", e);
+      return res.status(503).json({ ok: false, error: "advisory_unavailable", message: "the advisory could not be saved; try again" });
+    }
+  };
+}
+
+app.get("/advisories", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    ok: true,
+    spec: ADVISORY_SPEC,
+    about: "Contracts flagged unsafe right now by their owner or by verify402. While a contract is listed as active, POST /preflight answers BLOCK (contract_flagged_unsafe) for any transaction that calls it, approves it, or sends funds to it.",
+    ...advisoryStore.list(),
+  });
+});
+app.post("/advisories", preflightRateLimit, advisoryWrite("flag"));
+app.post("/advisories/lift", preflightRateLimit, advisoryWrite("lift"));
 
 app.post("/assure", async (req, res) => {
   const started = Date.now();
