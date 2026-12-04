@@ -2655,7 +2655,9 @@ async function transactionPreflight(body, { clientFactory, now }) {
   let decoded = null;
   if (data !== "0x") {
     try {
-      decoded = (router?.decode ? router.decode(data) : null) ?? decodeCalldata(data);
+      // A plug-in also gets the chain and the native value, so a router that
+      // wraps native coin itself can say whether this call does.
+      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value }) : null) ?? decodeCalldata(data);
       if (router) {
         decoded.router = { id: router.id, name: router.name, address: router.address };
         // A call to a known router that is not a decoded swap is named as
