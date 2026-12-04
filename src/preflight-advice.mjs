@@ -144,8 +144,11 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
     // in that chain's registry only (this chain's client cannot read it).
     const dstChainId = Number.isSafeInteger(decoded.bridge?.destinationChainId) && decoded.bridge.destinationChainId !== Number(chainId)
       ? decoded.bridge.destinationChainId : null;
-    const tokenIn = inAddr ? await tokenInfo(inAddr, { chainId, client, cache }) : NATIVE;
+    // Routers encode the native coin as the zero address.
+    const isNative = (a) => /^0x0{40}$/i.test(String(a));
+    const tokenIn = inAddr && !isNative(inAddr) ? await tokenInfo(inAddr, { chainId, client, cache }) : NATIVE;
     const tokenOut = !outAddr ? null
+      : isNative(outAddr) ? nativeFor(dstChainId ?? chainId)
       : dstChainId ? await tokenInfo(outAddr, { chainId: dstChainId, client: null, cache: new Map() })
       : await tokenInfo(outAddr, { chainId, client, cache });
     const amountIn = decoded.amountIn ?? (decoded.protocol === "uniswap-v2-eth-in" ? value.toString() : null);
@@ -157,7 +160,12 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
     const toSelf = from && lc(decoded.recipient) === lc(from);
     const via = router ? ` on ${router}` : decoded.protocol ? ` via ${decoded.protocol}` : "";
     const payee = toSelf ? "paid to your wallet" : `paid to ${short(decoded.recipient)}${from ? " (not the signer)" : ""}`;
-    sentence = dstChainId
+    // A bridge with no swap step (decoded.method "bridge") moves one asset across.
+    sentence = dstChainId && decoded.method === "bridge"
+      ? `Bridge ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} from ${chainLabel(chainId)} to ${chainLabel(dstChainId)}${via}`
+        + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${chainLabel(dstChainId)}, ${payee}.`
+        + " Delivery on the destination chain happens after this transaction and is not checked here."
+      : dstChainId
       ? `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} on ${chainLabel(chainId)} and bridge it to ${chainLabel(dstChainId)}${via}`
         + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${chainLabel(dstChainId)}, ${payee}.`
         + " Delivery on the destination chain happens after this transaction and is not checked here."
