@@ -610,28 +610,33 @@ select.try-input-sm { max-width: 220px; }
 }
 
 /* ── shared footer ───────────────────────────────── */
-.site-foot { border-top: 0; margin-top: 0; background: var(--ink); color: var(--paper); padding: clamp(56px, 8vw, 96px) var(--margin) 30px; }
+/* Footer: compact. Logo + disclaimer on the left, four link columns on the right. */
+.site-foot {
+  border-top: 0; margin-top: 0; background: var(--ink); color: var(--paper);
+  padding: 44px var(--margin) 28px;
+  display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: clamp(32px, 6vw, 96px);
+}
 .foot-mark {
-  font-family: var(--display);
-  font-size: clamp(52px, 13.2vw, 220px);
-  font-weight: 800;
-  letter-spacing: -.075em;
-  line-height: .78;
+  grid-column: 1; grid-row: 1;
+  font-family: var(--display); font-size: 30px; font-weight: 800; letter-spacing: -.055em; line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
 }
 .foot-mark span { color: var(--accent); }
-.foot-links { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; margin-top: clamp(40px, 6vw, 72px); }
-.foot-links h2 { font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: rgba(239,239,236,.45); margin-bottom: 14px; }
-.foot-links a { display: block; padding: 5px 0; color: rgba(239,239,236,.74); font-size: 15px; text-decoration: none; }
+.foot-links { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 24px; margin: 0; }
+.foot-links > div:first-child { columns: 2; column-gap: 24px; }
+.foot-links > div:first-child h2 { column-span: all; }
+.foot-links h2 { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; line-height: 1.4; color: rgba(239,239,236,.45); margin-bottom: 10px; }
+.foot-links a { display: block; padding: 3px 0; color: rgba(239,239,236,.74); font-size: 14px; text-decoration: none; break-inside: avoid; }
 .foot-links a:hover { color: var(--accent); }
-.foot-note { max-width: 34ch; color: rgba(239,239,236,.55); font-size: 15px; line-height: 1.55; }
-.foot-legal { margin-top: 48px; color: rgba(239,239,236,.55); font-size: 13px; line-height: 1.65; max-width: 58ch; }
-@media (max-width: 860px) { .foot-links { grid-template-columns: 1fr 1fr; gap: 28px 24px; } }
-@media (max-width: 520px) {
-  .foot-links { grid-template-columns: 1fr; }
-  .foot-mark { font-size: 20vw; }
+.foot-note { max-width: 30ch; color: rgba(239,239,236,.55); font-size: 13px; line-height: 1.5; margin-bottom: 4px; }
+.foot-legal { grid-column: 1; grid-row: 2; align-self: end; margin-top: 24px; color: rgba(239,239,236,.5); font-size: 12px; line-height: 1.6; max-width: 46ch; }
+@media (max-width: 1000px) {
+  .site-foot { grid-template-columns: 1fr; }
+  .foot-mark, .foot-links, .foot-legal { grid-column: 1; grid-row: auto; }
+  .foot-links { margin-top: 28px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .foot-links > div:first-child { columns: 1; }
 }
+@media (max-width: 700px) { .foot-links { grid-template-columns: 1fr 1fr; gap: 24px; } }
 
 /* ── light reading pages: quieter surfaces, new ink ── */
 .callout { border: 0; border-left: 4px solid var(--ink); background: var(--soft); border-radius: 0; }
