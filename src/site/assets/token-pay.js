@@ -7,7 +7,8 @@
 // No libraries: the wallet's own eth_signTypedData_v4 does the signing. The
 // wallet itself is chosen and connected by /assets/wallet.js (masthead).
 
-const box = document.getElementById("tk-pay-box");
+// The report page reuses the live numbers and the chart: it carries #tk-live instead.
+const box = document.getElementById("tk-pay-box") || document.getElementById("tk-live");
 const btn = document.getElementById("tk-pay");
 const out = document.getElementById("tk-status");
 const steps = document.getElementById("pay-steps");
@@ -54,8 +55,9 @@ const priceText = (n) => {
 const change = (n, span) => {
   if (n == null || !Number.isFinite(n)) return null;
   const s = document.createElement("span");
-  s.className = n > 0 ? "chg up" : n < 0 ? "chg down" : "chg";
-  s.textContent = `${n > 0 ? "+" : ""}${n.toFixed(1)}% ${span}`;
+  const a = Math.abs(n), flat = a < 0.005;
+  s.className = flat ? "chg" : n > 0 ? "chg up" : "chg down";
+  s.textContent = `${flat ? "" : n > 0 ? "+" : "−"}${flat ? "0.00" : a < 1 ? a.toFixed(2) : a.toFixed(1)}% ${span}`;
   return s;
 };
 const facts = document.getElementById("live-facts");
@@ -127,7 +129,7 @@ if (chartBox && box) {
   const plot = el("plot"), hoverOut = el("hover"), statusOut = el("status"), priceOut = el("price"), changeOut = el("change");
   const LABEL = { "1h": "1-minute candles", "6h": "5-minute candles", "24h": "15-minute candles", "7d": "4-hour candles" };
   const SPAN = { "1h": "1H", "6h": "6H", "24h": "24H", "7d": "7D" };
-  let range = "1h", data = null, hoverAt = null, lastPrice = null;
+  let range = chartBox.querySelector('[data-range][aria-pressed="true"]')?.dataset.range || "1h", data = null, hoverAt = null, lastPrice = null;
 
   const clock = (t) => {
     const d = new Date(t * 1000);
@@ -148,10 +150,15 @@ if (chartBox && box) {
     if (!k?.length) return;
     const W = plot.clientWidth, H = plot.clientHeight;
     const L = 8, R = 88, T = 12, B = 24, w = W - L - R, h = H - T - B;
-    let lo = Math.min(...k.map((c) => c[3])), hi = Math.max(...k.map((c) => c[2]));
+    // Scale to the candle bodies, letting wicks extend the range by at most
+    // half the body range: one bad print (a $1.25 wick on a stablecoin) must
+    // not flatten the real price line. Longer wicks are clipped at the edge.
+    const bLo = Math.min(...k.map((c) => Math.min(c[1], c[4]))), bHi = Math.max(...k.map((c) => Math.max(c[1], c[4])));
+    const span = bHi - bLo || bHi * 0.002;
+    let lo = Math.max(Math.min(...k.map((c) => c[3])), bLo - span * 0.5), hi = Math.min(Math.max(...k.map((c) => c[2])), bHi + span * 0.5);
     if (hi === lo) { hi *= 1.01; lo *= 0.99; }
     const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * h;
+    const y = (v) => T + (1 - Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) * h;
     const slot = w / k.length, body = Math.max(1, Math.min(14, slot * 0.66));
     const x = (i) => L + slot * i + slot / 2;
     let s = "";

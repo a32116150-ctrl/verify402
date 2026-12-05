@@ -275,3 +275,36 @@ test("token preview: picks the deepest pair of this token, drops foreign logo ho
   const none = await tc.tokenPreview("base", "0xdef", { fetchImpl: async () => { throw new Error("down"); }, now: 1 });
   assert.equal(none, null);
 });
+
+test("website report (v2): verdict, score ring, research, exit depth, share card; no Dexscreener link, no Telegram", async () => {
+  const { renderTokenReport, shareText } = await import("../src/token-report-page.mjs");
+  const r = {
+    ok: true, chain: "base", address: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", checkedAt: "2026-12-05T19:05:00.000Z",
+    token: { name: "USD Coin", symbol: "USDC", icon: "https://cdn.dexscreener.com/u.png", ageMinutes: 1187 * 1440, socials: { website: "https://circle.com" } },
+    known: { symbol: "USDC", issuer: "Circle", kind: "stablecoin", what: "A regulated US-dollar stablecoin issued by Circle" },
+    market: { priceUsd: 1.0003, liquidityUsd: 281_900, mcapUsd: 68.4e9, priceChange1h: -0.002, priceChange24h: 0.4, pairAddress: "0xpool", dexUrl: "https://dexscreener.com/base/0xpool",
+      buys24h: 6459, sells24h: 5300, pools: [{ dex: "uniswap", quote: "WETH", liquidityUsd: 200_000, volume24hUsd: 900_000 }] },
+    evm: { proxy: true, sellTaxPct: 0, buyTaxPct: 0 },
+    holders: { top10WalletPct: 21, top: [{ address: "0x1111111111111111111111111111111111111111", pct: 9 }] },
+    sell: [{ usd: 100, ok: true, receiveUsd: 99.94, lossPct: 0.06 }, { usd: 1000, ok: true, receiveUsd: 999.4, lossPct: 0.06 }, { usd: 5000, ok: true, receiveUsd: 4997, lossPct: 0.06 }],
+    verdict: { level: "no_major_flags", headline: "A regulated US-dollar stablecoin issued by Circle. Circle controls it." },
+    findings: [{ code: "issuer", severity: "info", title: "Circle controls this token", detail: "Circle can upgrade the contract. That is normal for a company-issued token." }, { code: "known", severity: "good", title: "Recognised", detail: "x" }],
+    score: 100, research: { buyShare: 0.55, trades24h: 11759, liquidityToMcap: 0.000004, insights: [{ tone: "up", text: "It is holding its $1 peg (1.0003)." }] },
+    sources: ["GoPlus", "Dexscreener"], notChecked: [], disclaimer: "Facts and risk signals from public data, not financial advice.",
+  };
+  const html = renderTokenReport(r, { url: "https://vex402.online/token/base/0x8335?r=abc" });
+  assert.match(html, />TRUST</);
+  assert.match(html, /Safety score 100 out of 100/);
+  assert.match(html, /A regulated US-dollar stablecoin issued by Circle\. Circle controls it\./);
+  assert.match(html, /Circle can upgrade the contract/);
+  assert.match(html, /It is holding its \$1 peg/);
+  assert.match(html, /Buys 55%/);
+  assert.match(html, /&lt;0\.1%/);
+  assert.match(html, /Can you get out\?/);
+  assert.match(html, /data-pool="0xpool"/);
+  assert.match(html, /id="rp-card"/);
+  assert.match(html, /x\.com\/intent\/post/);
+  assert.doesNotMatch(html, /href="https:\/\/dexscreener/);
+  assert.doesNotMatch(html, /telegram|t\.me\//i);
+  assert.equal(shareText(r), "$USDC: TRUST · safety 100/100. A regulated US-dollar stablecoin issued by Circle. Circle controls it.");
+});

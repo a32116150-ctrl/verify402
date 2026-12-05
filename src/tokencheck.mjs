@@ -447,7 +447,8 @@ export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Da
         symbol: best.baseToken.symbol ?? null,
         icon: /^https:\/\/(cdn|dd)\.dexscreener\.com\//.test(icon ?? "") ? icon : null,
         priceUsd: Number(best.priceUsd) || null,
-        liquidityUsd: best.liquidity?.usd ?? null,
+        // All of the token's own pools, as the report counts it.
+        liquidityUsd: mine.reduce((n, p) => n + (Number(p?.liquidity?.usd) || 0), 0) || null,
         mcapUsd: best.marketCap ?? best.fdv ?? null,
         pair: /^[A-Za-z0-9]{32,66}$/.test(best.pairAddress ?? "") ? best.pairAddress : null,
         change5m: Number.isFinite(best.priceChange?.m5) ? best.priceChange.m5 : null,

@@ -73,6 +73,7 @@ import {
   botLink, checkReportSig, reportUrl, tokenPreview, tokenCandles, CANDLE_RANGES,
 } from "./tokencheck.mjs";
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
+import { renderTokenReport, shareText } from "./token-report-page.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -2608,9 +2609,14 @@ app.get("/accuracy", (_req, res) => {
 // The website sells one paid report at a time (/token/pay). The analysis runs
 // in the private engine; see src/tokencheck.mjs.
 const tokenTemplate = () => readFileSync(`${SITE_DIR}/token.html`, "utf8");
-const tokenPage = (res, main, path, { title, noindex = false } = {}) => {
+const tokenPage = (res, main, path, { title, description, noindex = false } = {}) => {
   let html = tokenTemplate().replace("<!--TOKEN_MAIN-->", main);
   if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${title.replace(/[<&]/g, "")}</title>`);
+  if (description) html = html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${description.replace(/[<&"]/g, "")}">`);
+  // Link previews (X, Discord, iMessage, Slack) read these.
+  const ogTitle = (title ?? "Check a token before you trade it — verify402").replace(/[<&"]/g, "");
+  const ogDesc = (description ?? "One plain answer, TRUST, CAUTION or AVOID, with the reasons.").replace(/[<&"]/g, "");
+  html = html.replace("</head>", `<meta property="og:type" content="website">\n<meta property="og:title" content="${ogTitle}">\n<meta property="og:description" content="${ogDesc}">\n<meta property="og:image" content="https://vex402.online/assets/brand/verify402-logo-tile-1600.png">\n<meta name="twitter:card" content="summary">\n</head>`);
   if (noindex) html = html.replace("</head>", '<meta name="robots" content="noindex">\n</head>');
   res.set("Cache-Control", "private, no-store");
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));
@@ -2701,6 +2707,14 @@ app.get("/token/:chain/:address", async (req, res, next) => {
   const link = checkReportSig(chain, address, req.query.r);
   if (!link) return res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(address)}`);
   const r = await runTokenCheck({ chain, address });
+  if (link.web && r?.ok) {
+    // The shareable report: the signed link itself is what people pass on.
+    const site = (process.env.TOKENCHECK_SITE_URL || "https://vex402.online").replace(/\/+$/, "");
+    const url = `${site}/token/${chain}/${address}?r=${encodeURIComponent(String(req.query.r))}`;
+    const text = shareText(r);
+    const title = `${text.split(". ")[0]} — verify402`;
+    return tokenPage(res, renderTokenReport(r, { url }), `/token/${chain}/${address}`, { noindex: true, title, description: text });
+  }
   const title = r?.ok ? `${r.token?.symbol ? `$${r.token.symbol}` : "Token"} report: ${r.verdict.label} — verify402` : "Token report — verify402";
   tokenPage(res, renderTokenResult(r, { full: link.pro, web: link.web }), `/token/${chain}/${address}`, { noindex: true, title });
 });

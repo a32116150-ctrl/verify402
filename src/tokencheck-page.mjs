@@ -69,7 +69,7 @@ export const TOKEN_STYLE = `<style>
 }
 </style>`;
 
-function formHtml(value = "", chain = "", { light = false } = {}) {
+export function formHtml(value = "", chain = "", { light = false } = {}) {
   const opt = (v, t) => `<option value="${v}"${chain === v ? " selected" : ""}>${t}</option>`;
   return `<form class="tk-form${light ? " light" : ""}" id="top-form" action="/token/check" method="get">
       <label class="sr-only" for="tk-q">Token address or link</label>
@@ -111,7 +111,7 @@ export function reportSummary(r) {
   const has = (code) => r.findings?.find((f) => f.code === code);
   const v = WORD[r.verdict?.level] ?? WORD.caution;
   const sentence = v.word === "TRUST"
-    ? "No major red flags found. That is not a guarantee: tokens can still lose value."
+    ? (r.known ? r.verdict?.headline : "No major red flags found. That is not a guarantee: tokens can still lose value.")
     : r.verdict?.headline ?? "";
   const lines = [];
 
@@ -147,7 +147,10 @@ export function reportSummary(r) {
     return f && ["critical", "high", "medium"].includes(f.severity);
   }).map((code) => POWER[code]);
   if (has("closed_source")) powers.push("hide what the code does");
-  if (powers.length) {
+  const issuer = has("issuer");
+  if (issuer) {
+    lines.push({ state: "warn", text: issuer.detail.split(". ")[0] });
+  } else if (powers.length) {
     const list = powers.length > 3 ? `${powers.slice(0, 3).join(", ")} and more` : powers.join(", ").replace(/, ([^,]*)$/, " and $1");
     lines.push({ state: "bad", text: `The owner can still ${list}` });
   } else if (r.evm || r.permissions) {
@@ -324,7 +327,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
   <script type="module" src="/assets/token-pay.js"></script>`;
 }
 
-const PAY_STYLE = `<style>
+export const PAY_STYLE = `<style>
 .tp { background: var(--ink); color: var(--paper); padding: 20px 0 72px; --mut: rgba(239,239,236,.58); --edge: rgba(239,239,236,.12); --panel: rgba(239,239,236,.035); }
 .tp a { color: inherit; }
 .tp-crumb { display: flex; gap: 10px; font-size: 13px; color: var(--mut); margin-bottom: 18px; }
