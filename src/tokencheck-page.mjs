@@ -321,6 +321,10 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
             <label>Coin<select data-other="coin"></select></label>
           </div>
           <div class="tp-other-pay" data-other="pay" hidden>
+            <div class="tp-qr" data-other="qrbox" hidden>
+              <a data-other="qrlink" href="#" aria-label="Open in your wallet app"><span data-other="qr"></span></a>
+              <p><b>Scan with your phone wallet</b>, or tap the code on your phone. <span data-other="qrnote"></span></p>
+            </div>
             <p>Send <b>exactly</b> this amount. The last digits identify your payment.</p>
             <div class="tp-other-row"><span>Amount</span><b class="mono" data-other="amount"></b><button type="button" data-other-copy="amount">Copy</button></div>
             <div class="tp-other-row"><span>To</span><b class="mono" data-other="to"></b><button type="button" data-other-copy="to">Copy</button></div>
@@ -373,6 +377,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
     </aside>
   </div>
   </div></div>
+  <script src="/assets/qrcode.js" defer></script>
   <script type="module" src="/assets/token-pay.js"></script>`;
 }
 
@@ -491,6 +496,11 @@ export const PAY_STYLE = `<style>
 .tp-other-row b { font-size: 14px; overflow-wrap: anywhere; }
 .tp-other-row button, .tp-other-send { padding: 6px 10px; border: 1px solid var(--ink); background: #fff; font: 700 13px var(--sans); cursor: pointer; }
 .tp-other-send { padding: 12px; background: var(--ink); color: var(--paper); font-size: 15px; }
+.tp-qr { display: grid; grid-template-columns: 132px 1fr; gap: 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tp-qr a { display: block; width: 132px; height: 132px; padding: 8px; background: #fff; border: 1px solid var(--line); }
+.tp-qr svg { display: block; width: 100%; height: 100%; }
+.tp-qr p { font-size: 13px; color: var(--muted); }
+.tp-qr p b { color: var(--ink); }
 .tp-other-note { font-size: 13px; color: var(--muted); }
 .tp-other-wait { font-weight: 600; }
 .tp-other-wait.good { color: var(--green); }

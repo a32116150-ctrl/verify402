@@ -61,3 +61,13 @@ test("a transaction id in the wrong format is refused before any chain read", as
   const q = await tp.createQuote({ product: "POST /safety", priceUsd: "$0.02", chain: "solana", coin: "USDC" });
   assert.match((await tp.checkQuote(q.id, { tx: "0x1234" })).message, /does not look like a transaction id/);
 });
+
+test("checkout offers scan-to-pay: Solana Pay and EIP-681 links with the exact amount", async () => {
+  const { readFileSync } = await import("node:fs");
+  const js = readFileSync(new URL("../src/site/assets/token-pay.js", import.meta.url), "utf8");
+  assert.match(js, /solana:\$\{v\.payTo\}\?amount=\$\{v\.amount\}&spl-token=\$\{v\.coinAddress\}/);
+  assert.match(js, /ethereum:\$\{v\.coinAddress\}@\$\{v\.chainId\}\/transfer\?address=\$\{v\.payTo\}&uint256=\$\{v\.amountRaw\}/);
+  const page = readFileSync(new URL("../src/tokencheck-page.mjs", import.meta.url), "utf8");
+  assert.match(page, /<script src="\/assets\/qrcode\.js" defer><\/script>/);
+  assert.match(page, /Scan with your phone wallet/);
+});

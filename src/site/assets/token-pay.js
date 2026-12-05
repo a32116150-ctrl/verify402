@@ -483,11 +483,39 @@ function showQuote(v) {
   ov("to").textContent = v.payTo;
   ov("note").textContent = `On ${v.chainName} only. The network fee is paid by you, in ${v.networkFee.replace(/^paid by the sender, in /, "")}. Send within 30 minutes.`;
   ov("send").hidden = !(v.chainId && window.v402Wallet);
+  drawPayQr(v);
   otherSay("Waiting for your payment…");
   otherLabel();
   clearInterval(polling);
   polling = setInterval(() => checkOther(), 6000);
 }
+// Scan to pay. Solana: a Solana Pay link (Phantom, Solflare and Backpack fill in
+// the coin and the exact amount). EVM: an EIP-681 token-transfer link (MetaMask,
+// Trust Wallet, Coinbase Wallet...). Some wallets ignore the amount in the link:
+// the note asks the buyer to check it.
+function payUri(v) {
+  if (!v.chainId) {
+    return `solana:${v.payTo}?amount=${v.amount}&spl-token=${v.coinAddress}&label=verify402&message=${encodeURIComponent("verify402 token report")}`;
+  }
+  return `ethereum:${v.coinAddress}@${v.chainId}/transfer?address=${v.payTo}&uint256=${v.amountRaw}`;
+}
+function drawPayQr(v) {
+  const boxEl = ov("qrbox");
+  if (!boxEl || typeof window.qrcode !== "function") return;
+  try {
+    const uri = payUri(v);
+    const q = window.qrcode(0, "M");
+    q.addData(uri);
+    q.make();
+    ov("qr").innerHTML = q.createSvgTag({ scalable: true, margin: 0 });
+    ov("qrlink").href = uri;
+    ov("qrnote").textContent = v.chainId
+      ? `Before you confirm, check your wallet shows ${v.amount} ${v.coin} on ${v.chainName}. If it shows no amount, type it exactly.`
+      : `Your wallet fills in ${v.amount} ${v.coin}. Check it before you confirm.`;
+    boxEl.hidden = false;
+  } catch { boxEl.hidden = true; }
+}
+
 async function checkOther(tx = null) {
   if (!quote) return;
   const v = await (tx
