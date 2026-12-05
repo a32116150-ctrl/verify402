@@ -2627,6 +2627,15 @@ app.get("/token/check", (req, res) => {
   res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
 });
 // Website report, step 1: the pay page (the wallet step runs in /assets/token-pay.js).
+// Live market numbers for the pay page (polled every 5 s while it is open).
+const tokenPreviewLimit = perIpRateLimit({ max: 40, label: "price refreshes" });
+app.get("/token/preview/:chain/:address", tokenPreviewLimit, async (req, res) => {
+  let input;
+  try { input = tokenReportInput(req.params); } catch { return res.status(400).json({ error: "bad_token" }); }
+  res.set("Cache-Control", "no-store");
+  res.json({ preview: await tokenPreview(input.chain, input.address) });
+});
+
 app.get("/token/pay/:chain/:address", async (req, res, next) => {
   let input;
   try { input = tokenReportInput(req.params); } catch { return next(); }

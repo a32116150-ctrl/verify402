@@ -425,8 +425,10 @@ export function telegramText(r, { siteUrl = "https://vex402.online", full = true
 // ── free token preview for the pay page ────────────────────────────────────
 // Before anyone pays, the pay page shows which token they are about to check
 // (name, logo, price, liquidity) so a wrong paste is caught for free. Public
-// Dexscreener data, 3 s timeout, cached a minute; null when unknown.
-const PREVIEW_TTL_MS = 60_000;
+// Dexscreener data, 3 s timeout; null when unknown. The page polls it live
+// (/token/preview), so the cache is short: memecoin prices move by the second,
+// and one upstream call per token per 4 s serves every visitor.
+const PREVIEW_TTL_MS = 4_000;
 const previewCache = new Map();
 export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Date.now() } = {}) {
   const key = `${chain}:${address}`;
@@ -447,11 +449,14 @@ export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Da
         priceUsd: Number(best.priceUsd) || null,
         liquidityUsd: best.liquidity?.usd ?? null,
         mcapUsd: best.marketCap ?? best.fdv ?? null,
+        change5m: Number.isFinite(best.priceChange?.m5) ? best.priceChange.m5 : null,
+        change1h: Number.isFinite(best.priceChange?.h1) ? best.priceChange.h1 : null,
         createdAt: best.pairCreatedAt ? new Date(best.pairCreatedAt).toISOString() : null,
         url: typeof best.url === "string" && best.url.startsWith("https://dexscreener.com/") ? best.url : null,
       };
     }
   } catch {}
+  if (value) value.fetchedAt = new Date(now).toISOString();
   previewCache.set(key, { at: now, value });
   if (previewCache.size > 500) previewCache.delete(previewCache.keys().next().value);
   return value;

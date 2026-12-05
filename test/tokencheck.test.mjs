@@ -231,11 +231,15 @@ test("pay page: price, the one-signature promise and the wallet script", () => {
 });
 
 test("pay page: token preview shows name, logo and market facts; only Dexscreener logos", () => {
-  const preview = { name: "Brett", symbol: "BRETT", icon: "https://cdn.dexscreener.com/x.png", priceUsd: 0.0001425, liquidityUsd: 29138, mcapUsd: 138675, url: "https://dexscreener.com/base/0xabc" };
+  const preview = { name: "Brett", symbol: "BRETT", icon: "https://cdn.dexscreener.com/x.png", priceUsd: 0.0001425, change5m: 4.24, change1h: -12, liquidityUsd: 29138, mcapUsd: 138675, url: "https://dexscreener.com/base/0xabc" };
   const html = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview, payTo: "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb" });
   assert.match(html, /Check \$BRETT before you trade it/);
   assert.match(html, /src="https:\/\/cdn\.dexscreener\.com\/x\.png"/);
   assert.match(html, /\$29\.1k/);
+  assert.match(html, /data-live="price"/);
+  assert.match(html, /Live price/);
+  assert.match(html, /class="chg up">\+4\.2% 5m/);
+  assert.match(html, /class="chg down">-12\.0% 1h/);
   assert.match(html, /basescan\.org\/address\/0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb/);
 });
 

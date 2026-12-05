@@ -206,6 +206,17 @@ export const WEB_STYLE = `<style>
 .pay-token b { font: 800 24px/1.15 var(--display); letter-spacing: -.02em; }
 .pay-addr { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .pay-facts { margin-top: 0; }
+.pay-facts b { transition: background-color .6s, color .6s; padding: 0 3px; margin-left: -3px; }
+.pay-facts b.up { background: #dff3e4; color: #17733a; }
+.pay-facts b.down { background: #f8dcd8; color: #a3261a; }
+.pay-facts em { font-style: normal; }
+.chg { font-weight: 700; margin-left: 4px; }
+.chg.up { color: #17733a; } .chg.down { color: #a3261a; }
+.live-line { display: flex; align-items: center; gap: 8px; margin-top: -6px; font-size: 13px; color: var(--muted); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #1fa34a; animation: live 2s infinite; }
+.live-line.stale .live-dot { background: #b0b0aa; animation: none; }
+@keyframes live { 0% { box-shadow: 0 0 0 0 rgba(31,163,74,.5); } 70%, 100% { box-shadow: 0 0 0 7px rgba(31,163,74,0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 .pay-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .tk-pay-box .price small { display: block; margin-top: 6px; font: 600 14px var(--sans); letter-spacing: 0; color: var(--muted); }
 .pay-sign { border: 1px solid var(--line); padding: 16px 18px; background: var(--soft); }
@@ -253,14 +264,18 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
   const p = preview;
   const sym = p?.symbol ? `$${p.symbol}` : null;
   const title = sym ? `Check ${esc(sym)} before you trade it.` : "Check this token before you trade it.";
-  const fact = (v, l) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
   const tokenCard = p
     ? `<div class="pay-token">
         ${p.icon ? `<img src="${esc(p.icon)}" alt="" width="56" height="56" loading="eager" referrerpolicy="no-referrer">` : `<span class="pay-ico" aria-hidden="true">${esc((p.symbol ?? "?").slice(0, 2))}</span>`}
         <div><b>${esc(p.name ?? "Unknown token")}</b> <span class="muted">${esc(sym ?? "")}</span>
           <span class="pay-addr">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono">${esc(short(address))}</span>${p.url ? ` · <a class="textlink" href="${esc(p.url)}" rel="noopener nofollow">Chart</a>` : ""}</span></div>
       </div>
-      <div class="tk-facts pay-facts">${fact(price(p.priceUsd), "Price now")}${fact(money(p.liquidityUsd), "Liquidity")}${fact(money(p.mcapUsd), "Market cap")}</div>
+      <div class="tk-facts pay-facts" id="live-facts">
+        <div><b data-live="price">${esc(price(p.priceUsd))}</b><span>Price now <em data-live="change5m">${chg(p.change5m)}</em></span></div>
+        <div><b data-live="liquidity">${esc(money(p.liquidityUsd))}</b><span>Liquidity</span></div>
+        <div><b data-live="mcap">${esc(money(p.mcapUsd))}</b><span>Market cap <em data-live="change1h">${chg(p.change1h, "1h")}</em></span></div>
+      </div>
+      <p class="live-line" id="live-line"><span class="live-dot" aria-hidden="true"></span><span data-live="status">Live price · refreshes every 5 seconds</span></p>
       <p class="small muted">Is this the token you meant? If not, <a class="textlink" href="/token">go back and paste the right address</a>. Nothing has been charged.</p>`
     : `<div class="pay-token"><span class="pay-ico" aria-hidden="true">?</span>
         <div><b>${esc(CHAIN_NAME[chain] ?? chain)} token</b><span class="pay-addr mono">${esc(address)}</span></div></div>
@@ -467,6 +482,12 @@ export function renderTokenResult(r, { full = false, web = false, input = "" } =
   </div></section>`;
 }
 
+/** "+4.2% 5m" in green or red; empty when unknown. */
+function chg(n, span = "5m") {
+  if (n == null || !Number.isFinite(Number(n))) return "";
+  const v = Number(n);
+  return `<span class="${v > 0 ? "chg up" : v < 0 ? "chg down" : "chg"}">${v > 0 ? "+" : ""}${esc(v.toFixed(1))}% ${span}</span>`;
+}
 const CHECKOUT_STYLE = `<style>
 .co { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border: 1px solid var(--line-strong); background: #fff; margin-top: 8px; }
 .co-sum { padding: clamp(22px, 3vw, 36px); background: var(--soft); border-right: 1px solid var(--line); display: grid; gap: 18px; align-content: start; }

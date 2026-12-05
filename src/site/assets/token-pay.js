@@ -34,6 +34,87 @@ window.addEventListener("v402:wallet", (e) => {
   step(e.detail?.address ? 2 : 1);
 });
 
+// ── live market numbers ────────────────────────────────────────────────────
+// Memecoin prices move by the second: refresh every 5 s while the page is
+// visible, flash a number green or red when it moves, and say how fresh it is.
+// Same formats as the server (src/tokencheck.mjs money/price).
+const money = (n) => {
+  if (n == null || !Number.isFinite(n)) return "?";
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}k`;
+  return `$${n.toFixed(n < 10 ? 2 : 0)}`;
+};
+const priceText = (n) => {
+  if (n == null || !Number.isFinite(n)) return "?";
+  if (n >= 1) return `$${n.toLocaleString("en-US", { maximumFractionDigits: 4 })}`;
+  const digits = Math.max(2, -Math.floor(Math.log10(n)) + 2);
+  return `$${n.toFixed(Math.min(digits, 12))}`;
+};
+const change = (n, span) => {
+  if (n == null || !Number.isFinite(n)) return null;
+  const s = document.createElement("span");
+  s.className = n > 0 ? "chg up" : n < 0 ? "chg down" : "chg";
+  s.textContent = `${n > 0 ? "+" : ""}${n.toFixed(1)}% ${span}`;
+  return s;
+};
+const facts = document.getElementById("live-facts");
+const liveLine = document.getElementById("live-line");
+if (facts && box) {
+  const field = (k) => facts.querySelector(`[data-live="${k}"]`);
+  const status = liveLine?.querySelector('[data-live="status"]');
+  let last = { price: null, liquidity: null, mcap: null };
+  let freshAt = Date.now();
+  let failures = 0;
+  const set = (k, value, text) => {
+    const el = field(k);
+    if (!el || text === el.textContent) return;
+    el.textContent = text;
+    if (last[k] != null && value != null && value !== last[k]) {
+      el.classList.remove("up", "down");
+      void el.offsetWidth; // restart the flash
+      el.classList.add(value > last[k] ? "up" : "down");
+      setTimeout(() => el.classList.remove("up", "down"), 1600);
+    }
+    last[k] = value;
+  };
+  const refresh = async () => {
+    if (document.hidden) return;
+    try {
+      const r = await fetch(`/token/preview/${box.dataset.chain}/${box.dataset.address}`, { cache: "no-store" });
+      const p = r.ok ? (await r.json()).preview : null;
+      if (!p) throw new Error("no data");
+      if (last.price == null) last = { price: p.priceUsd, liquidity: p.liquidityUsd, mcap: p.mcapUsd };
+      set("price", p.priceUsd, priceText(p.priceUsd));
+      set("liquidity", p.liquidityUsd, money(p.liquidityUsd));
+      set("mcap", p.mcapUsd, money(p.mcapUsd));
+      for (const [k, span] of [["change5m", "5m"], ["change1h", "1h"]]) {
+        const slot = field(k);
+        if (slot) slot.replaceChildren(...[change(p[k], span)].filter(Boolean));
+      }
+      freshAt = Date.now();
+      failures = 0;
+      liveLine?.classList.remove("stale");
+    } catch {
+      failures += 1;
+      if (failures >= 2) liveLine?.classList.add("stale");
+    }
+  };
+  const tick = () => {
+    if (!status) return;
+    const s = Math.round((Date.now() - freshAt) / 1000);
+    status.textContent = liveLine.classList.contains("stale")
+      ? `Price paused, last updated ${s}s ago. Retrying…`
+      : `Live price · updated ${s < 2 ? "just now" : `${s}s ago`}`;
+  };
+  setInterval(refresh, 5000);
+  setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  // the page itself may have been served from a cache a moment ago
+  last = { price: null, liquidity: null, mcap: null };
+  refresh();
+}
+
 const BASE_CHAINS = {
   8453: { chainName: "Base", rpcUrls: ["https://mainnet.base.org"], blockExplorerUrls: ["https://basescan.org"] },
   84532: { chainName: "Base Sepolia", rpcUrls: ["https://sepolia.base.org"], blockExplorerUrls: ["https://sepolia.basescan.org"] },
