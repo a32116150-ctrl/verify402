@@ -76,6 +76,7 @@ import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, 
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
 import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
+import * as transferPay from "./transfer-pay.mjs";
 import { PAID_PER_FREE, rewardsFor, recordPaid, newClaim, reserveClaim, commitFree, releaseClaim, payerOf, validCode, normWallet, walletOfCode } from "./rewards.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
@@ -1155,9 +1156,35 @@ app.use((req, res, next) => {
   }
 });
 
+// ── Pay by stablecoin transfer (any listed chain and coin) ─────────────────
+// A paid quote (X-Payment-Quote header) stands in for the x402 payment on the
+// routes below. /watch is left out: it switches on from its x402 settlement.
+transferPay.configure({ evm: PAY_TO_EVM, solana: PAY_TO_SVM });
+const TRANSFER_PRODUCTS = {
+  "POST /verify": PRICE, "POST /safety": SAFETY_PRICE, "POST /route": ROUTE_PRICE, "POST /depth": DEPTH_PRICE,
+  "POST /assure": ASSURE_PRICE, "POST /quotecheck": QUOTECHECK_PRICE, "POST /token/report": TOKEN_REPORT_PRICE,
+};
+app.use((req, res, next) => {
+  const product = `${req.method} ${req.path}`;
+  if (!TRANSFER_PRODUCTS[product]) return next();
+  // Point agents that meet the x402 wall at the other way to pay.
+  res.set("Link", '</pay/options>; rel="payment-options"');
+  const id = String(req.get("x-payment-quote") || "").trim();
+  if (!id) return next();
+  transferPay.quoteForUse(id, product).then((r) => {
+    if (!r.ok) return res.status(r.status).set("Cache-Control", "no-store").json({ error: r.error, message: r.message });
+    req.paidByQuote = r.quote;
+    let done = false;
+    res.on("finish", () => { done = true; transferPay.finishQuote(id, res.statusCode === 200); });
+    res.on("close", () => { if (!done) transferPay.finishQuote(id, false); });
+    next();
+  }).catch(next);
+});
+
 // Middleware stays compiled but UNMOUNTED in bypass mode: one loud warning,
 // no protection, and no possibility of the two configs disagreeing.
-if (!BYPASS_PAYMENT) app.use(
+if (!BYPASS_PAYMENT) app.use((req, res, next) => (req.paidByQuote ? next() : X402_WALL(req, res, next)));
+const X402_WALL = BYPASS_PAYMENT ? null : (
   paymentMiddleware(
     {
       "POST /verify": {
@@ -1460,7 +1487,7 @@ if (!BYPASS_PAYMENT) app.use(
         logError("[watch] activation after settlement failed", e);
       }
     }),
-  ),
+  )
 );
 
 // ------------------------------------------------------------- free routes --
@@ -2709,7 +2736,7 @@ app.post("/token/report", async (req, res) => {
     res.set("Cache-Control", "no-store");
     // Rewards: the sale counts once the payment has settled (a 200 goes out
     // only after settlement); the referrer is whoever's link brought them.
-    const payer = payerOf(req, { solanaPayer: (tx) => solanaPaymentRef(tx).payerSigner });
+    const payer = req.paidByQuote ? normWallet(req.paidByQuote.payer) : payerOf(req, { solanaPayer: (tx) => solanaPaymentRef(tx).payerSigner });
     const ref = validCode(req.body?.ref) ? String(req.body.ref).toLowerCase() : null;
     if (payer) res.on("finish", () => { if (res.statusCode === 200) { try { recordPaid({ wallet: payer, chain, address, ref }); } catch {} } });
     const before = payer ? rewardsFor(payer) : null;
@@ -2778,6 +2805,48 @@ app.post("/token/solana/prepare", solanaPrepareLimit, async (req, res) => {
     logWarn(`solana prepare failed: ${e?.message ?? e}`);
     res.status(503).json({ error: "unavailable", message: "The Solana network is busy right now. Try again in a minute. You were not charged." });
   }
+});
+
+// ── Pay by stablecoin transfer: options, quotes, status ────────────────────
+const payQuoteLimit = perIpRateLimit({ max: 20, label: "payment quotes" });
+const payCheckLimit = perIpRateLimit({ max: 60, label: "payment checks" });
+const quoteOut = (v) => {
+  if (!v) return v;
+  const { meta, ...rest } = v;
+  return {
+    ...rest,
+    send: `Send exactly ${v.amount} ${v.coin} on ${v.chainName} to ${v.payTo}. The amount must match to the last digit.`,
+    use: `When it is paid, call ${v.product} with the header "X-Payment-Quote: ${v.id}".`,
+    checkUrl: `/pay/quote/${v.id}`,
+  };
+};
+app.get("/pay/options", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=300").json({
+    how: "1) POST /pay/quote {product, chain, coin}. 2) Send exactly the quoted amount of that coin to payTo. 3) Optional: POST /pay/quote/{id}/tx {tx} with the transaction id, or poll GET /pay/quote/{id} until status is \"paid\". 4) Call the product route with the header X-Payment-Quote: {id}. The quote is used up only by a successful (200) answer. Or pay with one x402 signature on Base or Solana.",
+    products: Object.entries(TRANSFER_PRODUCTS).map(([product, price]) => ({ product, priceUsd: String(price).replace("$", "") })),
+    chains: transferPay.payOptions(),
+  });
+});
+app.post("/pay/quote", payQuoteLimit, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { product, chain, coin } = req.body ?? {};
+  const price = TRANSFER_PRODUCTS[String(product ?? "")];
+  if (!price) return res.status(400).json({ error: "bad_product", message: `product must be one of: ${Object.keys(TRANSFER_PRODUCTS).join(", ")}` });
+  try {
+    res.json(quoteOut(await transferPay.createQuote({ product, priceUsd: price, chain: String(chain ?? "").toLowerCase(), coin: String(coin ?? "") })));
+  } catch (e) {
+    res.status(e.code === "chain_down" || e.code === "busy" ? 503 : 400).json({ error: e.code ?? "bad_request", message: e.message });
+  }
+});
+app.get("/pay/quote/:id", payCheckLimit, async (req, res) => {
+  const v = await transferPay.checkQuote(req.params.id);
+  if (!v) return res.status(404).json({ error: "unknown_quote" });
+  res.set("Cache-Control", "no-store").json(quoteOut(v));
+});
+app.post("/pay/quote/:id/tx", payCheckLimit, async (req, res) => {
+  const v = await transferPay.checkQuote(req.params.id, { tx: req.body?.tx });
+  if (!v) return res.status(404).json({ error: "unknown_quote" });
+  res.set("Cache-Control", "no-store").json(quoteOut(v));
 });
 
 // Is this referral code real? (the checkout's "Have a referral code?" box)

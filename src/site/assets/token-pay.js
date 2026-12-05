@@ -408,11 +408,19 @@ window.addEventListener("wallet-standard:register-wallet", (e) => { try { e.deta
 try { window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: { register: addSol } })); } catch {}
 
 let rail = box?.dataset.rail || "evm";
-try { const saved = localStorage.getItem("v402.rail"); if (saved === "svm" || saved === "evm") rail = box?.dataset.svmTo ? saved : "evm"; } catch {}
+try { const saved = localStorage.getItem("v402.rail"); if (["svm", "evm", "other"].includes(saved)) rail = box?.dataset.svmTo ? saved : "evm"; } catch {}
 function showRail() {
   if (!box?.dataset.svmTo) return;
   box.dataset.rail = rail;
   for (const b of box.querySelectorAll("[data-pick-rail]")) b.setAttribute("aria-pressed", String(b.dataset.pickRail === rail));
+  const otherBox = document.getElementById("tk-other");
+  if (otherBox) otherBox.hidden = rail !== "other";
+  const coinEl = box.querySelector("[data-rail-coin]"), stepEl = box.querySelector("[data-rail-step]");
+  if (coinEl) coinEl.textContent = rail === "other" ? "In a dollar stablecoin" : "USDC";
+  if (stepEl) stepEl.dataset.sign ??= stepEl.textContent;
+  if (stepEl) stepEl.textContent = rail === "other" ? `Send the exact amount shown` : stepEl.dataset.sign;
+  if (rail === "other") { otherSetup(); for (const el of box.querySelectorAll("[data-rail-name]")) el.textContent = "the chain you pick"; otherLabel(); return; }
+  if (btn && !btn.disabled && !(rewards?.credits > 0)) { label = `Unlock the full report · ${price}`; btn.textContent = label; }
   for (const el of box.querySelectorAll("[data-rail-name]")) el.textContent = rail === "svm" ? box.dataset.svmName : networkName;
   const to = box.querySelector("[data-rail-to]");
   if (to) {
@@ -421,6 +429,118 @@ function showRail() {
     to.href = rail === "svm" ? box.dataset.svmLink : box.dataset.evmLink;
   }
 }
+// ── Other coin or chain: send an exact amount, the site finds it on chain ──
+const other = document.getElementById("tk-other");
+const ov = (k) => other?.querySelector(`[data-other="${k}"]`);
+let payOpts = null, quote = null, polling = null;
+const quoteKey = () => `v402.quote.${box?.dataset.chain}:${box?.dataset.address}`;
+function otherLabel() {
+  if (!btn) return;
+  label = quote ? "I have sent it · check now" : "Get payment details";
+  if (!btn.disabled) btn.textContent = label;
+}
+async function otherSetup() {
+  if (!other || payOpts) return;
+  payOpts = await fetch("/pay/options").then((r) => r.json()).then((j) => j.chains).catch(() => []);
+  const chainSel = ov("chain"), coinSel = ov("coin");
+  chainSel.replaceChildren(...payOpts.map((c) => new Option(c.name, c.chain)));
+  const fillCoins = () => {
+    const c = payOpts.find((x) => x.chain === chainSel.value);
+    coinSel.replaceChildren(...(c?.coins ?? []).map((k) => new Option(`${k.symbol} · ${k.name}`, k.symbol)));
+  };
+  chainSel.value = localStorage.getItem("v402.other.chain") || "ethereum";
+  if (!chainSel.value) chainSel.selectedIndex = 0;
+  fillCoins();
+  const coin0 = localStorage.getItem("v402.other.coin");
+  if (coin0 && [...coinSel.options].some((o) => o.value === coin0)) coinSel.value = coin0;
+  const reset = () => { quote = null; localStorage.removeItem(quoteKey()); ov("pay").hidden = true; clearInterval(polling); otherLabel(); };
+  chainSel.addEventListener("change", () => { localStorage.setItem("v402.other.chain", chainSel.value); fillCoins(); reset(); });
+  coinSel.addEventListener("change", () => { localStorage.setItem("v402.other.coin", coinSel.value); reset(); });
+  other.querySelectorAll("[data-other-copy]").forEach((b) => b.addEventListener("click", async () => {
+    const v = b.dataset.otherCopy === "amount" ? quote?.amount : quote?.payTo;
+    try { await navigator.clipboard.writeText(v); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1400); } catch { prompt("Copy", v); }
+  }));
+  ov("send").addEventListener("click", () => sendOther().catch((e) => otherSay(e instanceof Plain ? e.message : e?.code === 4001 ? "You cancelled in your wallet. Nothing was sent." : `The wallet said: ${e?.message || e}`, "bad")));
+  ov("txform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const tx = other.querySelector("#tk-other-tx").value.trim();
+    if (tx && quote) await checkOther(tx);
+  });
+  // A payment request made earlier for this token (page reloaded): carry on with it.
+  const saved = localStorage.getItem(quoteKey());
+  if (saved) {
+    const v = await fetch(`/pay/quote/${saved}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (v && ["open", "paid"].includes(v.status)) { chainSel.value = v.chain; fillCoins(); coinSel.value = v.coin; showQuote(v); }
+    else localStorage.removeItem(quoteKey());
+  }
+}
+const otherSay = (text, tone = "") => { const w = ov("wait"); if (w) { w.textContent = text; w.className = `tp-other-wait ${tone}`; } };
+function showQuote(v) {
+  quote = v;
+  localStorage.setItem(quoteKey(), v.id);
+  ov("pay").hidden = false;
+  ov("amount").textContent = `${v.amount} ${v.coin}`;
+  ov("to").textContent = v.payTo;
+  ov("note").textContent = `On ${v.chainName} only. The network fee is paid by you, in ${v.networkFee.replace(/^paid by the sender, in /, "")}. Send within 30 minutes.`;
+  ov("send").hidden = !(v.chainId && window.v402Wallet);
+  otherSay("Waiting for your payment…");
+  otherLabel();
+  clearInterval(polling);
+  polling = setInterval(() => checkOther(), 6000);
+}
+async function checkOther(tx = null) {
+  if (!quote) return;
+  const v = await (tx
+    ? fetch(`/pay/quote/${quote.id}/tx`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tx }) })
+    : fetch(`/pay/quote/${quote.id}`, { cache: "no-store" })).then((r) => r.json()).catch(() => null);
+  if (!v) return;
+  if (v.status === "paid") { clearInterval(polling); otherSay("Payment received. Opening your report…", "good"); return redeemOther(); }
+  if (v.status === "used") { clearInterval(polling); localStorage.removeItem(quoteKey()); otherSay("This payment was already used for a report.", "bad"); return; }
+  if (v.status === "expired") { clearInterval(polling); localStorage.removeItem(quoteKey()); quote = null; ov("pay").hidden = true; otherLabel(); say("That payment request expired. Press the button for a new one. If you sent money, keep the transaction ID and contact us.", "bad"); return; }
+  otherSay(v.message || `Waiting for your payment… (checked ${new Date().toLocaleTimeString()})`, v.message && !/Seen/.test(v.message) ? "bad" : "");
+}
+async function redeemOther() {
+  step(3);
+  say("Payment received. Checking the token, this takes about 10 seconds…");
+  const ref = localStorage.getItem("v402.ref");
+  const res = await fetch("/token/report", {
+    method: "POST",
+    headers: { "content-type": "application/json", "X-Payment-Quote": quote.id },
+    body: JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address, ...(ref ? { ref } : {}) }),
+  });
+  if (res.ok) localStorage.removeItem(quoteKey());
+  else if (res.status === 503 || res.status === 400) { say("Your payment is safe: the report could not be made right now. Press the button again in a minute to retry with the same payment.", "bad"); return; }
+  await finish(res);
+}
+async function payOther() {
+  if (quote) return checkOther();
+  say("Getting your payment details…");
+  const r = await fetch("/pay/quote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "POST /token/report", chain: ov("chain").value, coin: ov("coin").value }) });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) { say(v.message || "Payment details could not be made right now.", "bad"); return; }
+  say("");
+  step(2);
+  showQuote(v);
+}
+async function sendOther() {
+  const opt = payOpts.find((c) => c.chain === quote.chain);
+  const w = await window.v402Wallet?.connect();
+  if (!w) throw new Plain("No wallet connected. Nothing was sent.");
+  const eth = w.provider, want = "0x" + opt.chainId.toString(16);
+  if ((await eth.request({ method: "eth_chainId" })) !== want) {
+    try { await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: want }] }); }
+    catch (e) {
+      if (e?.code === 4001) throw e;
+      await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: want, ...opt.addChain }] });
+    }
+  }
+  const data = "0xa9059cbb" + quote.payTo.slice(2).toLowerCase().padStart(64, "0") + BigInt(quote.amountRaw).toString(16).padStart(64, "0");
+  otherSay(`Check your wallet: it shows ${quote.amount} ${quote.coin} to verify402 on ${quote.chainName}.`);
+  const hash = await eth.request({ method: "eth_sendTransaction", params: [{ from: w.address, to: quote.coinAddress, data }] });
+  otherSay("Sent. Waiting for the network to confirm it…");
+  await checkOther(hash);
+}
+
 box?.querySelectorAll("[data-pick-rail]").forEach((b) => b.addEventListener("click", () => {
   rail = b.dataset.pickRail;
   try { localStorage.setItem("v402.rail", rail); } catch {}
@@ -524,6 +644,7 @@ async function paySol(post, required) {
 }
 
 async function pay() {
+  if (rail === "other") return payOther();
   const ref = localStorage.getItem("v402.ref");
   const body = JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address, ...(ref ? { ref } : {}) });
 

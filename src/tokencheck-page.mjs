@@ -308,15 +308,35 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
         data-rail="${rail0}" data-svm-name="${esc(svmName)}" data-svm-chain="${esc(svmChain)}"
         data-evm-to="${esc(payTo)}" data-evm-link="${esc(explorer)}/address/${esc(payTo)}" data-svm-to="${esc(payToSvm)}" data-svm-link="${esc(svmExplorer)}${esc(payToSvm)}">
         <p class="tp-label">Unlock the full report</p>
-        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on <span data-rail-name>${esc(rail0 === "svm" ? svmName : networkName)}</span></small></p>
+        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small><span data-rail-coin>USDC</span> on <span data-rail-name>${esc(rail0 === "svm" ? svmName : networkName)}</span></small></p>
         ${payToSvm ? `<div class="tp-rail" role="group" aria-label="Pay with">
           <span>Pay with</span>
           <button type="button" data-pick-rail="svm" aria-pressed="${rail0 === "svm"}">Solana <small>Phantom, Solflare</small></button>
           <button type="button" data-pick-rail="evm" aria-pressed="${rail0 === "evm"}">Base <small>MetaMask, Coinbase</small></button>
+          <button type="button" data-pick-rail="other" aria-pressed="false" class="tp-rail-wide">Other coin or chain <small>USDT, USDC, PYUSD, DAI, USDG on Ethereum, Polygon, Arbitrum, BNB, HyperEVM, Robinhood Chain, Arc, Solana</small></button>
+        </div>
+        <div class="tp-other" id="tk-other" hidden>
+          <div class="tp-other-pick">
+            <label>Chain<select data-other="chain"></select></label>
+            <label>Coin<select data-other="coin"></select></label>
+          </div>
+          <div class="tp-other-pay" data-other="pay" hidden>
+            <p>Send <b>exactly</b> this amount. The last digits identify your payment.</p>
+            <div class="tp-other-row"><span>Amount</span><b class="mono" data-other="amount"></b><button type="button" data-other-copy="amount">Copy</button></div>
+            <div class="tp-other-row"><span>To</span><b class="mono" data-other="to"></b><button type="button" data-other-copy="to">Copy</button></div>
+            <p class="tp-other-note" data-other="note"></p>
+            <button type="button" class="tp-other-send" data-other="send" hidden>Send with my wallet</button>
+            <p class="tp-other-wait" data-other="wait" aria-live="polite">Waiting for your payment…</p>
+            <form class="tp-ref-form" data-other="txform">
+              <label for="tk-other-tx" class="sr-only">Transaction ID</label>
+              <input id="tk-other-tx" type="text" autocomplete="off" spellcheck="false" placeholder="Already sent? Paste the transaction ID">
+              <button type="submit">Check</button>
+            </form>
+          </div>
         </div>` : ""}
         <ol class="tp-steps" id="pay-steps" aria-label="Steps">
           <li data-step="1" class="on"><span>1</span>Connect your wallet</li>
-          <li data-step="2"><span>2</span>Sign one ${esc(WEB_REPORT_PRICE)} payment</li>
+          <li data-step="2"><span>2</span><em data-rail-step>Sign one ${esc(WEB_REPORT_PRICE)} payment</em></li>
           <li data-step="3"><span>3</span>Read your report, about 10 seconds</li>
         </ol>
         <button class="tp-pay" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Unlock the full report · ${esc(WEB_REPORT_PRICE)}</button>
@@ -441,6 +461,7 @@ export const PAY_STYLE = `<style>
 .tp-price small { display: block; margin-top: 6px; font: 600 14px var(--sans); letter-spacing: 0; color: var(--muted); }
 .tp-steps { list-style: none; display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
 .tp-steps li { display: flex; align-items: center; gap: 12px; }
+.tp-steps em { font-style: normal; }
 .tp-steps li span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); font: 700 12px var(--sans); flex: none; }
 .tp-steps li.on { color: var(--ink); font-weight: 700; }
 .tp-steps li.on span { background: var(--ink); color: var(--accent); border-color: var(--ink); }
@@ -458,6 +479,22 @@ export const PAY_STYLE = `<style>
 .tp-rail button { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 700 15px var(--sans); text-align: left; cursor: pointer; }
 .tp-rail button small { font: 500 12px var(--sans); color: var(--muted); }
 .tp-rail button[aria-pressed="true"] { border: 2px solid var(--ink); padding: 9px 11px; background: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
+.tp-rail-wide { grid-column: 1 / -1; }
+.tp-other { display: grid; gap: 10px; }
+.tp-other[hidden], .tp-other [hidden] { display: none !important; }
+.tp-other-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tp-other-pick label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tp-other-pick select { min-height: 42px; padding: 0 10px; border: 1px solid var(--ink); background: #fff; font: 600 15px var(--sans); color: var(--ink); }
+.tp-other-pay { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; }
+.tp-other-row { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; align-items: center; }
+.tp-other-row span { font-size: 12px; color: var(--muted); }
+.tp-other-row b { font-size: 14px; overflow-wrap: anywhere; }
+.tp-other-row button, .tp-other-send { padding: 6px 10px; border: 1px solid var(--ink); background: #fff; font: 700 13px var(--sans); cursor: pointer; }
+.tp-other-send { padding: 12px; background: var(--ink); color: var(--paper); font-size: 15px; }
+.tp-other-note { font-size: 13px; color: var(--muted); }
+.tp-other-wait { font-weight: 600; }
+.tp-other-wait.good { color: var(--green); }
+.tp-other-wait.bad { color: var(--red, #b42318); }
 .tp-sol-pick { display: grid; gap: 6px; margin-top: 8px; }
 .tp-sol-pick button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--ink); background: #fff; font: 700 15px var(--sans); cursor: pointer; }
 .tp-sol-pick img { width: 22px; height: 22px; }
