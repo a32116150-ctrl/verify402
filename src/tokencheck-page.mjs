@@ -477,6 +477,9 @@ export const PAY_STYLE = `<style>
 @media (max-width: 1000px) {
   .tp-grid { grid-template-columns: minmax(0, 1fr); }
   .tp-side { position: static; order: -1; }
+  /* Token page on a phone: free verdict first, then the checkout, then the rest. */
+  .tp-grid:has(#free-verdict) > .tp-main { display: contents; }
+  .tp-grid:has(#free-verdict) #free-verdict { order: -2; }
   .tp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) { .tp-tiles { grid-template-columns: 1fr; } .tp-verdict i { margin-left: 0; } .tp-bar { padding: 16px; } .tp-stats { gap: 14px 24px; } .tp-buy { padding: 18px; } .tp-verdict b { font-size: 15px; padding: 5px 9px; } }
