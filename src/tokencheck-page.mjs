@@ -310,6 +310,15 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
         <button class="tp-pay" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Unlock the full report · ${esc(WEB_REPORT_PRICE)}</button>
         <p id="tk-status" aria-live="polite"></p>
         <div class="tp-reward" id="tk-reward" hidden></div>
+        <details class="tp-ref" id="tk-ref">
+          <summary>Have a referral code?</summary>
+          <form class="tp-ref-form" data-ref-form>
+            <label for="tk-ref-code" class="sr-only">Referral code</label>
+            <input id="tk-ref-code" name="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="80" placeholder="e.g. eftp538d or a link">
+            <button type="submit">Apply</button>
+          </form>
+          <p class="tp-ref-msg" data-ref-msg aria-live="polite">The friend who gave you the code gets a free report when you buy. Your price stays the same.</p>
+        </details>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
         <details class="tp-sign">
           <summary>What your wallet will ask you to sign</summary>
@@ -431,6 +440,7 @@ export const PAY_STYLE = `<style>
 .tp #tk-status { font-size: 14px; margin-top: -6px; min-height: 0; }
 .tp #tk-status:empty { display: none; }
 .tp-reward { display: grid; gap: 8px; margin-top: -6px; padding: 12px; border: 1px solid var(--line); font-size: 14px; }
+.tp-reward[hidden] { display: none; }
 .tp-reward.has { border-color: var(--green); background: #e2efdf; }
 .tp-reward b { font-weight: 800; }
 .tp-reward .dots { display: flex; gap: 5px; }
@@ -438,6 +448,17 @@ export const PAY_STYLE = `<style>
 .tp-reward .dots i.on { background: var(--ink); }
 .tp-reward .dots i.free { background: var(--accent); }
 .tp-reward a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
+.tp-ref { font-size: 14px; }
+.tp-ref summary { cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.tp-ref[open] summary { color: var(--ink); margin-bottom: 8px; }
+.tp-ref-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.tp-ref-form input { min-height: 42px; padding: 0 12px; border: 1px solid var(--line); background: #fff; font: 500 15px var(--mono, ui-monospace, monospace); }
+.tp-ref-form input:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+.tp-ref-form button { min-height: 42px; padding: 0 16px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: 700 14px var(--sans); cursor: pointer; }
+.tp-ref-msg { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.tp-ref-msg.good { color: var(--green); font-weight: 600; }
+.tp-ref-msg.bad { color: var(--red, #b42318); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tp-guard { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14px; background: #e2efdf; padding: 12px; }
 .tp-guard b { color: var(--green); }
 .tp-sign { font-size: 14px; border: 1px solid var(--line); }

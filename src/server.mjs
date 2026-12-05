@@ -75,7 +75,7 @@ import {
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
-import { PAID_PER_FREE, rewardsFor, recordPaid, newClaim, reserveClaim, commitFree, releaseClaim, payerOf, validCode, normWallet } from "./rewards.mjs";
+import { PAID_PER_FREE, rewardsFor, recordPaid, newClaim, reserveClaim, commitFree, releaseClaim, payerOf, validCode, normWallet, walletOfCode } from "./rewards.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -2749,6 +2749,11 @@ app.post("/token/report/free", freeReportLimit, async (req, res) => {
   }
   commitFree({ wallet: req.body.wallet, ...input, nonce: claim.nonce });
   res.json({ ok: true, url: reportUrl(input.chain, input.address, { web: true }), rewards: rewardsFor(req.body.wallet) });
+});
+
+// Is this referral code real? (the checkout's "Have a referral code?" box)
+app.get("/token/referral/:code", rewardsLimit, (req, res) => {
+  res.set("Cache-Control", "no-store").json({ valid: Boolean(walletOfCode(req.params.code)) });
 });
 
 // Short referral links: vex402.online/r/<code> opens the token page with the code remembered.

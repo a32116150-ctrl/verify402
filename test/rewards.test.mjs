@@ -105,3 +105,11 @@ test("referral page: both rewards, how to use a free report, plain rules, no cas
   assert.match(html, /src="\/assets\/referral\.js"/);
   assert.doesNotMatch(html, /telegram|t\.me\//i);
 });
+
+test("checkout has a 'Have a referral code?' box, and the rules mention it", async () => {
+  const { renderReferralPage } = await import("../src/referral-page.mjs");
+  assert.match(renderReferralPage(), /Have a referral code\?/);
+  const src = (await import("node:fs")).readFileSync(new URL("../src/tokencheck-page.mjs", import.meta.url), "utf8");
+  assert.match(src, /<summary>Have a referral code\?<\/summary>/);
+  assert.match(src, /Your price stays the same\./);
+});

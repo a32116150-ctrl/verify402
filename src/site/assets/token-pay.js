@@ -350,6 +350,31 @@ if (rewardBox && box) {
   window.addEventListener("v402:wallet", (e) => { if (e.detail?.address) getRewards(e.detail.address).then(showRewards); });
 }
 
+// "Have a referral code?": for a friend who opened the link on another device.
+const refBox = document.getElementById("tk-ref");
+if (refBox) {
+  const input = refBox.querySelector("input");
+  const msg = refBox.querySelector("[data-ref-msg]");
+  const tell = (text, tone = "") => { msg.textContent = text; msg.className = `tp-ref-msg ${tone}`; };
+  const have = localStorage.getItem("v402.ref");
+  if (have) { input.value = have; tell(`Code ${have} applied. Your friend gets a free report when you buy.`, "good"); }
+  refBox.querySelector("[data-ref-form]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    // Accept the code alone or a whole link (vex402.online/r/<code> or ?ref=<code>).
+    const raw = input.value.trim().toLowerCase();
+    const code = (raw.match(/(?:\/r\/|[?&]ref=)([a-z0-9]{8})/) || raw.match(/^([a-z0-9]{8})$/) || [])[1];
+    if (!code) return tell("A referral code is 8 letters and numbers, like eftp538d.", "bad");
+    if (code === localStorage.getItem("v402.myref")) return tell("That is your own code. It works when friends use it.", "bad");
+    tell("Checking the code…");
+    const ok = await fetch(`/token/referral/${code}`, { cache: "no-store" }).then((r) => r.json()).then((j) => j.valid).catch(() => null);
+    if (ok === null) return tell("Could not check the code right now. Try again in a moment.", "bad");
+    if (!ok) return tell("We could not find that code. Check it with your friend.", "bad");
+    localStorage.setItem("v402.ref", code);
+    input.value = code;
+    tell(`Code ${code} applied. Your friend gets a free report when you buy.`, "good");
+  });
+}
+
 async function useFree(eth, from) {
   say("You have a free report. Your wallet will ask you to sign a short message: it is not a payment and costs nothing.");
   const c = await fetch(`/token/rewards/${from}/claim/${box.dataset.chain}/${box.dataset.address}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);

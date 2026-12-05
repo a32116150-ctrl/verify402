@@ -28,7 +28,7 @@ export function renderReferralPage() {
         <h2 class="tp-label" id="rf-how">How it works</h2>
         <ol class="rf-steps">
           <li><span>1</span><div><h3>Get your link</h3><p>Connect the wallet you pay with. Your link is ready at once, even before you buy anything.</p></div></li>
-          <li><span>2</span><div><h3>Share it</h3><p>Post it, send it, or share a report: every report you share already carries your link, and so does the "Post on X" button.</p></div></li>
+          <li><span>2</span><div><h3>Share it</h3><p>Post it, send it, or share a report: every report you share already carries your link, and so does the "Post on X" button. Friends can also type your code at checkout.</p></div></li>
           <li><span>3</span><div><h3>Get a free report for each friend who buys</h3><p>When someone opens your link and buys a report, a free report is added to your wallet. It shows on the checkout card next time you check a token.</p></div></li>
         </ol>
       </section>
@@ -50,7 +50,7 @@ export function renderReferralPage() {
         <h2 class="tp-label" id="rf-rules">The rules</h2>
         <ul class="rf-rules">
           <li>Rewards are free full token reports. They are not money: they cannot be cashed out, sold or moved to another wallet.</li>
-          <li>A friend counts when they pay for a report with a different wallet from yours, after opening your link in the same browser.</li>
+          <li>A friend counts when they pay for a report with a different wallet from yours, after opening your link. If they buy on another device, they can type your code in the "Have a referral code?" box at checkout.</li>
           <li>One free report for each report bought through your link. No limit on how many you can earn.</li>
           <li>Free reports do not expire while the service runs.</li>
           <li>Reports bought with free reports do not count toward the every-${nth}th reward or earn referral rewards.</li>
@@ -68,6 +68,7 @@ export function renderReferralPage() {
         </div>
         <div data-rf="in" hidden>
           <div class="rf-link"><span class="mono" data-rf="link"></span></div>
+          <p class="rf-muted">Your code: <b class="mono" data-rf="code"></b> · friends can type it at checkout.</p>
           <div class="rf-btns">
             <button class="tp-pay" type="button" data-rf="copy">Copy my link</button>
             <a class="rp-btn rf-btn" data-rf="x" href="#" target="_blank" rel="noopener">Post on X</a>

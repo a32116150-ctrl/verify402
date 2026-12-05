@@ -11,6 +11,7 @@ async function load(address) {
     const link = `${location.origin}/r/${j.code}`;
     localStorage.setItem("v402.myref", j.code);
     $("link").textContent = link.replace(/^https?:\/\//, "");
+    $("code").textContent = j.code;
     $("credits").textContent = j.credits;
     $("friends").textContent = j.friends;
     $("paid").textContent = j.paid;
