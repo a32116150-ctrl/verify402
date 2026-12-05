@@ -9,7 +9,14 @@
 const box = document.getElementById("tk-pay-box");
 const btn = document.getElementById("tk-pay");
 const out = document.getElementById("tk-status");
-const label = btn ? btn.textContent : "";
+const price = btn?.dataset.price || "";
+let label = btn ? btn.textContent : "";
+// Already connected from the menu: the button only needs to say "Pay".
+window.addEventListener("v402:wallet", (e) => {
+  if (!btn) return;
+  label = e.detail?.address ? `Pay ${price}` : `Connect wallet and pay ${price}`;
+  if (!btn.disabled) btn.textContent = label;
+});
 
 const say = (text, state = "") => { out.textContent = text; out.dataset.state = state; };
 const b64encode = (s) => btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(""));
@@ -88,6 +95,7 @@ async function pay() {
 
   say("Connect your wallet in the window that opened…");
   const [from] = await eth.request({ method: "eth_requestAccounts" });
+  window.dispatchEvent(new CustomEvent("v402:connected", { detail: from }));
   await useChain(eth, chainId);
 
   const balance = BigInt(await eth.request({

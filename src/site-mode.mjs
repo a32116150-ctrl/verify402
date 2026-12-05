@@ -220,7 +220,7 @@ const CANONICAL_ORIGIN = "https://vex402.online";
 // it for this one when it sends the page, so the menu can never drift again.
 const PRIMARY_LINKS = [
   ["/", "Home"],
-  ["/token", "Memecoin check"],
+  ["/token", "Token report"],
   ["/preflight", "Free check"],
   ["/checks", "Paid checks"],
   ["/mcp", "MCP"],
@@ -229,7 +229,7 @@ const PRIMARY_LINKS = [
 ];
 const MENU_GROUPS = [
   ["Start", [["/", "Home"], ["/preflight", "Free check"], ["/checks", "Paid checks &amp; prices"], ["/start", "Quickstart"], ["/mcp", "MCP server"]]],
-  ["Memecoins", [["/token", "Memecoin check (Telegram)"], ["/pump-fun-rug-checker", "pump.fun rug checker"], ["/honeypot-checker", "Base &amp; BNB honeypot checker"], ["/token/pro", "Pro"]]],
+  ["Memecoins", [["/token", "Token report"], ["/pump-fun-rug-checker", "pump.fun rug checker"], ["/honeypot-checker", "Base &amp; BNB honeypot checker"]]],
   ["Tools", [["/inspect", "402 inspector"], ["/directory", "402 directory"], ["/board", "Public board"], ["/live", "Live findings"], ["/activity", "Activity"]]],
   ["Trust", [["/accuracy", "Price accuracy"], ["/proof", "Proof &amp; receipts"], ["/audit", "Payment review"], ["/testers", "Tester kit"]]],
   ["Project", [["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
@@ -263,8 +263,10 @@ ${menu}
       </nav>
     </details>
     <a class="btn sm" href="/preflight#try">Run free check</a>
+    <button class="wallet-btn" type="button" data-wallet aria-live="polite"><span class="wallet-dot" aria-hidden="true"></span><span data-wallet-label>Connect wallet</span></button>
   </div>
-</header>`;
+</header>
+<script type="module" src="/assets/wallet.js"></script>`;
 }
 
 export function withSiteHeader(html, path = "/") {

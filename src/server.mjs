@@ -72,7 +72,7 @@ import {
   runTokenCheck, extractToken, detectChain, settleInvoice, getInvoice, invoiceView, payTo, scanPayments, openInvoices,
   botLink, checkReportSig, reportUrl,
 } from "./tokencheck.mjs";
-import { renderTokenHome, renderTokenResult, renderTokenPro, renderInvoicePage, renderOpenInTelegram, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
+import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -1579,7 +1579,6 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/verify-usdc-payment-request</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/token-approval-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/token</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://vex402.online/token/pro</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vex402.online/pump-fun-rug-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/honeypot-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/agent-payment-receipt</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -2604,8 +2603,8 @@ app.get("/accuracy", (_req, res) => {
 });
 
 // ── Token check (memecoins: Solana, Base, BNB) ──────────────────────────
-// Checks, free quota and Pro all live in the Telegram bot (scripts/telegram-bot.mjs).
-// The analysis runs in the private engine; see src/tokencheck.mjs.
+// The website sells one paid report at a time (/token/pay). The analysis runs
+// in the private engine; see src/tokencheck.mjs.
 const tokenTemplate = () => readFileSync(`${SITE_DIR}/token.html`, "utf8");
 const tokenPage = (res, main, path, { title, noindex = false } = {}) => {
   let html = tokenTemplate().replace("<!--TOKEN_MAIN-->", main);
@@ -2614,9 +2613,9 @@ const tokenPage = (res, main, path, { title, noindex = false } = {}) => {
   res.set("Cache-Control", "private, no-store");
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));
 };
-// Checks run only in the Telegram bot (one account = one quota). The site
-// sells it, opens the bot with the token loaded, hosts checkout, and shows
-// reports only for signed links the bot hands out.
+// The website sells one report at a time (/token/pay, paid with a browser
+// wallet). The Telegram bot is no longer offered on the site; its existing
+// report links and Pro checkout below keep working for people already using it.
 app.get("/token", (_req, res) => {
   tokenPage(res, renderTokenHome(), "/token");
 });
@@ -2624,8 +2623,7 @@ app.get("/token/check", (req, res) => {
   const found = extractToken(req.query.q);
   if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
   const chain = detectChain(found.address, req.query.chain || (found.guessed ? "" : found.chain)) ?? found.chain;
-  if (req.query.via === "web") return res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
-  res.redirect(302, botLink(chain, found.address));
+  res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
 });
 // Website report, step 1: the pay page (the wallet step runs in /assets/token-pay.js).
 app.get("/token/pay/:chain/:address", (req, res, next) => {
@@ -2649,9 +2647,9 @@ app.post("/token/report", async (req, res) => {
     return paidCatch(req, res, e);
   }
 });
-app.get("/token/pro", (_req, res) => {
-  tokenPage(res, renderTokenPro(), "/token/pro", { title: "verify402 Pro — memecoin checks in Telegram" });
-});
+// The Telegram Pro sales page is retired from the site; checkout pages for
+// invoices the bot already created (/token/pro/pay/:id) still work.
+app.get("/token/pro", (_req, res) => res.redirect(301, "/token"));
 app.get("/token/pro/pay/:id", (req, res, next) => {
   const inv = getInvoice(req.params.id);
   if (!inv) return next();
@@ -2672,7 +2670,7 @@ app.get("/token/:chain/:address", async (req, res, next) => {
   const address = String(req.params.address);
   if (!/^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(address)) return next();
   const link = checkReportSig(chain, address, req.query.r);
-  if (!link) return tokenPage(res, renderOpenInTelegram(chain, address), "/token", { noindex: true, title: "Check this token in Telegram — verify402" });
+  if (!link) return res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(address)}`);
   const r = await runTokenCheck({ chain, address });
   const title = r?.ok ? `${r.token?.symbol ? `$${r.token.symbol}` : "Token"} report: ${r.verdict.label} — verify402` : "Token report — verify402";
   tokenPage(res, renderTokenResult(r, { full: link.pro, web: link.web }), `/token/${chain}/${address}`, { noindex: true, title });

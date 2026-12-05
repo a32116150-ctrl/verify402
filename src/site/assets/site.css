@@ -491,7 +491,8 @@ select.try-input-sm { max-width: 220px; }
   background: var(--ink);
   color: var(--paper);
 }
-body:not(.home) .site-head { position: sticky; top: 0; }
+/* The menu stays on top on every page, the home page included. */
+.site-head { position: sticky; top: 0; }
 .brand {
   flex: 0 0 auto;
   font-family: var(--display);
@@ -517,6 +518,25 @@ body:not(.home) .site-head { position: sticky; top: 0; }
 .site-status .status-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
 .site-head .btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .site-head .btn:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+/* Connect wallet: in the masthead on every page (src/site/assets/wallet.js). */
+.wallet-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 10px 14px;
+  border: 1px solid rgba(239, 239, 236, .55); background: transparent; color: var(--paper);
+  font: 600 14px/1 var(--sans); white-space: nowrap; cursor: pointer;
+  transition: background-color var(--t-hover) ease, color var(--t-hover) ease, border-color var(--t-hover) ease;
+}
+.wallet-btn:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.wallet-btn .wallet-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(239, 239, 236, .35); flex: none; }
+.wallet-btn[data-connected] .wallet-dot { background: var(--accent); }
+.wallet-btn[data-connected] [data-wallet-label] { font-family: var(--mono); font-weight: 500; }
+.wallet-pop {
+  position: absolute; right: var(--margin); top: calc(100% + 8px); z-index: 70; width: min(340px, calc(100vw - 32px));
+  background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 16px; display: grid; gap: 10px;
+  font-size: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, .25);
+}
+.wallet-pop[hidden] { display: none; }
+.wallet-pop .mono { font: 500 13px var(--mono); overflow-wrap: anywhere; }
+.wallet-pop button { justify-self: start; }
 .site-menu { display: block; margin-left: 2px; position: relative; }
 .site-menu .menu-all { display: none; }
 .site-menu summary {

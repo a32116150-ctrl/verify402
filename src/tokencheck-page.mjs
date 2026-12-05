@@ -71,15 +71,14 @@ export const TOKEN_STYLE = `<style>
 
 function formHtml(value = "", chain = "", { light = false } = {}) {
   const opt = (v, t) => `<option value="${v}"${chain === v ? " selected" : ""}>${t}</option>`;
-  return `<form class="tk-form${light ? " light" : ""}" action="/token/check" method="get">
+  return `<form class="tk-form${light ? " light" : ""}" id="top-form" action="/token/check" method="get">
       <label class="sr-only" for="tk-q">Token address or link</label>
       <input id="tk-q" type="text" name="q" value="${esc(value)}" placeholder="Paste a token address or a Dexscreener / pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" required>
       <label class="sr-only" for="tk-c">Chain</label>
       <select id="tk-c" name="chain">${opt("", "Auto")}${opt("solana", "Solana")}${opt("base", "Base")}${opt("bsc", "BNB Chain")}</select>
-      <button class="btn" type="submit" name="via" value="web">Full report here · ${esc(WEB_REPORT_PRICE)}</button>
-      <button class="btn ghost" type="submit">${TG_ICON}Free in Telegram</button>
+      <button class="btn" type="submit">Get the report · ${esc(WEB_REPORT_PRICE)}</button>
     </form>
-    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Full report here: pay ${esc(WEB_REPORT_PRICE)} in USDC from your wallet, no sign-up. Free in Telegram: opens @${esc(BOT_USERNAME)} with your token loaded, ${FREE_DAILY} checks a day. Solana, Base and BNB Chain.</p>`;
+    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>${esc(WEB_REPORT_PRICE)} in USDC from your wallet, no account. Tokens on Solana, Base and BNB Chain.</p>`;
 }
 
 // ── website report: one paid check, plain words first ───────────────────
@@ -195,13 +194,22 @@ export const WEB_STYLE = `<style>
 @media (max-width: 760px) { .tk-lines li { font-size: 16px; } }
 </style>`;
 
-function summaryHtml(r) {
+// A made-up token for the /token page, rendered by the same code as a real report.
+const EXAMPLE_REPORT = {
+  checkedAt: "", verdict: { level: "risky", headline: "Selling costs 12% in tax, plus other warning signs." },
+  findings: [{ code: "blacklist", severity: "high" }, { code: "tax_changeable", severity: "high" }],
+  sell: [{ usd: 100, ok: true, receiveUsd: 86.1, lossPct: 13.9 }, { usd: 1000, ok: true, receiveUsd: 812, lossPct: 18.8 }],
+  evm: { buyTaxPct: 0, sellTaxPct: 12, taxChangeable: true },
+  holders: { top10WalletPct: 58 }, dev: { holdingPct: 9 },
+};
+
+function summaryHtml(r, { example = false } = {}) {
   const s = reportSummary(r);
   return `<div class="tk-sum ${s.cls}">
       <span class="word"><span class="dot" aria-hidden="true"></span>${esc(s.word)}</span>
       <p>${esc(s.sentence)}</p>
       <ul class="tk-lines">${s.lines.map((l) => `<li><span class="m m-${l.state}" role="img" aria-label="${MARK_LABEL[l.state]}">${MARK[l.state]}</span><span>${esc(l.text)}</span></li>`).join("")}</ul>
-      <p class="when">Checked ${esc(r.checkedAt.slice(0, 16).replace("T", " "))} UTC. Prices and holders change: check again right before you trade. Every detail is below.</p>
+      <p class="when">${example ? "Example with a made-up token: a real report shows the token's name, links and every detail underneath." : `Checked ${esc(r.checkedAt.slice(0, 16).replace("T", " "))} UTC. Prices and holders change: check again right before you trade. Every detail is below.`}</p>
     </div>`;
 }
 
@@ -213,11 +221,11 @@ export function renderTokenPay(chain, address) {
   <section class="tight"><div class="wrap tk-grid2" style="align-items:start">
     <div class="tk-pay-box" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}">
       <span class="price">${esc(WEB_REPORT_PRICE)} <span style="font:600 16px var(--sans);letter-spacing:0;color:var(--muted)">USDC on Base, one report</span></span>
-      <button class="btn" id="tk-pay" type="button">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
+      <button class="btn" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
       <p id="tk-status" aria-live="polite"></p>
       <div class="tk-safe"><span aria-hidden="true">✓</span><div><b>You sign one payment of ${esc(WEB_REPORT_PRICE)}, nothing else.</b>No token approval and no access to the rest of your wallet. You don't need ETH for fees. If the check fails, you are not charged.</div></div>
       <p class="small muted">Works with MetaMask, Coinbase Wallet, Rabby, Phantom and other browser wallets. On a phone, open this page inside your wallet app's browser.</p>
-      <p class="small muted">No wallet or no USDC on Base? <a class="textlink" href="${esc(botLink(chain, address))}" rel="noopener">Check it free in Telegram</a> instead.</p>
+      <p class="small muted">No USDC on Base yet? Buy it in Coinbase or another exchange and withdraw it to your wallet on the Base network. ${esc(WEB_REPORT_PRICE)} is enough for one report.</p>
     </div>
     <div>
       <h2 style="font-size:clamp(24px,2.4vw,32px)">What you get.</h2>
@@ -240,44 +248,18 @@ const head = (title, lead, extra = "") => `<div class="wrap page-head">
     <p class="lead">${lead}</p>${extra}
   </div>`;
 
-const TG_MOCK_STYLE = `<style>
-.tgm { background: #17212b; padding: 22px 18px; border-radius: 4px; max-width: 440px; width: 100%; justify-self: end; font: 15px/1.42 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #f5f5f5; }
-.tgm-top { display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
-.tgm-av { width: 34px; height: 34px; border-radius: 50%; background: #11110e; color: #c8f04a; display: grid; place-items: center; font: 800 11px var(--display); letter-spacing: -.04em; }
-.tgm-top b { display: block; font-size: 14.5px; } .tgm-top span { font-size: 12.5px; color: #8b9aa7; }
-.tgm-b { background: #182533; border: 1px solid rgba(255,255,255,.06); border-radius: 12px 12px 12px 4px; padding: 10px 12px; }
-.tgm-b p { margin: 0; } .tgm-b p + p { margin-top: 9px; } .tgm-b i { color: #c9d1d9; } .tgm-b code { font: 13px var(--mono); color: #7fb7e6; }
-.tgm-k { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
-.tgm-k span { background: rgba(43,82,120,.55); border-radius: 6px; text-align: center; padding: 8px 4px; font-size: 13.5px; font-weight: 500; }
-@media (max-width: 760px) { .tgm { justify-self: stretch; } }
-</style>`;
-
-function telegramMock() {
-  return `${TG_MOCK_STYLE}<div class="tgm" role="img" aria-label="Example of a token check in the Telegram bot">
-      <div class="tgm-top"><span class="tgm-av">v402</span><div><b>verify402 · Token Check</b><span>bot</span></div></div>
-      <div class="tgm-b">
-        <p><b>$HODL</b> · Hold On<br>Solana · <code>7xKq…pump</code></p>
-        <p>🟠 <b>Risky</b><br><i>Selling $1,000 loses 33%, plus other warning signs.</i></p>
-        <p><b>Market</b><br>Price $0.000041 · MC $41.2k<br>Liquidity $9.8k · Vol 24h $63.0k<br>Holders 1,204 · Age 2 days</p>
-        <p><b>Findings</b><br>⚠️ Selling $1,000 loses 33%<br>⚠️ 6 wallets bought 31% in the first 2 blocks<br>🔸 The creator has launched 14 tokens<br>✅ No one can print more tokens<br>✅ No one can freeze your tokens</p>
-        <p><b>Exit test</b><br>$100 → −4.9% · $1,000 → −33.0%</p>
-      </div>
-      <div class="tgm-k"><span>Full report</span><span>Chart</span><span>🔔 Watch this token</span><span>↻ Re-check</span></div>
-    </div>`;
-}
-
 export function renderTokenHome() {
   return `${TOKEN_STYLE}${head("Check a memecoin before you trade it.",
-    `Paste a token. You get one plain answer and the reasons: can you sell it, is there a hidden tax, what the owner can still do and who holds it. Get the full report right here for ${WEB_REPORT_PRICE} with your wallet, or a free check in our Telegram bot.`,
+    `Paste a token and get one plain answer, TRUST, CAUTION or AVOID, with the reasons: can you sell it, is there a hidden tax, what the owner can still do and who holds it. ${WEB_REPORT_PRICE} per report, paid from your wallet. No account.`,
     formHtml())}
   <section class="tight"><div class="wrap tk-grid2" style="align-items:center">
     <div>
-      <p class="eyebrow" style="color:var(--muted)">Example report</p>
-      <h2 style="margin-top:10px">One verdict. Every reason in one line.</h2>
-      <p class="lead" style="margin-top:16px">The bot answers in Telegram, where you already trade. Every check comes with a full web report you can open or share, and Pro users can tell the bot to watch a token and warn them when it changes.</p>
-      <p style="margin-top:24px"><a class="btn" href="${esc(botLink())}" rel="noopener">${TG_ICON}Open @${esc(BOT_USERNAME)}</a></p>
+      <p class="eyebrow" style="color:var(--muted)">Example report (made-up token)</p>
+      <h2 style="margin-top:10px">One word. Four lines. Every detail below.</h2>
+      <p class="lead" style="margin-top:16px">The top of the report tells you what matters in plain words. Underneath: live sell quotes, every finding, the top holders, the creator's wallet and the launch, with links to check each one yourself. The link works for 14 days, so you can share it.</p>
+      <p style="margin-top:24px"><a class="btn" href="#top-form">Check a token · ${esc(WEB_REPORT_PRICE)}</a></p>
     </div>
-    ${telegramMock()}
+    ${WEB_STYLE}${summaryHtml(EXAMPLE_REPORT, { example: true })}
   </div></section>
   <section class="tight"><div class="wrap">
     <div class="sec-head"><h2>What it checks.</h2></div>
@@ -290,38 +272,24 @@ export function renderTokenHome() {
       <ul class="tk-find" style="margin-top:0">
         <li><span class="sev sev-good">Creator</span><div><h3>The creator's record</h3><p>How many tokens the same wallet launched before, and links to earlier honeypots.</p></div></li>
         <li><span class="sev sev-good">Launch</span><div><h3>Where it is in its life</h3><p>Still on the pump.fun or four.meme curve, or trading in a real pool; age, liquidity, volume, buyers vs sellers.</p></div></li>
-        <li><span class="sev sev-good">Alerts</span><div><h3>Watch it after you buy</h3><p>Pro: a message when the creator sells, liquidity is pulled, the tax changes or the verdict gets worse.</p></div></li>
+        <li><span class="sev sev-good">Share</span><div><h3>A link you can keep</h3><p>Every report has its own link for 14 days. It checks the token again each time it is opened, so you see today's numbers.</p></div></li>
       </ul>
     </div>
   </div></section>
-  ${plansHtml()}
+  <section class="tight"><div class="wrap">
+    <div class="sec-head"><h2>How paying works.</h2></div>
+    <ul class="tk-find" style="margin-top:24px;max-width:860px">
+      <li><span class="sev sev-good">1</span><div><h3>Paste a token and press "Get the report"</h3><p>Solana, Base and BNB Chain tokens. We check the address before you pay.</p></div></li>
+      <li><span class="sev sev-good">2</span><div><h3>Sign one ${esc(WEB_REPORT_PRICE)} payment</h3><p>In USDC on Base, from MetaMask, Coinbase Wallet, Rabby, Phantom or any browser wallet. No approval, no access to the rest of your wallet, no ETH needed for fees.</p></div></li>
+      <li><span class="sev sev-good">3</span><div><h3>Read your report</h3><p>It opens in about 10 seconds. If the check cannot run, you are not charged.</p></div></li>
+    </ul>
+  </div></section>
   <section class="soft"><div class="wrap">
     <div class="sec-head"><h2>What it is not.</h2></div>
-    <p class="lead" style="margin-top:16px;max-width:70ch">It reports facts and risk signals from the chain and public data. It never tells you to buy. "No major red flags" means we found none, not that the token is safe: memecoins can go to zero for reasons no tool can see.</p>
+    <p class="lead" style="margin-top:16px;max-width:70ch">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means we found no major red flags, not that the token is safe: memecoins can go to zero for reasons no tool can see.</p>
   </div></section>`;
 }
 
-function plansHtml() {
-  return `<section class="tight" id="pro"><div class="wrap">
-    <div class="sec-head"><h2>Free, or Pro.</h2></div>
-    <div class="tk-plans">
-      <div><span class="small muted">Free</span><b class="p">$0</b>
-        <ul><li>${FREE_DAILY} checks a day per Telegram account</li><li>Verdict and the top findings</li><li>No sign-up: just open the bot</li></ul>
-        <a class="btn ghost sm" href="${esc(botLink())}" rel="noopener">Start free</a></div>
-      <div><span class="small muted">Pro</span><b class="p">$${PRO_PRICE_USDC.toFixed(2)} <small style="font:500 15px var(--sans)">/ ${PRO_DAYS} days</small></b>
-        <ul><li>Unlimited checks</li><li>Full report: every finding, exit test, holders, creator record, launch buyers</li><li>Alerts on up to 20 watched tokens</li><li>One-time payment in USDC on Solana. No card, nothing renews by itself; the bot reminds you before it ends.</li></ul>
-        <a class="btn sm" href="${esc(botLink("pro"))}" rel="noopener">Get Pro in Telegram</a></div>
-    </div>
-  </div></section>`;
-}
-
-/** Shown for /token/:chain/:address without a valid report link: checks run in Telegram. */
-export function renderOpenInTelegram(chain, address) {
-  return `${TOKEN_STYLE}${head("Check this token in Telegram.",
-    `Token checks run in the verify402 Telegram bot. The button opens it with this token loaded: ${FREE_DAILY} free checks a day, no sign-up.`,
-    `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.7)">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono" style="overflow-wrap:anywhere">${esc(address)}</span></p>
-    <p style="margin-top:26px"><a class="btn" href="${esc(botLink(chain, address))}" rel="noopener">${TG_ICON}Check in Telegram</a></p>`)}`;
-}
 
 const SEV_TEXT = { critical: "Danger", high: "Warning", medium: "Caution", low: "Note", info: "Info", good: "Good" };
 
