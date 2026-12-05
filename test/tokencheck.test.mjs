@@ -339,3 +339,18 @@ test("token home: free first, paid full report second", () => {
   assert.match(html, /Full report: every reason/);
   assert.match(html, /href="\/token\/pay\/base\/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"/);
 });
+
+test("topic marks follow severity: medium owner powers and established holders are yellow, not red", async () => {
+  const { reportSummary: rs } = await import("../src/tokencheck-page.mjs");
+  const cake = rs({ verdict: { level: "no_major_flags" }, evm: { buyTaxPct: 0, sellTaxPct: 0 },
+    findings: [{ code: "mint", severity: "medium", title: "The owner can create more tokens" }],
+    holders: { top10WalletPct: 2 } });
+  assert.equal(cake.lines[2].state, "warn");
+  const scam = rs({ verdict: { level: "risky" }, evm: { buyTaxPct: 0, sellTaxPct: 0 },
+    findings: [{ code: "mint", severity: "high", title: "The owner can create more tokens" }], holders: { top10WalletPct: 2 } });
+  assert.equal(scam.lines[2].state, "bad");
+  const jup = rs({ verdict: { level: "no_major_flags" }, permissions: { reasons: [] },
+    findings: [{ code: "concentration", severity: "low", title: "Top 10 wallets hold 64%" }], holders: { top10WalletPct: 64 } });
+  assert.equal(jup.lines.at(-1).state, "warn");
+  assert.match(jup.lines.at(-1).text, /established token/);
+});

@@ -152,7 +152,9 @@ export function reportSummary(r) {
     lines.push({ state: "warn", text: issuer.detail.split(". ")[0] });
   } else if (powers.length) {
     const list = powers.length > 3 ? `${powers.slice(0, 3).join(", ")} and more` : powers.join(", ").replace(/, ([^,]*)$/, " and $1");
-    lines.push({ state: "bad", text: `The owner can still ${list}` });
+    // Red only for serious powers; an established token's owner switches are a caution.
+    const serious = Object.keys(POWER).some((code) => ["critical", "high"].includes(has(code)?.severity)) || has("closed_source");
+    lines.push({ state: serious ? "bad" : "warn", text: `The owner can still ${list}` });
   } else if (r.evm || r.permissions) {
     lines.push({ state: "ok", text: "No owner controls found that could hurt you" });
   } else {
@@ -164,6 +166,7 @@ export function reportSummary(r) {
   const dev = r.dev?.holdingPct;
   const devText = dev != null && dev >= 5 ? `; the creator holds ${pctText(dev)}` : "";
   if (top10 == null) lines.push({ state: "unknown", text: "Holder list was not available this time" });
+  else if (top10 >= 30 && has("concentration")?.severity === "low") lines.push({ state: "warn", text: `10 wallets own ${pctText(top10)}, mostly treasury, team and exchange wallets as usual for an established token${devText}` });
   else if (top10 >= 50) lines.push({ state: "bad", text: `10 wallets own ${pctText(top10)}: they could crash the price${devText}` });
   else if (top10 >= 30 || devText) lines.push({ state: "warn", text: `10 wallets own ${pctText(top10)}${devText}` });
   else lines.push({ state: "ok", text: `Well spread: the top 10 wallets own ${pctText(top10)}` });
