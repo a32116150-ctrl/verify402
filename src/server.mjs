@@ -70,7 +70,7 @@ import { loadAccuracy, renderAccuracyPage } from "./accuracy.mjs";
 import { loadAggregators, publicView, renderIndexPage, renderDetailPage } from "./aggregators.mjs";
 import {
   runTokenCheck, extractToken, detectChain, settleInvoice, getInvoice, invoiceView, payTo, scanPayments, openInvoices,
-  botLink, checkReportSig, reportUrl, tokenPreview,
+  botLink, checkReportSig, reportUrl, tokenPreview, tokenCandles, CANDLE_RANGES,
 } from "./tokencheck.mjs";
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import {
@@ -393,8 +393,6 @@ const CONTENT_SECURITY_POLICY = [
   // Token logos on /token/pay and the token report come from Dexscreener's CDN.
   "img-src 'self' data: https://mcprush.com https://cdn.dexscreener.com https://dd.dexscreener.com",
   "connect-src 'self'",
-  // The live price chart on /token/pay is Dexscreener's embed (sandboxed iframe).
-  "frame-src https://dexscreener.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -2636,6 +2634,15 @@ app.get("/token/preview/:chain/:address", tokenPreviewLimit, async (req, res) =>
   try { input = tokenReportInput(req.params); } catch { return res.status(400).json({ error: "bad_token" }); }
   res.set("Cache-Control", "no-store");
   res.json({ preview: await tokenPreview(input.chain, input.address) });
+});
+
+// Candles for the pay page's own price chart (no third-party embed).
+const tokenCandleLimit = perIpRateLimit({ max: 30, label: "chart loads" });
+app.get("/token/candles/:chain/:pool", tokenCandleLimit, async (req, res) => {
+  const range = String(req.query.range || "1h");
+  if (!["solana", "base", "bsc"].includes(req.params.chain) || !CANDLE_RANGES[range]) return res.status(400).json({ error: "bad_request" });
+  res.set("Cache-Control", "no-store");
+  res.json({ chart: await tokenCandles(req.params.chain, req.params.pool, range) });
 });
 
 app.get("/token/pay/:chain/:address", async (req, res, next) => {

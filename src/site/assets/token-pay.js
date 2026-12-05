@@ -92,6 +92,7 @@ if (facts && box) {
         const slot = field(k);
         if (slot) slot.replaceChildren(...[change(p[k], span)].filter(Boolean));
       }
+      window.dispatchEvent(new CustomEvent("v402:price", { detail: p }));
       freshAt = Date.now();
       failures = 0;
       liveLine?.classList.remove("stale");
@@ -113,6 +114,133 @@ if (facts && box) {
   // the page itself may have been served from a cache a moment ago
   last = { price: null, liquidity: null, mcap: null };
   refresh();
+}
+
+// ── our own price chart ────────────────────────────────────────────────────
+// Candles from /token/candles (refetched every minute and on range change);
+// between fetches the live 5-second price moves the last candle, so the chart
+// is as fresh as the numbers. Plain SVG, drawn here, in the site's colours.
+const chartBox = document.getElementById("pay-chart");
+if (chartBox && box) {
+  const UP = "#4fd17a", DOWN = "#ff7a6b";
+  const el = (k) => chartBox.querySelector(`[data-chart="${k}"]`);
+  const plot = el("plot"), hoverOut = el("hover"), statusOut = el("status"), priceOut = el("price"), changeOut = el("change");
+  const LABEL = { "1h": "1-minute candles", "6h": "5-minute candles", "24h": "15-minute candles", "7d": "4-hour candles" };
+  const SPAN = { "1h": "1H", "6h": "6H", "24h": "24H", "7d": "7D" };
+  let range = "1h", data = null, hoverAt = null, lastPrice = null;
+
+  const clock = (t) => {
+    const d = new Date(t * 1000);
+    return range === "7d"
+      ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  };
+  const showChange = () => {
+    const k = data?.candles;
+    if (!k?.length) return;
+    const pct = ((k[k.length - 1][4] - k[0][1]) / k[0][1]) * 100;
+    changeOut.textContent = `${pct > 0 ? "+" : ""}${pct.toFixed(1)}% ${SPAN[range]}`;
+    changeOut.className = `pc-chg ${pct > 0 ? "up" : pct < 0 ? "down" : ""}`;
+  };
+
+  const draw = () => {
+    const k = data?.candles;
+    if (!k?.length) return;
+    const W = plot.clientWidth, H = plot.clientHeight;
+    const L = 8, R = 88, T = 12, B = 24, w = W - L - R, h = H - T - B;
+    let lo = Math.min(...k.map((c) => c[3])), hi = Math.max(...k.map((c) => c[2]));
+    if (hi === lo) { hi *= 1.01; lo *= 0.99; }
+    const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * h;
+    const slot = w / k.length, body = Math.max(1, Math.min(14, slot * 0.66));
+    const x = (i) => L + slot * i + slot / 2;
+    let s = "";
+    for (let g = 0; g <= 4; g++) {
+      const v = lo + ((hi - lo) * g) / 4, yy = y(v).toFixed(1);
+      s += `<line x1="${L}" x2="${L + w}" y1="${yy}" y2="${yy}" stroke="rgba(239,239,236,.08)"/>`;
+      s += `<text x="${L + w + 8}" y="${(+yy + 4).toFixed(1)}" fill="rgba(239,239,236,.5)" font-size="11">${priceText(v)}</text>`;
+    }
+    const every = Math.max(1, Math.round(k.length / 5));
+    for (let i = 0; i < k.length; i += every) {
+      s += `<text x="${x(i).toFixed(1)}" y="${H - 6}" fill="rgba(239,239,236,.5)" font-size="11" text-anchor="middle">${clock(k[i][0])}</text>`;
+    }
+    k.forEach(([, o, hgh, low, c], i) => {
+      const col = c >= o ? UP : DOWN, cx = x(i).toFixed(1);
+      s += `<line x1="${cx}" x2="${cx}" y1="${y(hgh).toFixed(1)}" y2="${y(low).toFixed(1)}" stroke="${col}" stroke-width="1"/>`;
+      const top = y(Math.max(o, c)), ht = Math.max(1, Math.abs(y(o) - y(c)));
+      s += `<rect x="${(x(i) - body / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${body.toFixed(1)}" height="${ht.toFixed(1)}" fill="${col}"/>`;
+    });
+    const last = k[k.length - 1], ly = y(last[4]).toFixed(1), lc = last[4] >= last[1] ? UP : DOWN;
+    s += `<line x1="${L}" x2="${L + w}" y1="${ly}" y2="${ly}" stroke="${lc}" stroke-dasharray="3 4" opacity=".7"/>`;
+    s += `<rect x="${L + w + 2}" y="${(+ly - 10).toFixed(1)}" width="${R - 12}" height="20" fill="${lc}"/>`;
+    s += `<text x="${L + w + 8}" y="${(+ly + 4).toFixed(1)}" fill="#11110f" font-size="11" font-weight="700">${priceText(last[4])}</text>`;
+    if (hoverAt != null && k[hoverAt]) {
+      const hx = x(hoverAt).toFixed(1);
+      s += `<line x1="${hx}" x2="${hx}" y1="${T}" y2="${T + h}" stroke="rgba(239,239,236,.35)" stroke-dasharray="2 3"/>`;
+    }
+    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" font-family="Inter, system-ui, sans-serif">${s}</svg>`;
+    plot.dataset.slot = String(slot);
+    plot.dataset.left = String(L);
+  };
+
+  const readout = () => {
+    const c = data?.candles?.[hoverAt];
+    hoverOut.textContent = c ? `${clock(c[0])}  O ${priceText(c[1])}  H ${priceText(c[2])}  L ${priceText(c[3])}  C ${priceText(c[4])}  Vol ${money(c[5])}` : "";
+  };
+  plot.addEventListener("mousemove", (e) => {
+    if (!data?.candles?.length) return;
+    const r = plot.getBoundingClientRect();
+    const i = Math.floor((e.clientX - r.left - Number(plot.dataset.left)) / Number(plot.dataset.slot));
+    const next = Math.min(data.candles.length - 1, Math.max(0, i));
+    if (next !== hoverAt) { hoverAt = next; draw(); readout(); }
+  });
+  plot.addEventListener("mouseleave", () => { hoverAt = null; draw(); readout(); });
+
+  const load = async () => {
+    try {
+      const r = await fetch(`/token/candles/${box.dataset.chain}/${chartBox.dataset.pool}?range=${range}`, { cache: "no-store" });
+      const chart = r.ok ? (await r.json()).chart : null;
+      if (!chart?.candles?.length) throw new Error("none");
+      data = chart;
+      if (lastPrice != null) live(lastPrice);
+      statusOut.textContent = `Live · ${LABEL[range]}`;
+      draw(); showChange();
+    } catch {
+      if (!data) plot.innerHTML = '<p class="pc-wait">No price history for this token yet.</p>';
+    }
+  };
+  // The 5-second live price moves the last candle, or opens a new one.
+  const live = (p) => {
+    lastPrice = p;
+    const k = data?.candles;
+    if (!k?.length || !(p > 0)) return;
+    const t = Math.floor(Date.now() / 1000 / data.step) * data.step;
+    const last = k[k.length - 1];
+    if (t > last[0]) { k.push([t, last[4], Math.max(last[4], p), Math.min(last[4], p), p, 0]); k.shift(); }
+    else { last[4] = p; last[2] = Math.max(last[2], p); last[3] = Math.min(last[3], p); }
+    draw(); showChange();
+  };
+  window.addEventListener("v402:price", (e) => {
+    const p = e.detail?.priceUsd;
+    if (!(p > 0)) return;
+    if (lastPrice != null && p !== lastPrice) {
+      priceOut.classList.remove("up", "down"); void priceOut.offsetWidth;
+      priceOut.classList.add(p > lastPrice ? "up" : "down");
+      setTimeout(() => priceOut.classList.remove("up", "down"), 1600);
+    }
+    priceOut.textContent = priceText(p);
+    live(p);
+  });
+  chartBox.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
+    range = b.dataset.range;
+    chartBox.querySelectorAll("[data-range]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    hoverAt = null; data = null;
+    plot.innerHTML = '<p class="pc-wait">Loading the chart…</p>';
+    load();
+  }));
+  new ResizeObserver(() => draw()).observe(plot);
+  setInterval(() => { if (!document.hidden) load(); }, 60_000);
+  load();
 }
 
 const BASE_CHAINS = {

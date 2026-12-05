@@ -194,10 +194,25 @@ export const WEB_STYLE = `<style>
 .pay-head h1 { font-size: clamp(36px, 5vw, 64px); }
 .pay-head.has-chart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 56px); align-items: center; max-width: none; }
 .pay-head.has-chart h1 { font-size: clamp(34px, 4.2vw, 56px); }
-.pay-chart { margin: 0; border: 1px solid rgba(239,239,236,.18); background: #0b0b0a; }
-.pay-chart iframe { display: block; width: 100%; height: clamp(320px, 34vw, 440px); border: 0; }
-.pay-chart figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: rgba(239,239,236,.6); border-top: 1px solid rgba(239,239,236,.12); }
-@media (max-width: 900px) { .pay-head.has-chart { grid-template-columns: 1fr; } .pay-chart iframe { height: 340px; } }
+.pay-chart { margin: 0; border: 1px solid rgba(239,239,236,.16); background: rgba(239,239,236,.03); color: var(--paper); }
+.pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 20px 6px; flex-wrap: wrap; }
+.pc-name { display: flex; align-items: center; gap: 8px; font-size: 14px; color: rgba(239,239,236,.65); }
+.pc-name img { border-radius: 50%; }
+.pc-price { display: inline-block; margin-top: 6px; font: 800 clamp(28px, 3vw, 38px)/1 var(--display); letter-spacing: -.02em; transition: color .5s; }
+.pc-price.up { color: #4fd17a; } .pc-price.down { color: #ff7a6b; }
+.pc-chg { margin-left: 10px; font-weight: 700; font-size: 15px; }
+.pc-chg.up { color: #4fd17a; } .pc-chg.down { color: #ff7a6b; }
+.pc-ranges { display: flex; border: 1px solid rgba(239,239,236,.2); }
+.pc-ranges button { background: none; border: 0; color: rgba(239,239,236,.7); font: 700 13px var(--sans); padding: 8px 12px; cursor: pointer; }
+.pc-ranges button + button { border-left: 1px solid rgba(239,239,236,.2); }
+.pc-ranges button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.pc-plot { position: relative; height: clamp(260px, 26vw, 340px); padding: 0 4px; }
+.pc-plot svg { display: block; width: 100%; height: 100%; }
+.pc-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: rgba(239,239,236,.5); }
+.pay-chart figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px 14px; font-size: 12px; color: rgba(239,239,236,.6); font-variant-numeric: tabular-nums; }
+.pc-live { display: inline-flex; align-items: center; gap: 8px; }
+.pc-hover { font-family: var(--mono); }
+@media (max-width: 900px) { .pay-head.has-chart { grid-template-columns: 1fr; } }
 .pay-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 28px; font-size: 15px; color: rgba(239,239,236,.55); }
 .pay-steps li { display: inline-flex; align-items: center; gap: 10px; }
 .pay-steps li span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(239,239,236,.35); font: 700 13px var(--sans); }
@@ -274,7 +289,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
     ? `<div class="pay-token">
         ${p.icon ? `<img src="${esc(p.icon)}" alt="" width="56" height="56" loading="eager" referrerpolicy="no-referrer">` : `<span class="pay-ico" aria-hidden="true">${esc((p.symbol ?? "?").slice(0, 2))}</span>`}
         <div><b>${esc(p.name ?? "Unknown token")}</b> <span class="muted">${esc(sym ?? "")}</span>
-          <span class="pay-addr">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono">${esc(short(address))}</span>${p.url ? ` · <a class="textlink" href="${esc(p.url)}" rel="noopener nofollow">Chart</a>` : ""}</span></div>
+          <span class="pay-addr">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono">${esc(short(address))}</span></span></div>
       </div>
       <div class="tk-facts pay-facts" id="live-facts">
         <div><b data-live="price">${esc(price(p.priceUsd))}</b><span>Price now <em data-live="change5m">${chg(p.change5m)}</em></span></div>
@@ -286,14 +301,22 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
     : `<div class="pay-token"><span class="pay-ico" aria-hidden="true">?</span>
         <div><b>${esc(CHAIN_NAME[chain] ?? chain)} token</b><span class="pay-addr mono">${esc(address)}</span></div></div>
       <p class="small muted">We found no market data for this token yet (very new, or not trading). You can still check it: the report says what could be read and what could not.</p>`;
-  // Live candles from Dexscreener (updates on every trade), 1-minute candles in
-  // USD. Sandboxed: it can run its own chart but cannot touch this page.
+  // Our own live chart: candles drawn by /assets/token-pay.js from
+  // /token/candles, the last candle moved by the 5-second live price.
   const chart = p?.pair
-    ? `<figure class="pay-chart">
-        <iframe title="Live price chart of ${esc(sym ?? "this token")}" loading="eager" referrerpolicy="strict-origin-when-cross-origin"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-          src="https://dexscreener.com/${esc(chain)}/${esc(p.pair)}?embed=1&amp;loadChartSettings=0&amp;trades=0&amp;tabs=0&amp;info=0&amp;chartLeftToolbar=0&amp;chartDefaultOnMobile=1&amp;chartTheme=dark&amp;theme=dark&amp;chartStyle=1&amp;chartType=usd&amp;interval=1"></iframe>
-        <figcaption><span class="live-dot" aria-hidden="true"></span>Live chart, 1-minute candles · data by Dexscreener</figcaption>
+    ? `<figure class="pay-chart" id="pay-chart" data-pool="${esc(p.pair)}">
+        <div class="pc-top">
+          <div>
+            <span class="pc-name">${p.icon ? `<img src="${esc(p.icon)}" alt="" width="22" height="22" referrerpolicy="no-referrer">` : ""}${esc(sym ?? "Token")} / USD</span>
+            <b class="pc-price" data-chart="price">${esc(price(p.priceUsd))}</b>
+            <span class="pc-chg" data-chart="change"></span>
+          </div>
+          <div class="pc-ranges" role="group" aria-label="Chart range">
+            <button type="button" data-range="1h" aria-pressed="true">1H</button><button type="button" data-range="6h" aria-pressed="false">6H</button><button type="button" data-range="24h" aria-pressed="false">24H</button><button type="button" data-range="7d" aria-pressed="false">7D</button>
+          </div>
+        </div>
+        <div class="pc-plot" data-chart="plot" role="img" aria-label="Price chart of ${esc(sym ?? "this token")}"><p class="pc-wait">Loading the chart…</p></div>
+        <figcaption><span class="pc-live"><span class="live-dot" aria-hidden="true"></span><span data-chart="status">Live</span></span><span data-chart="hover" class="pc-hover"></span></figcaption>
       </figure>`
     : "";
   return `${TOKEN_STYLE}${WEB_STYLE}<div class="wrap page-head pay-head${chart ? " has-chart" : ""}"><div class="pay-head-text">

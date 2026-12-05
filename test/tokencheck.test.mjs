@@ -238,12 +238,27 @@ test("pay page: token preview shows name, logo and market facts; only Dexscreene
   assert.match(html, /\$29\.1k/);
   assert.match(html, /data-live="price"/);
   assert.match(html, /Live price/);
-  assert.doesNotMatch(html, /<iframe/, "no pair address: no chart");
+  assert.doesNotMatch(html, /id="pay-chart"/, "no pair address: no chart");
   const withChart = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview: { ...preview, pair: "0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8" } });
-  assert.match(withChart, /<iframe[^>]+sandbox="allow-scripts[^"]*"[^>]*src="https:\/\/dexscreener\.com\/base\/0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8\?embed=1/s);
+  assert.match(withChart, /id="pay-chart" data-pool="0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8"/);
+  assert.doesNotMatch(withChart, /href="https:\/\/dexscreener\.com|<iframe/, "our own chart: no embed, no link away");
   assert.match(html, /class="chg up">\+4\.2% 5m/);
   assert.match(html, /class="chg down">-12\.0% 1h/);
   assert.match(html, /basescan\.org\/address\/0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb/);
+});
+
+test("token candles: sorted oldest first, bad pool or range refused, outage is null", async () => {
+  const list = [[200, 2, 3, 1, 2.5, 10], [100, 1, 2, 0.5, 2, 5]];
+  const fetchImpl = async (url) => {
+    assert.match(url, /networks\/base\/pools\/0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8\/ohlcv\/minute\?aggregate=5&limit=72/);
+    return { ok: true, json: async () => ({ data: { attributes: { ohlcv_list: list } } }) };
+  };
+  const c = await tc.tokenCandles("base", "0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8", "6h", { fetchImpl, now: 1 });
+  assert.deepEqual(c.candles.map((k) => k[0]), [100, 200]);
+  assert.equal(c.step, 300);
+  assert.equal(await tc.tokenCandles("base", "../x", "1h", { fetchImpl }), null);
+  assert.equal(await tc.tokenCandles("base", "0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8", "1y", { fetchImpl }), null);
+  assert.equal(await tc.tokenCandles("solana", "8ymFvPheU5TEyd7bqsDFJQKGVMrZUv4WnHPeTTNTBaSn", "1h", { fetchImpl: async () => { throw new Error("down"); }, now: 1 }), null);
 });
 
 test("token preview: picks the deepest pair of this token, drops foreign logo hosts", async () => {

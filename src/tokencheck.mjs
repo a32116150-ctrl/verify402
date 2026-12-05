@@ -462,3 +462,43 @@ export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Da
   if (previewCache.size > 500) previewCache.delete(previewCache.keys().next().value);
   return value;
 }
+
+// ── price candles for the pay page chart ───────────────────────────────────
+// Our own chart (drawn in the browser by /assets/token-pay.js), fed from
+// GeckoTerminal's public OHLCV for the token's deepest pool. Cached 20 s per
+// pool and range so many visitors cost one upstream call.
+export const CANDLE_RANGES = {
+  "1h": { unit: "minute", aggregate: 1, limit: 60 },
+  "6h": { unit: "minute", aggregate: 5, limit: 72 },
+  "24h": { unit: "minute", aggregate: 15, limit: 96 },
+  "7d": { unit: "hour", aggregate: 4, limit: 42 },
+};
+const GT_NETWORK = { solana: "solana", base: "base", bsc: "bsc" };
+const CANDLE_TTL_MS = 20_000;
+const candleCache = new Map();
+export async function tokenCandles(chain, pool, range = "1h", { fetchImpl = fetch, now = Date.now() } = {}) {
+  const r = CANDLE_RANGES[range];
+  if (!r || !GT_NETWORK[chain] || !/^[A-Za-z0-9]{32,66}$/.test(pool ?? "")) return null;
+  const key = `${chain}:${pool}:${range}`;
+  const hit = candleCache.get(key);
+  if (hit && now - hit.at < CANDLE_TTL_MS) return hit.value;
+  let value = null;
+  try {
+    const url = `https://api.geckoterminal.com/api/v2/networks/${GT_NETWORK[chain]}/pools/${pool}/ohlcv/${r.unit}?aggregate=${r.aggregate}&limit=${r.limit}&currency=usd&token=base`;
+    const res = await fetchImpl(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(4_000) });
+    const list = res.ok ? (await res.json())?.data?.attributes?.ohlcv_list : null;
+    if (Array.isArray(list) && list.length) {
+      value = {
+        range,
+        step: (r.unit === "hour" ? 3600 : 60) * r.aggregate,
+        candles: list
+          .map(([t, o, h, l, c, v]) => [Number(t), Number(o), Number(h), Number(l), Number(c), Number(v)])
+          .filter((k) => k.every(Number.isFinite))
+          .sort((a, b) => a[0] - b[0]),
+      };
+    }
+  } catch {}
+  candleCache.set(key, { at: now, value });
+  if (candleCache.size > 800) candleCache.delete(candleCache.keys().next().value);
+  return value;
+}
