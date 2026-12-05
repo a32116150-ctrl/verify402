@@ -1056,13 +1056,15 @@ const LISTING_EXAMPLES = Object.freeze({
     chainId: 1,
     safety: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", intendedUsd: 500 },
     route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: "500000000" },
-    quotecheck: { tokenIn: "USDC", tokenOut: "USDT", amountIn: "500000000", quotedOut: "500000000" },
+    quotecheck: { tokenIn: "USDC", tokenOut: "USDT", amountIn: "500000000", quotedOut: "499500000" },
     depth: { tokenAddress: "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE", sizesUsd: [100, 500, 1000] },
   },
   "/quotecheck": {
     chainId: 1, tokenIn: "USDC", tokenOut: "USDT",
     amountIn: "1000000000",
-    quotedOut: "1000000000",
+    // Never equal to amountIn: the engine treats an exact echo of the input
+    // as an invented quote (too_good_to_be_true). 999 USDT is "fair".
+    quotedOut: "999000000",
     venueClaimed: "some-router.example",
   },
 });
@@ -1382,14 +1384,14 @@ if (!BYPASS_PAYMENT) app.use(
                 checked: ["offered-quote-shape", "chain-book"],
                 notes: ["the offer is inside the noise band of what the chain pays right now"],
                 evidence: {
-                  offered: { quotedOut: "1000000000", claimedVenue: "some-router.example", claimedChain: null },
+                  offered: { quotedOut: "999000000", claimedVenue: "some-router.example", claimedChain: null },
                   blockNumber: 21000000,
                   amountIn: "1000000000",
                   book: [{ venue: "uni-v3-0.01%", kind: "v3", amountOut: "1001326871" }],
                   unavailable: [],
                   chainBest: { venue: "uni-v3-0.01%", amountOut: "1001326871" },
                   bestSingleVenue: { venue: "uni-v3-0.01%", amountOut: "1001326871" },
-                  ratioVsChainBest: 0.9987,
+                  ratioVsChainBest: 0.9977,
                 },
               },
             },

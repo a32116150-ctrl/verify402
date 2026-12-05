@@ -42,12 +42,20 @@ test("paycheck.json declares the payout wallets and a test per paid endpoint", a
   }
 });
 
-test("listing examples stay valid: the quote check example is a 1:1 stablecoin offer", async () => {
-  const qc = await listingExample("/quotecheck");
-  assert.equal(qc.tokenIn, "USDC");
-  assert.equal(qc.tokenOut, "USDT");
-  assert.equal(qc.quotedOut, qc.amountIn);
+// The engine answers too_good_to_be_true when quotedOut equals amountIn
+// exactly (an echo of the input), so the stablecoin offers sit just under
+// 1:1 and inside the "fair" band (2% short to 15% above the chain's best).
+function assertFairStableOffer(qc, label) {
+  assert.equal(qc.tokenIn, "USDC", label);
+  assert.equal(qc.tokenOut, "USDT", label);
+  const ratio = Number(qc.quotedOut) / Number(qc.amountIn);
+  assert.notEqual(qc.quotedOut, qc.amountIn, `${label}: an exact echo of amountIn is called too_good_to_be_true`);
+  assert.ok(ratio >= 0.995 && ratio < 1, `${label}: offer just under 1:1 (got ${ratio})`);
+}
+
+test("listing examples stay valid: the quote check examples are fair stablecoin offers", async () => {
+  assertFairStableOffer(await listingExample("/quotecheck"), "/quotecheck");
   const assure = await listingExample("/assure");
   assert.equal(assure.chainId, 1, "the bundle example runs on Ethereum, where its token exists");
-  assert.equal(assure.quotecheck.tokenOut, "USDT");
+  assertFairStableOffer(assure.quotecheck, "/assure quotecheck");
 });
