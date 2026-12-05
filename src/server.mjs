@@ -73,7 +73,7 @@ import {
   botLink, checkReportSig, reportUrl, tokenPreview, tokenCandles, CANDLE_RANGES,
 } from "./tokencheck.mjs";
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
-import { renderTokenReport, shareText } from "./token-report-page.mjs";
+import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -2641,6 +2641,28 @@ app.get("/token/preview/:chain/:address", tokenPreviewLimit, async (req, res) =>
   try { input = tokenReportInput(req.params); } catch { return res.status(400).json({ error: "bad_token" }); }
   res.set("Cache-Control", "no-store");
   res.json({ preview: await tokenPreview(input.chain, input.address) });
+});
+
+// Free verdict: the word, the 0-100 score, one sentence and which topics are
+// good or bad, with no reasons. The reasons, research, exit depth and holders
+// are the paid report. 6 a minute and 40 a day per visitor: each check calls
+// outside data services.
+const freeCheckLimit = perIpRateLimit({ max: 6, label: "free checks" });
+const freeDaily = new Map();
+const FREE_PER_DAY = 40;
+app.get("/token/verdict/:chain/:address", freeCheckLimit, async (req, res) => {
+  let input;
+  try { input = tokenReportInput(req.params); } catch { return res.status(400).json({ error: "bad_token" }); }
+  const day = new Date().toISOString().slice(0, 10);
+  const who = `${day}|${rateLimitSubject(req.ip || req.socket?.remoteAddress)}`;
+  if (freeDaily.size > 50_000) freeDaily.clear();
+  const used = freeDaily.get(who) ?? 0;
+  res.set("Cache-Control", "no-store");
+  if (used >= FREE_PER_DAY) return res.status(429).json({ error: "daily_limit", message: `${FREE_PER_DAY} free checks a day. The full report still works.` });
+  freeDaily.set(who, used + 1);
+  const r = await runTokenCheck(input).catch(() => null);
+  if (!r?.ok) return res.status(503).json({ error: "unavailable", message: r?.kind === "bad_request" ? r.error : "The check could not read this token right now. Try again in a minute." });
+  res.json(freeVerdict(r));
 });
 
 // Candles for the pay page's own price chart (no third-party embed).

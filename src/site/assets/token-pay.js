@@ -404,3 +404,43 @@ document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("clic
     setTimeout(() => { b.textContent = was; }, 1400);
   } catch {}
 }));
+
+// ── free check: verdict, score and a mark per topic; the reasons are paid ──
+const fv = document.getElementById("free-verdict");
+if (fv) {
+  const body = fv.querySelector('[data-fv="body"]');
+  const VC = { TRUST: "#4fd17a", CAUTION: "#ffc44d", AVOID: "#ff7a6b" };
+  const MARK = { ok: "✓", warn: "!", bad: "✗", unknown: "?" };
+  const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const show = (v) => {
+    const main = node("div", "fv-main");
+    main.style.setProperty("--vc", VC[v.word] ?? VC.AVOID);
+    const word = node("p", "fv-word"); word.append(node("i"), document.createTextNode(v.word));
+    const score = node("div", "fv-score"); score.append(node("b", "", v.score ?? "?"), node("span", "", "Safety / 100"));
+    main.append(word, score, node("p", "fv-sentence", v.sentence));
+    const topics = node("ul", "fv-topics");
+    for (const t of v.topics) {
+      const li = node("li", `m-${t.state}`);
+      li.append(node("span", "", MARK[t.state] ?? "?"), document.createTextNode(t.topic));
+      topics.append(li);
+    }
+    const why = node("p", "fv-why");
+    const lead = node("span");
+    lead.append("Why? ", node("b", "", `${v.warnings} warning${v.warnings === 1 ? "" : "s"} and ${v.goodSigns} good sign${v.goodSigns === 1 ? "" : "s"}`), " with the reasons are in the full report.");
+    const sym = fv.dataset.sym || "This token";
+    const text = `${sym}: ${v.word} · safety ${v.score ?? "?"}/100. Checked free on verify402`;
+    const x = node("a", "", "Post this verdict on X");
+    x.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}`;
+    x.target = "_blank"; x.rel = "noopener";
+    why.append(lead, x);
+    body.replaceChildren(main, topics, why);
+  };
+  const fail = (msg) => body.replaceChildren(node("p", "fv-err", msg));
+  fetch(`/token/verdict/${fv.dataset.chain}/${fv.dataset.address}`, { cache: "no-store" })
+    .then(async (r) => {
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) return show(j);
+      fail(j.message || (r.status === 429 ? "Too many free checks from this connection. Try again in a minute." : "The free check could not run right now. The full report still works, and you only pay if it is ready."));
+    })
+    .catch(() => fail("The free check could not run right now. The full report still works, and you only pay if it is ready."));
+}

@@ -35,6 +35,25 @@ const GRADE = (s) => (s >= 85 ? "Strong" : s >= 70 ? "Fair" : s >= 50 ? "Weak" :
 const DEX_NAME = { pumpfun: "pump.fun", pumpswap: "PumpSwap", raydium: "Raydium", orca: "Orca", meteora: "Meteora", uniswap: "Uniswap", aerodrome: "Aerodrome", pancakeswap: "PancakeSwap", fourmeme: "four.meme" };
 const dexName = (d) => DEX_NAME[d] ?? (d ? d.replace(/(^|-)(\w)/g, (_, a, b) => `${a ? " " : ""}${b.toUpperCase()}`) : "—");
 
+/**
+ * The free part of a report: the word, the score, the one-sentence headline
+ * and a good/bad mark per topic, without the reasons. Topics follow the order
+ * reportSummary writes its lines in (the tax line exists on Base and BNB only).
+ */
+export function freeVerdict(r) {
+  const s = reportSummary(r);
+  const topics = r.evm ? ["Can you sell it", "Hidden tax", "Who controls it", "Who holds it"] : ["Can you sell it", "Who controls it", "Who holds it"];
+  const f = r.findings ?? [];
+  return {
+    ok: true, word: s.word, score: r.score ?? null, sentence: s.sentence,
+    symbol: r.token?.symbol ?? null, name: r.token?.name ?? null,
+    topics: s.lines.map((l, i) => ({ topic: topics[i] ?? "Detail", state: l.state })),
+    warnings: f.filter((x) => ["critical", "high", "medium"].includes(x.severity)).length,
+    goodSigns: f.filter((x) => x.severity === "good").length,
+    insights: (r.research?.insights ?? []).length,
+  };
+}
+
 export function shareText(r) {
   const s = reportSummary(r);
   const sym = r.token?.symbol ? `$${r.token.symbol}` : "This token";

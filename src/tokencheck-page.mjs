@@ -76,9 +76,9 @@ export function formHtml(value = "", chain = "", { light = false } = {}) {
       <input id="tk-q" type="text" name="q" value="${esc(value)}" placeholder="Paste a token address or a Dexscreener / pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" required>
       <label class="sr-only" for="tk-c">Chain</label>
       <select id="tk-c" name="chain">${opt("", "Auto")}${opt("solana", "Solana")}${opt("base", "Base")}${opt("bsc", "BNB Chain")}</select>
-      <button class="btn" type="submit">Get the report · ${esc(WEB_REPORT_PRICE)}</button>
+      <button class="btn" type="submit">Check it free</button>
     </form>
-    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>${esc(WEB_REPORT_PRICE)} in USDC from your wallet, no account. Tokens on Solana, Base and BNB Chain.</p>`;
+    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Verdict and safety score free, no account. Full report ${esc(WEB_REPORT_PRICE)} in USDC from your wallet.</p>`;
 }
 
 // ── website report: one paid check, plain words first ───────────────────
@@ -263,8 +263,8 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
     solana ? ["Mint & freeze", "Authority: •••••"] : ["Buy & sell tax", "Buy ••% · Sell ••%"],
     ["Owner powers", "•• of 9 powers still on"],
     ["Who holds it", "Top 10 own ••%"],
-    ["Creator's record", "•• earlier tokens"],
-    ["The launch", solana ? "Bundled buys: •••" : "Liquidity locked: •••"],
+    ["Market research", "Buyers ••% · turnover ••×"],
+    ["Every finding", "•• warnings, •• good signs"],
   ];
   const lock = `<svg class="tp-lock" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>`;
   return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}<div class="tp"><div class="wrap">
@@ -281,27 +281,33 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
   </header>
   <div class="tp-grid">
     <div class="tp-main">
-      ${chart}
-      <section class="tp-panel tp-locked" aria-label="What the report will tell you">
+      <section class="tp-panel fv" id="free-verdict" aria-live="polite" data-chain="${esc(chain)}" data-address="${esc(address)}" data-sym="${esc(sym ?? "")}">
         <div class="tp-locked-head">
-          <p class="tp-label">Your report</p>
-          <p class="tp-unlock">${lock} Unlocks after payment</p>
+          <p class="tp-label">Free check</p>
+          <p class="fv-tag">Verdict and safety score, free</p>
         </div>
-        <div class="tp-verdict"><span>Verdict</span><b class="v-t">TRUST</b><b class="v-c">CAUTION</b><b class="v-a">AVOID</b><i>One word, then the reasons in plain English.</i></div>
+        <div class="fv-body" data-fv="body"><p class="fv-wait"><span class="live-dot" aria-hidden="true"></span>Checking ${esc(sym ?? "this token")}: sell quotes, contract, holders, market. About 10 seconds…</p></div>
+      </section>
+      ${chart}
+      <section class="tp-panel tp-locked" aria-label="What the full report adds">
+        <div class="tp-locked-head">
+          <p class="tp-label">In the full report</p>
+          <p class="tp-unlock">${lock} Unlocks for ${esc(WEB_REPORT_PRICE)}</p>
+        </div>
         <ul class="tp-tiles">${tiles.map(([h, v]) => `<li><span>${esc(h)}</span><b>${esc(v)}</b></li>`).join("")}</ul>
-        <p class="tp-foot">Every finding comes with the on-chain link to check it yourself. The report link works for 14 days and re-checks the token each time it is opened.</p>
+        <p class="tp-foot">The reasons behind each mark, real exit quotes, top holders, where it trades and a share image. The report link works for 14 days and re-checks the token each time it is opened.</p>
       </section>
     </div>
     <aside class="tp-side">
       <div class="tp-buy" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}">
-        <p class="tp-label">Full report</p>
+        <p class="tp-label">Unlock the full report</p>
         <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on ${esc(networkName)}</small></p>
         <ol class="tp-steps" id="pay-steps" aria-label="Steps">
           <li data-step="1" class="on"><span>1</span>Connect your wallet</li>
           <li data-step="2"><span>2</span>Sign one ${esc(WEB_REPORT_PRICE)} payment</li>
           <li data-step="3"><span>3</span>Read your report, about 10 seconds</li>
         </ol>
-        <button class="tp-pay" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
+        <button class="tp-pay" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Unlock the full report · ${esc(WEB_REPORT_PRICE)}</button>
         <p id="tk-status" aria-live="polite"></p>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
         <details class="tp-sign">
@@ -371,6 +377,26 @@ export const PAY_STYLE = `<style>
 .pc-live { display: inline-flex; align-items: center; gap: 8px; }
 .pc-hover { font-family: var(--mono); }
 .tp-locked { padding: 18px; }
+.fv { padding: 18px; }
+.fv-tag { font-size: 13px; font-weight: 700; color: #4fd17a; }
+.fv-wait { display: flex; align-items: center; gap: 10px; padding: 22px 0 8px; font-size: 15px; color: var(--mut); }
+.fv-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; margin-top: 14px; padding: 18px 20px; border-left: 4px solid var(--vc, #ff7a6b); background: linear-gradient(90deg, color-mix(in srgb, var(--vc, #ff7a6b) 9%, transparent), transparent 70%); }
+.fv-word { display: flex; align-items: center; gap: 12px; font: 800 clamp(40px, 5vw, 60px)/.95 var(--display); letter-spacing: -.04em; color: var(--vc); }
+.fv-word i { width: 16px; height: 16px; border-radius: 50%; background: var(--vc); flex: none; }
+.fv-sentence { grid-column: 1; font-size: 17px; font-weight: 500; color: var(--paper); }
+.fv-score { grid-column: 2; grid-row: 1 / span 2; text-align: center; }
+.fv-score b { display: block; font: 800 44px/1 var(--display); color: var(--paper); letter-spacing: -.03em; }
+.fv-score span { font-size: 11px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; }
+.fv-topics { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin-top: 12px; background: var(--edge); border: 1px solid var(--edge); }
+.fv-topics li { background: var(--ink); padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--paper); }
+.fv-topics li > span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 var(--sans); color: var(--ink); flex: none; }
+.fv-topics .m-ok > span { background: #4fd17a; } .fv-topics .m-warn > span { background: #ffc44d; } .fv-topics .m-bad > span { background: #ff7a6b; }
+.fv-topics .m-unknown > span { background: transparent; border: 2px solid var(--edge); color: var(--mut); }
+.fv-why { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; margin-top: 14px; font-size: 14px; color: var(--mut); }
+.fv-why b { color: var(--paper); }
+.fv-why a { color: var(--paper); font-weight: 700; text-underline-offset: 3px; }
+.fv-err { padding: 18px 0 6px; font-size: 15px; color: var(--mut); }
+@media (max-width: 560px) { .fv-main { grid-template-columns: 1fr; } .fv-score { grid-column: 1; grid-row: auto; text-align: left; } }
 .tp-locked-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .tp-unlock { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
 .tp-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--edge); }
@@ -456,8 +482,8 @@ export function renderTokenHome() {
   <nav class="tp-crumb" aria-label="Breadcrumb"><span>Token report</span><span aria-hidden="true">/</span><span>Check before you trade</span></nav>
   <header class="tp-bar th-search">
     <div class="th-intro">
-      <h1>Check any token before you trade it.</h1>
-      <p>New memecoins, stablecoins, DeFi and established tokens on Solana, Base and BNB Chain. One plain answer, TRUST, CAUTION or AVOID, a 0–100 safety score and the reasons, with live market research.</p>
+      <h1>Check any token before you trade it. Free.</h1>
+      <p>New memecoins, stablecoins, DeFi and established tokens on Solana, Base and BNB Chain. Get the verdict, TRUST, CAUTION or AVOID, and a 0–100 safety score free. The full report with the reasons and market research is ${esc(WEB_REPORT_PRICE)}.</p>
     </div>
     ${formHtml()}
     <p class="th-try"><span>Try:</span>${TRY.map(([label, chain, addr]) => `<a href="/token/pay/${chain}/${addr}">${esc(label)}</a>`).join("")}</p>
@@ -479,14 +505,17 @@ export function renderTokenHome() {
     </div>
     <aside class="tp-side">
       <div class="tp-buy">
-        <p class="tp-label">Full report</p>
-        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on Base · per token</small></p>
+        <p class="tp-label">Pricing</p>
+        <dl class="th-price">
+          <div><dt>Free</dt><dd>Verdict, 0–100 safety score and a good or bad mark for each check</dd></div>
+          <div><dt>${esc(WEB_REPORT_PRICE)}</dt><dd>Full report: every reason, exit quotes, market research, holders, pools and a share image</dd></div>
+        </dl>
         <ol class="tp-steps" aria-label="Steps">
           <li class="on"><span>1</span>Paste a token address</li>
-          <li><span>2</span>Connect your wallet, sign ${esc(WEB_REPORT_PRICE)}</li>
-          <li><span>3</span>Read your report, about 10 seconds</li>
+          <li><span>2</span>See the verdict and score, free</li>
+          <li><span>3</span>Unlock the reasons for ${esc(WEB_REPORT_PRICE)} if you want them</li>
         </ol>
-        <button class="tp-pay" type="submit" form="top-form">Get the report · ${esc(WEB_REPORT_PRICE)}</button>
+        <button class="tp-pay" type="submit" form="top-form">Check a token free</button>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
         <ul class="tp-never">
           <li>No seed phrase, ever</li>
@@ -509,6 +538,11 @@ const HOME_STYLE = `<style>
 .th-search .tk-form .btn:hover { filter: brightness(.95); }
 .th-search .tk-hint { margin-top: -6px; font-size: 13px; color: var(--mut); }
 .th-note { font-size: 13px; color: var(--mut); }
+.th-price { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line); }
+.th-price div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.th-price dt { font: 800 22px/1 var(--display); letter-spacing: -.02em; }
+.th-price div:first-child dt { color: var(--green); }
+.th-price dd { margin: 0; font-size: 14px; color: var(--ink-2); }
 .th-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; font-size: 13px; color: var(--mut); }
 .th-try span { margin-right: 4px; }
 .th-try a { color: var(--paper); text-decoration: none; border: 1px solid var(--edge); padding: 5px 10px; font-weight: 600; }

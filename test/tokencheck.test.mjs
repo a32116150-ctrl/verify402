@@ -225,7 +225,9 @@ test("pay page: price, the one-signature promise and the wallet script", () => {
   assert.match(html, /\$0\.25/);
   assert.match(html, /Not an approval/);
   assert.match(html, /No seed phrase, ever/);
-  assert.match(html, /Unlocks after payment/);
+  assert.match(html, /Unlocks for \$0\.25/);
+  assert.match(html, /id="free-verdict"[^>]*data-chain="base"/, "the free check runs on the pay page");
+  assert.match(html, /Unlock the full report · \$0\.25/);
   assert.match(html, /src="\/assets\/token-pay\.js"/);
   assert.match(html, /data-chain="base"/);
   assert.match(html, /No market data yet/, "no preview: says so, still lets them check");
@@ -307,4 +309,33 @@ test("website report (v2): verdict, score ring, research, exit depth, share card
   assert.doesNotMatch(html, /href="https:\/\/dexscreener/);
   assert.doesNotMatch(html, /telegram|t\.me\//i);
   assert.equal(shareText(r), "$USDC: TRUST · safety 100/100. A regulated US-dollar stablecoin issued by Circle. Circle controls it.");
+});
+
+test("free verdict: word, score, sentence and a mark per topic, never the reasons", async () => {
+  const { freeVerdict } = await import("../src/token-report-page.mjs");
+  const r = {
+    ok: true, chain: "base", token: { symbol: "X" }, score: 23,
+    evm: { buyTaxPct: 0, sellTaxPct: 12, taxChangeable: true, blacklist: true },
+    verdict: { level: "risky", headline: "Selling costs 12% in tax, plus other warning signs." },
+    findings: [{ code: "blacklist", severity: "high", title: "The owner can block wallets", detail: "secret reason" }, { code: "renounced", severity: "good" }],
+    holders: { top10WalletPct: 58 }, sell: [{ usd: 100, ok: true, receiveUsd: 86, lossPct: 14 }, { usd: 1000, ok: true, receiveUsd: 812, lossPct: 18.8 }],
+    research: { insights: [{ tone: "warn", text: "x" }] },
+  };
+  const v = freeVerdict(r);
+  assert.equal(v.word, "AVOID");
+  assert.equal(v.score, 23);
+  assert.deepEqual(v.topics.map((t) => t.topic), ["Can you sell it", "Hidden tax", "Who controls it", "Who holds it"]);
+  assert.deepEqual(v.topics.map((t) => t.state), ["bad", "bad", "bad", "bad"]);
+  assert.equal(v.warnings, 1);
+  assert.equal(v.goodSigns, 1);
+  const json = JSON.stringify(v);
+  assert.doesNotMatch(json, /secret reason|block wallets|12% tax when you sell/, "reasons stay in the paid report");
+});
+
+test("token home: free first, paid full report second", () => {
+  const html = page.renderTokenHome();
+  assert.match(html, /Check any token before you trade it\. Free\./);
+  assert.match(html, />Check it free</);
+  assert.match(html, /Full report: every reason/);
+  assert.match(html, /href="\/token\/pay\/base\/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"/);
 });
