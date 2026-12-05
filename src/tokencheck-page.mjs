@@ -427,48 +427,89 @@ const head = (title, lead, extra = "") => `<div class="wrap page-head">
     <p class="lead">${lead}</p>${extra}
   </div>`;
 
+/**
+ * /token: the same trading-screen shell as the pay step that follows it
+ * (dark panels on the left, the white checkout card on the right), so
+ * pasting an address feels like one screen filling in, not a new page.
+ */
 export function renderTokenHome() {
-  return `${TOKEN_STYLE}${head("Check a memecoin before you trade it.",
-    `Paste a token and get one plain answer, TRUST, CAUTION or AVOID, with the reasons: can you sell it, is there a hidden tax, what the owner can still do and who holds it. ${WEB_REPORT_PRICE} per report, paid from your wallet. No account.`,
-    formHtml())}
-  <section class="tight"><div class="wrap tk-grid2" style="align-items:center">
-    <div>
-      <p class="eyebrow" style="color:var(--muted)">Example report (made-up token)</p>
-      <h2 style="margin-top:10px">One word. Four lines. Every detail below.</h2>
-      <p class="lead" style="margin-top:16px">The top of the report tells you what matters in plain words. Underneath: live sell quotes, every finding, the top holders, the creator's wallet and the launch, with links to check each one yourself. The link works for 14 days, so you can share it.</p>
-      <p style="margin-top:24px"><a class="btn" href="#top-form">Check a token · ${esc(WEB_REPORT_PRICE)}</a></p>
+  const checks = [
+    ["Can you sell it", "Real sell quotes at $100, $1,000 and $5,000, and what thin liquidity costs you. Honeypots and sell tax simulated on Base and BNB."],
+    ["Owner powers", "Whether the creator can still print tokens, freeze wallets, change taxes, block sellers, pause trading or swap the code."],
+    ["Who holds it", "Top wallets with pools and burns taken out, the creator's share, and wallets that bought in the first blocks."],
+    ["Creator's record", "How many tokens the same wallet launched before, with links to earlier honeypots."],
+    ["The launch", "Still on the pump.fun or four.meme curve, or in a real pool; age, liquidity, volume, buyers against sellers."],
+    ["A link you keep", "Each report has its own link for 14 days and re-checks the token every time it is opened."],
+  ];
+  return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}${HOME_STYLE}<div class="tp"><div class="wrap">
+  <nav class="tp-crumb" aria-label="Breadcrumb"><span>Token report</span><span aria-hidden="true">/</span><span>Check before you trade</span></nav>
+  <header class="tp-bar th-search">
+    <div class="th-intro">
+      <h1>Check a memecoin before you trade it.</h1>
+      <p>One plain answer, TRUST, CAUTION or AVOID, with the reasons: can you sell it, is there a hidden tax, what the owner can still do and who holds it.</p>
     </div>
-    ${WEB_STYLE}${summaryHtml(EXAMPLE_REPORT, { example: true })}
-  </div></section>
-  <section class="tight"><div class="wrap">
-    <div class="sec-head"><h2>What it checks.</h2></div>
-    <div class="tk-grid2" style="margin-top:24px">
-      <ul class="tk-find" style="margin-top:0">
-        <li><span class="sev sev-good">Exit</span><div><h3>Can you actually sell?</h3><p>Real sell quotes at $100, $1,000 and $5,000, and how much you lose to thin liquidity. Simulated sell tax and honeypots on Base and BNB.</p></div></li>
-        <li><span class="sev sev-good">Control</span><div><h3>What the creator can still do</h3><p>Print more tokens, freeze your wallet, change taxes, block wallets, pause trading, change the contract.</p></div></li>
-        <li><span class="sev sev-good">Holders</span><div><h3>Who really holds it</h3><p>Top wallets with pools and burns taken out, the creator's share, and wallets that bought in the first blocks.</p></div></li>
-      </ul>
-      <ul class="tk-find" style="margin-top:0">
-        <li><span class="sev sev-good">Creator</span><div><h3>The creator's record</h3><p>How many tokens the same wallet launched before, and links to earlier honeypots.</p></div></li>
-        <li><span class="sev sev-good">Launch</span><div><h3>Where it is in its life</h3><p>Still on the pump.fun or four.meme curve, or trading in a real pool; age, liquidity, volume, buyers vs sellers.</p></div></li>
-        <li><span class="sev sev-good">Share</span><div><h3>A link you can keep</h3><p>Every report has its own link for 14 days. It checks the token again each time it is opened, so you see today's numbers.</p></div></li>
-      </ul>
+    ${formHtml()}
+  </header>
+  <div class="tp-grid">
+    <div class="tp-main">
+      <section class="tp-panel th-ex" aria-label="Example report">
+        <div class="tp-locked-head">
+          <p class="tp-label">Example report</p>
+          <p class="th-note">Made-up token</p>
+        </div>
+        ${summaryHtml(EXAMPLE_REPORT, { example: true })}
+      </section>
+      <section class="tp-panel tp-locked" aria-label="What the report checks">
+        <div class="tp-locked-head"><p class="tp-label">What it checks</p></div>
+        <ul class="tp-tiles th-checks">${checks.map(([h, t]) => `<li><span>${esc(h)}</span><p>${esc(t)}</p></li>`).join("")}</ul>
+        <p class="tp-foot">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means no major red flags were found, not that a token is safe.</p>
+      </section>
     </div>
-  </div></section>
-  <section class="tight"><div class="wrap">
-    <div class="sec-head"><h2>How paying works.</h2></div>
-    <ul class="tk-find" style="margin-top:24px;max-width:860px">
-      <li><span class="sev sev-good">1</span><div><h3>Paste a token and press "Get the report"</h3><p>Solana, Base and BNB Chain tokens. We check the address before you pay.</p></div></li>
-      <li><span class="sev sev-good">2</span><div><h3>Sign one ${esc(WEB_REPORT_PRICE)} payment</h3><p>In USDC on Base, from MetaMask, Coinbase Wallet, Rabby, Phantom or any browser wallet. No approval, no access to the rest of your wallet, no ETH needed for fees.</p></div></li>
-      <li><span class="sev sev-good">3</span><div><h3>Read your report</h3><p>It opens in about 10 seconds. If the check cannot run, you are not charged.</p></div></li>
-    </ul>
-  </div></section>
-  <section class="soft"><div class="wrap">
-    <div class="sec-head"><h2>What it is not.</h2></div>
-    <p class="lead" style="margin-top:16px;max-width:70ch">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means we found no major red flags, not that the token is safe: memecoins can go to zero for reasons no tool can see.</p>
-  </div></section>`;
+    <aside class="tp-side">
+      <div class="tp-buy">
+        <p class="tp-label">Full report</p>
+        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on Base · per token</small></p>
+        <ol class="tp-steps" aria-label="Steps">
+          <li class="on"><span>1</span>Paste a token address</li>
+          <li><span>2</span>Connect your wallet, sign ${esc(WEB_REPORT_PRICE)}</li>
+          <li><span>3</span>Read your report, about 10 seconds</li>
+        </ol>
+        <button class="tp-pay" type="submit" form="top-form">Get the report · ${esc(WEB_REPORT_PRICE)}</button>
+        <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
+        <ul class="tp-never">
+          <li>No seed phrase, ever</li>
+          <li>No token approvals</li>
+          <li>No account, no email</li>
+        </ul>
+      </div>
+      <p class="tp-trust">Solana, Base and BNB Chain tokens. Works with MetaMask, Coinbase Wallet, Rabby, Phantom and other browser wallets. Paid with <a href="https://www.x402.org" rel="noopener">x402</a> · <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">open code</a>.</p>
+    </aside>
+  </div>
+  </div></div>`;
 }
 
+const HOME_STYLE = `<style>
+.th-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; }
+.th-intro h1 { font: 800 clamp(26px, 2.6vw, 36px)/1.05 var(--display); letter-spacing: -.03em; color: var(--paper); margin: 0; }
+.th-intro p { margin-top: 8px; font-size: 15px; color: var(--mut); }
+.th-search .tk-form { margin-top: 0; max-width: none; }
+.th-search .tk-form .btn { min-width: 210px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
+.th-search .tk-form .btn:hover { filter: brightness(.95); }
+.th-search .tk-hint { margin-top: -6px; font-size: 13px; color: var(--mut); }
+.th-note { font-size: 13px; color: var(--mut); }
+.th-ex { padding: 18px; }
+.th-ex .tk-sum { margin-top: 14px; border: 1px solid var(--edge); background: rgba(255,122,107,.07); border-left: 3px solid #ff7a6b; padding: 22px; }
+.th-ex .tk-sum .word { color: #ff7a6b; font-size: clamp(34px, 4vw, 52px); }
+.th-ex .tk-sum .word .dot { background: #ff7a6b; width: 18px; height: 18px; }
+.th-ex .tk-sum > p { color: var(--paper); font-size: 18px; }
+.th-ex .tk-lines { border-top-color: var(--edge); }
+.th-ex .tk-lines li { border-bottom-color: var(--edge); color: var(--paper); font-size: 16px; padding: 10px 0; }
+.th-ex .tk-lines .m-unknown { color: var(--mut); border-color: var(--edge); }
+.th-ex .tk-sum .when { color: var(--mut); font-size: 13px; }
+.th-checks li { align-content: start; }
+.th-checks li p { font-size: 14px; line-height: 1.5; color: var(--mut); }
+@media (max-width: 1000px) { .tp-side .tp-pay[form] { display: none; } }
+</style>`;
 
 const SEV_TEXT = { critical: "Danger", high: "Warning", medium: "Caution", low: "Note", info: "Info", good: "Good" };
 
