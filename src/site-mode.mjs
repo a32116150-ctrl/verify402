@@ -232,7 +232,7 @@ const MENU_GROUPS = [
   ["Memecoins", [["/token", "Token report"], ["/pump-fun-rug-checker", "pump.fun rug checker"], ["/honeypot-checker", "Base &amp; BNB honeypot checker"]]],
   ["Tools", [["/inspect", "402 inspector"], ["/directory", "402 directory"], ["/board", "Public board"], ["/live", "Live findings"], ["/activity", "Activity"]]],
   ["Trust", [["/accuracy", "Price accuracy"], ["/proof", "Proof &amp; receipts"], ["/audit", "Payment review"], ["/testers", "Tester kit"]]],
-  ["Project", [["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
+  ["Project", [["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["/brand", "Brand kit"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
 ];
 
 function isCurrent(href, path) {

@@ -1582,6 +1582,7 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/token</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://vex402.online/pump-fun-rug-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/honeypot-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://vex402.online/brand</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
   <url><loc>https://vex402.online/agent-payment-receipt</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/crypto-arbitrage-verification</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/solana-x402-payments</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>

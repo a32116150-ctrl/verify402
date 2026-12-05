@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand guidelines and logo · verify402</title>
+<meta name="description" content="The verify402 brand kit: the verify[402] logo and mark, clearspace, misuse, colours, typography, UI and voice, with SVG and PNG downloads.">
+<link rel="canonical" href="https://vex402.online/brand">
+<meta property="og:type" content="website">
+<meta property="og:title" content="verify402 brand guidelines">
+<meta property="og:description" content="The verify402 brand kit: the verify[402] logo and mark, clearspace, misuse, colours, typography, UI and voice, with SVG and PNG downloads.">
+<meta property="og:url" content="https://vex402.online/brand">
+<meta property="og:image" content="https://vex402.online/assets/brand/verify402-logo-tile-1600.png">
+<meta name="twitter:card" content="summary">
+<meta name="google-site-verification" content="iGmI2QL110IkjnW0thU3DRZrdgQe_7mZsPWgkZVte7o">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+.btn.accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.accent:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.bk .page-head h1 { max-width: 20ch; }
+.bk-br { color: var(--accent); }
+.bk-toc { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 44px; padding-top: 18px; border-top: 1px solid rgba(239,239,236,.16); font-size: 14px; }
+.bk-toc a { color: rgba(239,239,236,.7); text-decoration: none; }
+.bk-toc a:hover { color: var(--accent); }
+.bk section { scroll-margin-top: 80px; }
+.bk-h { display: flex; align-items: baseline; gap: 18px; border-bottom: 1px solid var(--line-strong); padding-bottom: 16px; margin-bottom: 28px; }
+.bk-h span { font: 800 clamp(28px, 3vw, 40px)/1 var(--display); color: var(--muted-2); letter-spacing: -.03em; }
+.bk-h h2 { font-size: clamp(30px, 3.4vw, 48px); }
+.bk-intro { font-size: 18px; line-height: 1.5; max-width: 64ch; color: var(--ink-2); margin-bottom: 28px; }
+.bk-note { font-size: 15px; line-height: 1.5; color: var(--muted); }
+.bk-sub { font-size: 20px; margin: 36px 0 10px; }
+.bk-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 40px); }
+.bk-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 3vw, 32px); }
+.bk-3 h3, .bk-2 h3 { font-size: 20px; margin-bottom: 8px; }
+.bk-3 p, .bk-2 p { font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.bk-card { margin: 0; padding: clamp(20px, 2.4vw, 32px); border: 1px solid var(--line); }
+.bk-card.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.bk-card.light { background: var(--paper); }
+.bk-card figcaption { margin-top: 22px; font-size: 14px; color: inherit; opacity: .75; }
+.bk-card figcaption b { display: block; opacity: 1; font-size: 15px; margin-bottom: 2px; }
+.bk-logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.bk-logos .wide img { display: block; width: min(420px, 90%); margin: 36px auto 18px; }
+.bk-logos .bk-mark { display: block; width: 140px; margin: 10px auto 0; }
+.bk-clear { display: grid; place-items: center; padding: 30px 10px 26px; }
+.bk-clear-box { position: relative; padding: 34px; outline: 1px dashed rgba(179,42,32,.6); }
+.bk-clear-box img { display: block; width: 240px; outline: 1px solid rgba(16,17,13,.18); }
+.bk-clear-box i { position: absolute; background: rgba(179,42,32,.12); }
+.bk-clear-box i.t, .bk-clear-box i.b { left: 34px; right: 34px; height: 34px; }
+.bk-clear-box i.t { top: 0; } .bk-clear-box i.b { bottom: 0; }
+.bk-clear-box i.l, .bk-clear-box i.r { top: 34px; bottom: 34px; width: 34px; }
+.bk-clear-box i.l { left: 0; } .bk-clear-box i.r { right: 0; }
+.bk-clear-box i.t::after { content: "X"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 12px var(--sans); color: var(--red); }
+.bk-sizes { display: flex; align-items: flex-end; justify-content: center; gap: 34px; padding: 44px 10px 32px; }
+.bk-sizes span { display: grid; justify-items: center; gap: 10px; }
+.bk-sizes small { font: 500 12px var(--mono); color: var(--muted); }
+.bk-donts { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bk-donts li > div { height: 150px; display: grid; place-items: center; overflow: hidden; position: relative; }
+.bk-donts li > div::after { content: "✕"; position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; display: grid; place-items: center; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; }
+.bk-donts .dark { background: var(--ink); } .bk-donts .light { background: var(--paper); border: 1px solid var(--line); }
+.bk-donts img { width: 60%; }
+.bk-donts p { margin-top: 10px; font-size: 15px; font-weight: 600; }
+.bk-retype { font: 400 34px Georgia, serif; color: #efefec; }
+.bk-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.bk-sw { display: grid; gap: 4px; background: var(--paper); border: 1px solid var(--line); padding: 0 0 14px; }
+.bk-sw i { display: block; height: 110px; margin-bottom: 10px; }
+.bk-sw b, .bk-sw span, .bk-sw code { padding: 0 14px; }
+.bk-sw b { font-size: 16px; } .bk-sw span { font-size: 13px; color: var(--muted); }
+.bk-sw code { font: 500 13px var(--mono); }
+.bk-ratio { display: flex; height: 64px; border: 1px solid var(--line); margin-bottom: 12px; }
+.bk-ratio span { display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.bk-table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--paper); border: 1px solid var(--line); }
+.bk-table td, .bk-table th { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.bk-table th { font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.bk-table .pair { display: inline-grid; place-items: center; width: 34px; height: 26px; margin-right: 10px; font: 800 14px var(--display); border: 1px solid var(--line); }
+.bk-files td:last-child { text-align: right; white-space: nowrap; }
+.bk-files td b { margin-right: 6px; }
+.bk-face { border-top: 1px solid var(--line-strong); padding-top: 18px; }
+.bk-face span { display: block; font-size: 88px; line-height: 1; letter-spacing: -.03em; }
+.bk-face b { display: block; margin: 12px 0 6px; font-size: 18px; }
+.bk-spec { margin-top: 40px; border-top: 1px solid var(--line-strong); }
+.bk-spec > div { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: baseline; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.bk-spec small { font: 500 12px var(--mono); color: var(--muted); }
+.bk-ui { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-top: 32px; }
+.bk-label { font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; opacity: .6; margin-bottom: 16px; }
+.bk-verdicts { display: flex; flex-wrap: wrap; gap: 10px; }
+.bk-verdicts b { font: 800 18px var(--display); padding: 8px 14px; }
+.bk-verdicts .t { background: rgba(79,209,122,.16); color: #4fd17a; }
+.bk-verdicts .c { background: rgba(255,196,77,.16); color: #ffc44d; }
+.bk-verdicts .a { background: rgba(255,122,107,.16); color: #ff7a6b; }
+.bk-marks { list-style: none; display: grid; gap: 10px; font-size: 15px; }
+.bk-marks li { display: flex; align-items: center; gap: 10px; }
+.bk-marks i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; flex: none; }
+.bk-marks .ok { background: var(--green); } .bk-marks .warn { background: var(--amber); } .bk-marks .bad { background: var(--red); } .bk-marks .unk { background: var(--muted-2); }
+.bk-say { padding: 24px; border: 1px solid var(--line); }
+.bk-say.yes { border-top: 4px solid var(--green); } .bk-say.no { border-top: 4px solid var(--red); }
+.bk-say ul { list-style: none; display: grid; gap: 12px; margin-top: 10px; font-size: 17px; }
+.bk-say.yes li::before { content: "✓  "; color: var(--green); font-weight: 800; }
+.bk-say.no li::before { content: "✕  "; color: var(--red); font-weight: 800; }
+@media (max-width: 900px) {
+  .bk-3, .bk-2, .bk-logos, .bk-ui { grid-template-columns: 1fr; }
+  .bk-donts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bk-spec > div { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (max-width: 560px) { .bk-donts { grid-template-columns: 1fr; } .bk-files td:nth-child(2) { display: none; } }
+@media print {
+  .site-head, .site-foot, .bk-toc, .btn-row, .bk-files td:last-child, .bk-files th:last-child { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  section { padding: 36px 0; break-inside: avoid-page; }
+  .bk-h { break-after: avoid; }
+}
+</style>
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "verify402 brand guidelines", "description": "The verify402 brand kit: the verify[402] logo and mark, clearspace, misuse, colours, typography, UI and voice, with SVG and PNG downloads.", "url": "https://vex402.online/brand", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/", "logo": "https://vex402.online/assets/brand/verify402-mark-512.png"}}</script>
+</head>
+<body>
+
+<header class="site-head">
+  <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
+  <nav class="site-nav" aria-label="Primary">
+    <a href="/checks">Checks</a>
+    <a href="/preflight">Preflight</a>
+    <a href="/inspect">Inspect</a>
+    <a href="/directory">Directory</a>
+    <a href="/mcp">MCP</a>
+    <a href="/proof">Proof</a>
+    <a href="/activity">Activity</a>
+    <a href="/blog">Blog</a>
+    <a href="/board">Board</a>
+    <a href="/docs">Docs</a>
+  </nav>
+  <div class="site-actions">
+    <a class="site-status" href="/live"><span class="status-dot"></span><span data-block>snapshot · block —</span></a>
+    <a class="btn sm" href="/token">Check a token</a>
+    <details class="site-menu">
+      <summary>Menu</summary>
+      <nav aria-label="Menu">
+        <p class="menu-label">Start</p>
+        <a href="/preflight">Free gate</a>
+        <a href="/checks">Paid checks &amp; prices</a>
+        <a href="/start">Quickstart</a>
+        <a href="/mcp">MCP server</a>
+        <p class="menu-label">Explore</p>
+        <a href="/inspect">402 inspector</a>
+        <a href="/directory">402 directory</a>
+        <a href="/live">Live findings</a>
+        <a href="/activity">Activity</a>
+        <p class="menu-label">Trust</p>
+        <a href="/proof">Proof &amp; receipts</a>
+        <a href="/brand">Brand kit</a>
+        <a href="/board">Public board</a>
+        <a href="/audit">Payment review</a>
+        <a href="/testers">Tester kit</a>
+        <p class="menu-label">Project</p>
+        <a href="/blog">Blog</a>
+        <a href="/docs">Documentation</a>
+        <a href="/donate">Donate</a>
+        <a href="/sponsor">Sponsor hosting</a>
+        <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+
+<main class="bk">
+  <div class="wrap page-head">
+    <p class="eyebrow">Brand guidelines · v1.0 · December 2026</p>
+    <h1>verify<span class="bk-br">[</span>402<span class="bk-br">]</span>. Check before you sign.</h1>
+    <p class="lead">The name, the logo and the rules for using them. Everything here can be downloaded, and the rules on this page are the licence.</p>
+    <div class="btn-row" style="margin-top:28px">
+      <a class="btn accent" href="/assets/brand/verify402-brand-kit.zip" download>Download the kit (0.6 MB)</a>
+      <a class="btn ghost" href="/assets/brand/verify402-brand-guidelines.pdf" download>Guidelines PDF</a>
+    </div>
+    <nav class="bk-toc" aria-label="On this page">
+      <a href="#glance">00 At a glance</a><a href="#logo">01 Logo</a><a href="#misuse">02 Misuse</a><a href="#colour">03 Colour</a><a href="#type">04 Type</a><a href="#ui">05 UI</a><a href="#voice">06 Voice</a><a href="#assets">07 Assets</a>
+    </nav>
+  </div>
+
+  <section id="glance">
+    <div class="wrap">
+      <header class="bk-h"><span>00</span><h2>Brand at a glance</h2></header>
+      <div class="bk-3">
+        <div><h3>Positioning</h3><p>verify402 checks a payment or a token before money moves. People and AI agents get one plain answer and the facts behind it, in seconds, for cents.</p></div>
+        <div><h3>Personality</h3><p>Plain, exact and calm. We show what we found and how to check it yourself. We never hype, never promise profit and never tell anyone to buy.</p></div>
+        <div><h3>The name</h3><p><b>402</b> is the web's status code for "Payment Required". The brackets hold it up for inspection: the payment is the thing we check, before you sign it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="logo" class="soft">
+    <div class="wrap">
+      <header class="bk-h"><span>01</span><h2>The logo</h2></header>
+      <p class="bk-intro">One wordmark and one square mark. Both are drawn in Archivo ExtraBold with tight spacing; the brackets are the signature. Use the files from the kit, never retype the logo.</p>
+      <div class="bk-logos">
+        <figure class="bk-card dark wide"><img src="/assets/brand/verify402-logo-on-dark.svg" alt="verify[402] logo, light text with lime brackets"><figcaption><b>Primary</b> On ink. Light letters, lime brackets.</figcaption></figure>
+        <figure class="bk-card light wide"><img src="/assets/brand/verify402-logo-on-light.svg" alt="verify[402] logo in ink"><figcaption><b>On light</b> One colour, ink. Lime never sits on light backgrounds.</figcaption></figure>
+        <figure class="bk-card dark"><img class="bk-mark" src="/assets/brand/verify402-mark.svg" alt="[402] mark on ink"><figcaption><b>The mark</b> For avatars, app icons and favicons.</figcaption></figure>
+        <figure class="bk-card light"><img class="bk-mark" src="/assets/brand/verify402-mark-light.svg" alt="[402] mark on paper"><figcaption><b>The mark, light</b> When the surface around it is dark.</figcaption></figure>
+      </div>
+      <div class="bk-2" style="margin-top:28px">
+        <div class="bk-card light">
+          <div class="bk-clear"><div class="bk-clear-box"><img src="/assets/brand/verify402-logo-on-light.svg" alt=""><i class="t"></i><i class="r"></i><i class="b"></i><i class="l"></i></div></div>
+          <h3>Clearspace</h3>
+          <p>Keep an empty margin of <b>X</b> on every side, where X is the height of one bracket. No type, images or edges inside it.</p>
+        </div>
+        <div class="bk-card light">
+          <div class="bk-sizes">
+            <span><img src="/assets/brand/verify402-logo-on-light.svg" alt="" style="width:96px"><small>96 px</small></span>
+            <span><img src="/assets/brand/verify402-mark.svg" alt="" style="width:32px"><small>32 px</small></span>
+            <span><img src="/assets/favicon.svg" alt="" style="width:16px"><small>16 px</small></span>
+          </div>
+          <h3>Minimum size</h3>
+          <p>Wordmark: 96 px wide on screen, 25 mm in print. Mark: 32 px. Below 32 px use the favicon file, which is drawn heavier to stay readable.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="misuse">
+    <div class="wrap">
+      <header class="bk-h"><span>02</span><h2>Logo misuse</h2></header>
+      <p class="bk-intro">The logo is a fixed asset. These are the mistakes we see most.</p>
+      <ul class="bk-donts">
+        <li><div class="dark"><img src="/assets/brand/verify402-logo-on-dark.svg" alt="" style="transform:scaleX(1.45)"></div><p>Don't stretch or squash it</p></li>
+        <li><div class="dark"><img src="/assets/brand/verify402-logo-on-dark.svg" alt="" style="transform:rotate(-12deg)"></div><p>Don't rotate or tilt it</p></li>
+        <li><div class="dark"><img src="/assets/brand/verify402-logo-on-dark.svg" alt="" style="filter:hue-rotate(150deg) saturate(2)"></div><p>Don't recolour the brackets</p></li>
+        <li><div class="light"><img src="/assets/brand/verify402-logo-on-dark.svg" alt=""></div><p>Don't use lime or light letters on light backgrounds</p></li>
+        <li><div class="dark"><img src="/assets/brand/verify402-logo-on-dark.svg" alt="" style="filter:drop-shadow(0 6px 6px rgba(201,242,77,.7))"></div><p>Don't add shadows, glows or gradients</p></li>
+        <li><div class="dark"><span class="bk-retype">Verify 402</span></div><p>Don't retype it, drop the brackets or change them to ( ) or { }</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="colour" class="soft">
+    <div class="wrap">
+      <header class="bk-h"><span>03</span><h2>Colour</h2></header>
+      <p class="bk-intro">Ink and paper do almost all the work. Lime is a signal, used for the brackets and for the one action that matters on a screen.</p>
+      <div class="bk-swatches">
+        <div class="bk-sw"><i style="background:#10110d"></i><b>Ink</b><span>Background, text</span><code>#10110D</code><code>rgb(16, 17, 13)</code></div>
+        <div class="bk-sw"><i style="background:#efefec;box-shadow:inset 0 0 0 1px rgba(16,17,13,.14)"></i><b>Paper</b><span>Background, text on ink</span><code>#EFEFEC</code><code>rgb(239, 239, 236)</code></div>
+        <div class="bk-sw"><i style="background:#c9f24d"></i><b>Signal lime</b><span>Brackets, primary action</span><code>#C9F24D</code><code>rgb(201, 242, 77)</code></div>
+        <div class="bk-sw"><i style="background:#e5e5e0"></i><b>Soft</b><span>Alternate sections</span><code>#E5E5E0</code><code>rgb(229, 229, 224)</code></div>
+        <div class="bk-sw"><i style="background:#494c42"></i><b>Muted</b><span>Secondary text</span><code>#494C42</code><code>rgb(73, 76, 66)</code></div>
+      </div>
+      <h3 class="bk-sub">Verdict colours</h3>
+      <p class="bk-note">Used only for TRUST, CAUTION and AVOID and for the findings behind them, never for decoration. Each has a version for light and for dark surfaces.</p>
+      <div class="bk-swatches">
+        <div class="bk-sw"><i style="background:#1d6b39"></i><b>Trust</b><span>On light</span><code>#1D6B39</code><code>rgb(29, 107, 57)</code></div>
+        <div class="bk-sw"><i style="background:#895000"></i><b>Caution</b><span>On light</span><code>#895000</code><code>rgb(137, 80, 0)</code></div>
+        <div class="bk-sw"><i style="background:#b32a20"></i><b>Avoid</b><span>On light</span><code>#B32A20</code><code>rgb(179, 42, 32)</code></div>
+        <div class="bk-sw"><i style="background:#4fd17a"></i><b>Trust</b><span>On ink</span><code>#4FD17A</code><code>rgb(79, 209, 122)</code></div>
+        <div class="bk-sw"><i style="background:#ffc44d"></i><b>Caution</b><span>On ink</span><code>#FFC44D</code><code>rgb(255, 196, 77)</code></div>
+        <div class="bk-sw"><i style="background:#ff7a6b"></i><b>Avoid</b><span>On ink</span><code>#FF7A6B</code><code>rgb(255, 122, 107)</code></div>
+      </div>
+      <div class="bk-2" style="margin-top:36px">
+        <div>
+          <h3 class="bk-sub" style="margin-top:0">Usage ratio</h3>
+          <div class="bk-ratio" role="img" aria-label="Ink about 50 percent, paper about 40 percent, lime about 5 percent, verdict colours about 5 percent">
+            <span style="flex:50;background:#10110d;color:#efefec">Ink ~50%</span><span style="flex:40;background:#efefec;color:#10110d">Paper ~40%</span><span style="flex:5;background:#c9f24d"></span><span style="flex:5;background:linear-gradient(90deg,#1d6b39 33%,#895000 33% 66%,#b32a20 66%)"></span>
+          </div>
+          <p class="bk-note">Lime about 5%: brackets, the primary button, the active state. Verdict colours about 5%, and only where there is a verdict.</p>
+        </div>
+        <div>
+          <h3 class="bk-sub" style="margin-top:0">Accessibility (WCAG)</h3>
+          <table class="bk-table">
+            <tr><td><span class="pair" style="background:#efefec;color:#10110d">Aa</span> Ink on paper</td><td>16.5:1</td><td>AAA, all text</td></tr>
+            <tr><td><span class="pair" style="background:#10110d;color:#c9f24d">Aa</span> Lime on ink</td><td>14.7:1</td><td>AAA, all text</td></tr>
+            <tr><td><span class="pair" style="background:#c9f24d;color:#10110d">Aa</span> Ink on lime</td><td>14.7:1</td><td>AAA, buttons</td></tr>
+            <tr><td><span class="pair" style="background:#efefec;color:#494c42">Aa</span> Muted on paper</td><td>7.6:1</td><td>AAA, all text</td></tr>
+            <tr><td><span class="pair" style="background:#efefec;color:#b32a20">Aa</span> Avoid on paper</td><td>5.6:1</td><td>AA, all text</td></tr>
+            <tr><td><span class="pair" style="background:#efefec;color:#c9f24d">Aa</span> Lime on paper</td><td>1.1:1</td><td>Never</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="type">
+    <div class="wrap">
+      <header class="bk-h"><span>04</span><h2>Typography</h2></header>
+      <p class="bk-intro">Three free typefaces from Google Fonts, each with one job.</p>
+      <div class="bk-3">
+        <div class="bk-face"><span style="font-family:var(--display);font-weight:800">Aa</span><b>Archivo</b><p>Display: headlines, big numbers, the logo. ExtraBold 800, tracking −0.03 to −0.055em.</p></div>
+        <div class="bk-face"><span style="font-family:var(--sans)">Aa</span><b>Inter</b><p>Text: paragraphs, labels, buttons, tables. Regular 400 to Bold 700, line height 1.5.</p></div>
+        <div class="bk-face"><span style="font-family:var(--mono)">Aa</span><b>JetBrains Mono</b><p>Data: addresses, prices, hashes, code. Regular 400 to SemiBold 600.</p></div>
+      </div>
+      <div class="bk-spec">
+        <div><small>Display · Archivo 800 · 80</small><p style="font:800 clamp(40px,6vw,80px)/1 var(--display);letter-spacing:-.045em">Check before you sign.</p></div>
+        <div><small>H1 · Archivo 800 · 56</small><p style="font:800 clamp(32px,4.2vw,56px)/1.05 var(--display);letter-spacing:-.035em">Every detail, before money moves.</p></div>
+        <div><small>H2 · Archivo 800 · 32</small><p style="font:800 32px/1.1 var(--display);letter-spacing:-.025em">Can you sell it?</p></div>
+        <div><small>Body · Inter 400 · 18</small><p style="font:400 18px/1.5 var(--sans);max-width:60ch">Selling $1,000 of this token returns about $820 right now. The owner can still raise the sell tax.</p></div>
+        <div><small>Label · Inter 700 · 12 · uppercase</small><p style="font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase">Liquidity · Market cap · Full report</p></div>
+        <div><small>Data · JetBrains Mono 400 · 14</small><p style="font:400 14px var(--mono)">0xAeEF…f9cb · $0.000135 · 0.25 USDC</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ui" class="soft">
+    <div class="wrap">
+      <header class="bk-h"><span>05</span><h2>Iconography &amp; UI</h2></header>
+      <div class="bk-3">
+        <div><h3>Shapes</h3><p>Square corners everywhere (0 radius). 1 px hairlines in ink at 14% to separate things. No drop shadows, no gradients, no glass.</p></div>
+        <div><h3>One lime action</h3><p>Each screen has at most one lime button: the thing the person came to do. Other buttons are ink or outlined.</p></div>
+        <div><h3>Marks, not icons</h3><p>Findings use four marks: ✓ good, ! careful, ✗ problem, ? not checked. Other icons are simple line icons, 2 px stroke, in the text colour.</p></div>
+      </div>
+      <div class="bk-ui">
+        <div class="bk-card light">
+          <p class="bk-label">Buttons</p>
+          <div class="btn-row"><span class="btn accent">Get the report · $0.25</span><span class="btn">Run free check</span><span class="btn ghost">Guidelines PDF</span></div>
+        </div>
+        <div class="bk-card dark">
+          <p class="bk-label">Verdicts</p>
+          <div class="bk-verdicts"><b class="t">TRUST</b><b class="c">CAUTION</b><b class="a">AVOID</b></div>
+        </div>
+        <div class="bk-card light">
+          <p class="bk-label">Findings</p>
+          <ul class="bk-marks"><li><i class="ok">✓</i>You can sell it</li><li><i class="warn">!</i>Sell tax is 6%</li><li><i class="bad">✗</i>Owner can block wallets</li><li><i class="unk">?</i>Liquidity lock not checked</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="voice">
+    <div class="wrap">
+      <header class="bk-h"><span>06</span><h2>Voice &amp; tone</h2></header>
+      <div class="bk-2">
+        <div class="bk-say yes"><h3>We say</h3><ul>
+          <li>Check before you sign.</li>
+          <li>Selling $1,000 returns about $820 right now.</li>
+          <li>You were not charged.</li>
+          <li>We could not check this. Here is why.</li>
+          <li>TRUST is not "safe".</li>
+        </ul></div>
+        <div class="bk-say no"><h3>We avoid</h3><ul>
+          <li>100% safe! Zero risk!</li>
+          <li>This token will moon.</li>
+          <li>Military-grade AI security.</li>
+          <li>Oops! Something went wrong :(</li>
+          <li>Buy now before it's too late.</li>
+        </ul></div>
+      </div>
+      <p class="bk-note" style="margin-top:22px;max-width:70ch">Short sentences. Numbers instead of adjectives. Second person ("you") for people, plain facts for machines. No exclamation marks, no emoji in product text, never advice to buy or sell. When something fails, say what happened and whether money moved.</p>
+    </div>
+  </section>
+
+  <section id="assets" class="soft">
+    <div class="wrap">
+      <header class="bk-h"><span>07</span><h2>Assets</h2></header>
+      <table class="bk-table bk-files">
+        <thead><tr><th>File</th><th>Use</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Logo on dark</b> SVG</td><td>Primary logo, any screen size</td><td><a class="btn sm" href="/assets/brand/verify402-logo-on-dark.svg" download>Download</a></td></tr>
+          <tr><td><b>Logo on dark</b> PNG · 2000 px</td><td>Slides and documents, transparent</td><td><a class="btn sm" href="/assets/brand/verify402-logo-on-dark-2000.png" download>Download</a></td></tr>
+          <tr><td><b>Logo on light</b> SVG</td><td>Light pages and print, one colour</td><td><a class="btn sm" href="/assets/brand/verify402-logo-on-light.svg" download>Download</a></td></tr>
+          <tr><td><b>Logo on light</b> PNG · 2000 px</td><td>Slides and documents, transparent</td><td><a class="btn sm" href="/assets/brand/verify402-logo-on-light-2000.png" download>Download</a></td></tr>
+          <tr><td><b>Logo, white</b> SVG · PNG</td><td>On photos or colour you don't control</td><td><a class="btn sm" href="/assets/brand/verify402-logo-white.svg" download>SVG</a> <a class="btn sm" href="/assets/brand/verify402-logo-white-2000.png" download>PNG</a></td></tr>
+          <tr><td><b>Logo tile</b> SVG · PNG · 1600 px</td><td>Social cards and press, on ink</td><td><a class="btn sm" href="/assets/brand/verify402-logo-tile.svg" download>SVG</a> <a class="btn sm" href="/assets/brand/verify402-logo-tile-1600.png" download>PNG</a></td></tr>
+          <tr><td><b>Mark</b> SVG · PNG · 1024 / 512 / 180 px</td><td>Avatars, app icons, Apple touch icon</td><td><a class="btn sm" href="/assets/brand/verify402-mark.svg" download>SVG</a> <a class="btn sm" href="/assets/brand/verify402-mark-1024.png" download>PNG</a></td></tr>
+          <tr><td><b>Mark, light</b> SVG · PNG · 1024 px</td><td>Avatars on dark surfaces</td><td><a class="btn sm" href="/assets/brand/verify402-mark-light.svg" download>SVG</a> <a class="btn sm" href="/assets/brand/verify402-mark-light-1024.png" download>PNG</a></td></tr>
+          <tr><td><b>Full kit</b> ZIP · 0.6 MB</td><td>Every file above plus the guidelines PDF</td><td><a class="btn sm accent" href="/assets/brand/verify402-brand-kit.zip" download>Download</a></td></tr>
+        </tbody>
+      </table>
+      <p class="bk-note" style="margin-top:22px;max-width:72ch">The verify402 name and logo belong to verify402. You may use them to refer or link to verify402, in articles, directories, integrations and partner pages, following the rules above. Don't use them to suggest that we endorse your product, and don't combine them with your own logo into a new one.</p>
+    </div>
+  </section>
+</main>
+
+
+<footer class="site-foot">
+  <div class="foot-mark" aria-hidden="true">verify<span>[402]</span></div>
+  <div class="foot-links">
+    <div>
+      <h2>Product</h2>
+      <a href="/inspect">402 inspector</a>
+      <a href="/directory">402 directory</a>
+      <a href="/preflight">Preflight gate</a>
+      <a href="/checks">The six checks</a>
+      <a href="/mcp">MCP server</a>
+      <a href="/live">Live findings</a>
+      <a href="/activity">Activity</a>
+      <a href="/testers">Tester kit</a>
+      <a href="/blog">Blog</a>
+      <a href="/start">Quickstart</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="/proof">Proof &amp; receipts</a>
+      <a href="/brand">Brand kit</a>
+      <a href="/docs">Documentation</a>
+      <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open-source client &amp; gate</a>
+      <a href="https://github.com/x402-foundation/x402/issues/3847" rel="noopener">x402 proposal</a>
+    </div>
+    <div>
+      <h2>For machines</h2>
+      <a href="/.well-known/verify402.json">Service manifest</a>
+      <a href="/openapi.json">OpenAPI 3.1</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/findings">/findings</a>
+      <a href="/blog/rss.xml">RSS</a>
+    </div>
+    <div>
+      <h2>For teams</h2>
+      <p class="foot-note">Embedding a pre-signing check in a wallet, agent, or treasury workflow?</p>
+      <a href="mailto:a32116150@gmail.com?subject=verify402%20walkthrough">Talk to the builder</a>
+      <a href="https://www.npmjs.com/package/verify402-mcp" target="_blank" rel="noopener">npm package</a>
+    </div>
+  </div>
+  <p class="foot-legal">verify402 is a measurement service, not financial advice. It does not promise profit, find trades, or manage money. Analysis reads mainnet chain data. The mainnet service is at vex402.online. Prices are per call, paid in USDC over x402; /preflight and /inspect are free.</p>
+</footer>
+
+<script src="/assets/site.js"></script>
+</body>
+</html>
