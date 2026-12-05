@@ -238,6 +238,9 @@ test("pay page: token preview shows name, logo and market facts; only Dexscreene
   assert.match(html, /\$29\.1k/);
   assert.match(html, /data-live="price"/);
   assert.match(html, /Live price/);
+  assert.doesNotMatch(html, /<iframe/, "no pair address: no chart");
+  const withChart = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview: { ...preview, pair: "0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8" } });
+  assert.match(withChart, /<iframe[^>]+sandbox="allow-scripts[^"]*"[^>]*src="https:\/\/dexscreener\.com\/base\/0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8\?embed=1/s);
   assert.match(html, /class="chg up">\+4\.2% 5m/);
   assert.match(html, /class="chg down">-12\.0% 1h/);
   assert.match(html, /basescan\.org\/address\/0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb/);

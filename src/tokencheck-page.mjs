@@ -192,6 +192,12 @@ export const WEB_STYLE = `<style>
 .tk-safe { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; background: var(--green-soft); padding: 14px 16px; font-size: 15px; }
 .tk-safe b { display: block; }
 .pay-head h1 { font-size: clamp(36px, 5vw, 64px); }
+.pay-head.has-chart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 56px); align-items: center; max-width: none; }
+.pay-head.has-chart h1 { font-size: clamp(34px, 4.2vw, 56px); }
+.pay-chart { margin: 0; border: 1px solid rgba(239,239,236,.18); background: #0b0b0a; }
+.pay-chart iframe { display: block; width: 100%; height: clamp(320px, 34vw, 440px); border: 0; }
+.pay-chart figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: rgba(239,239,236,.6); border-top: 1px solid rgba(239,239,236,.12); }
+@media (max-width: 900px) { .pay-head.has-chart { grid-template-columns: 1fr; } .pay-chart iframe { height: 340px; } }
 .pay-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 28px; font-size: 15px; color: rgba(239,239,236,.55); }
 .pay-steps li { display: inline-flex; align-items: center; gap: 10px; }
 .pay-steps li span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(239,239,236,.35); font: 700 13px var(--sans); }
@@ -280,7 +286,17 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
     : `<div class="pay-token"><span class="pay-ico" aria-hidden="true">?</span>
         <div><b>${esc(CHAIN_NAME[chain] ?? chain)} token</b><span class="pay-addr mono">${esc(address)}</span></div></div>
       <p class="small muted">We found no market data for this token yet (very new, or not trading). You can still check it: the report says what could be read and what could not.</p>`;
-  return `${TOKEN_STYLE}${WEB_STYLE}<div class="wrap page-head pay-head">
+  // Live candles from Dexscreener (updates on every trade), 1-minute candles in
+  // USD. Sandboxed: it can run its own chart but cannot touch this page.
+  const chart = p?.pair
+    ? `<figure class="pay-chart">
+        <iframe title="Live price chart of ${esc(sym ?? "this token")}" loading="eager" referrerpolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          src="https://dexscreener.com/${esc(chain)}/${esc(p.pair)}?embed=1&amp;loadChartSettings=0&amp;trades=0&amp;tabs=0&amp;info=0&amp;chartLeftToolbar=0&amp;chartDefaultOnMobile=1&amp;chartTheme=dark&amp;theme=dark&amp;chartStyle=1&amp;chartType=usd&amp;interval=1"></iframe>
+        <figcaption><span class="live-dot" aria-hidden="true"></span>Live chart, 1-minute candles · data by Dexscreener</figcaption>
+      </figure>`
+    : "";
+  return `${TOKEN_STYLE}${WEB_STYLE}<div class="wrap page-head pay-head${chart ? " has-chart" : ""}"><div class="pay-head-text">
     <p class="eyebrow">Token report · ${esc(WEB_REPORT_PRICE)}</p>
     <h1>${title}</h1>
     <p class="lead">Sign one ${esc(WEB_REPORT_PRICE)} payment and get one plain answer, TRUST, CAUTION or AVOID, with every detail. Your report opens in about 10 seconds.</p>
@@ -289,7 +305,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
       <li data-step="2"><span>2</span>Sign ${esc(WEB_REPORT_PRICE)} in USDC</li>
       <li data-step="3"><span>3</span>Read your report</li>
     </ol>
-  </div>
+  </div>${chart}</div>
   <section class="tight"><div class="wrap pay-grid">
     <div class="tk-pay-box" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}">
       <p class="eyebrow" style="color:var(--muted)">You are checking</p>

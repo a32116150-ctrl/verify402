@@ -393,6 +393,8 @@ const CONTENT_SECURITY_POLICY = [
   // Token logos on /token/pay and the token report come from Dexscreener's CDN.
   "img-src 'self' data: https://mcprush.com https://cdn.dexscreener.com https://dd.dexscreener.com",
   "connect-src 'self'",
+  // The live price chart on /token/pay is Dexscreener's embed (sandboxed iframe).
+  "frame-src https://dexscreener.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

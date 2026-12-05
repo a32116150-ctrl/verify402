@@ -449,6 +449,7 @@ export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Da
         priceUsd: Number(best.priceUsd) || null,
         liquidityUsd: best.liquidity?.usd ?? null,
         mcapUsd: best.marketCap ?? best.fdv ?? null,
+        pair: /^[A-Za-z0-9]{32,66}$/.test(best.pairAddress ?? "") ? best.pairAddress : null,
         change5m: Number.isFinite(best.priceChange?.m5) ? best.priceChange.m5 : null,
         change1h: Number.isFinite(best.priceChange?.h1) ? best.priceChange.h1 : null,
         createdAt: best.pairCreatedAt ? new Date(best.pairCreatedAt).toISOString() : null,
