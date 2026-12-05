@@ -70,9 +70,9 @@ import { loadAccuracy, renderAccuracyPage } from "./accuracy.mjs";
 import { loadAggregators, publicView, renderIndexPage, renderDetailPage } from "./aggregators.mjs";
 import {
   runTokenCheck, extractToken, detectChain, settleInvoice, getInvoice, invoiceView, payTo, scanPayments, openInvoices,
-  botLink, checkReportSig,
+  botLink, checkReportSig, reportUrl,
 } from "./tokencheck.mjs";
-import { renderTokenHome, renderTokenResult, renderTokenPro, renderInvoicePage, renderOpenInTelegram } from "./tokencheck-page.mjs";
+import { renderTokenHome, renderTokenResult, renderTokenPro, renderInvoicePage, renderOpenInTelegram, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -229,6 +229,8 @@ const DEPTH_PRICE = process.env.DEPTH_PRICE || PRICE_DEFAULTS.depth;
 const ASSURE_PRICE = process.env.ASSURE_PRICE || PRICE_DEFAULTS.assure;
 // Contract watch: one payment covers one contract for WATCH_DAYS.
 const WATCH_PRICE = process.env.WATCH_PRICE || PRICE_DEFAULTS.watch;
+// One full token report bought on the website (/token/pay) with a browser wallet.
+const TOKEN_REPORT_PRICE = WEB_REPORT_PRICE;
 
 // `/assure` is only honest when the bundle costs no more than buying its checks
 // one by one. These parse the same constants the rest of the file uses, so a
@@ -1125,6 +1127,29 @@ app.use(async (req, res, next) => {
   }
 });
 
+// Website token report: the token is validated BEFORE the payment wall, so a
+// visitor never pays for an address we cannot check. Same parser as the handler.
+function tokenReportInput(body) {
+  const chain = String(body?.chain ?? "").toLowerCase().trim();
+  const raw = String(body?.address ?? "").trim();
+  if (!["solana", "base", "bsc"].includes(chain)) throw new HttpError(400, "invalid_chain", "chain must be solana, base or bsc");
+  if (chain === "solana" ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw) : !/^0x[0-9a-fA-F]{40}$/.test(raw)) {
+    throw new HttpError(400, "invalid_address", chain === "solana" ? "that is not a Solana token address" : "that is not a token contract address (0x followed by 40 characters)");
+  }
+  return { chain, address: chain === "solana" ? raw : raw.toLowerCase() };
+}
+app.use((req, res, next) => {
+  if (req.method !== "POST" || req.path.replace(/\/+$/, "") !== "/token/report") return next();
+  const body = req.body || {};
+  if (!Object.keys(body).length) return next();
+  try {
+    tokenReportInput(body);
+    return next();
+  } catch (e) {
+    return paidCatch(req, res, e);
+  }
+});
+
 // Middleware stays compiled but UNMOUNTED in bypass mode: one loud warning,
 // no protection, and no possibility of the two configs disagreeing.
 if (!BYPASS_PAYMENT) app.use(
@@ -1324,6 +1349,13 @@ if (!BYPASS_PAYMENT) app.use(
             },
           }),
         },
+      },
+      "POST /token/report": {
+        accepts: accepts(TOKEN_REPORT_PRICE),
+        iconUrl: "https://vex402.online/logo-400.png",
+        description:
+          "One full memecoin report for a person, bought on the website with a browser wallet: TRUST / CAUTION / AVOID in plain words, sell quotes, taxes, owner controls, top holders and the creator, for a Solana, Base or BNB Chain token. Returns a link to the report, valid 14 days.",
+        mimeType: "application/json",
       },
       "POST /watch": {
         accepts: accepts(WATCH_PRICE),
@@ -2592,7 +2624,30 @@ app.get("/token/check", (req, res) => {
   const found = extractToken(req.query.q);
   if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
   const chain = detectChain(found.address, req.query.chain || (found.guessed ? "" : found.chain)) ?? found.chain;
+  if (req.query.via === "web") return res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
   res.redirect(302, botLink(chain, found.address));
+});
+// Website report, step 1: the pay page (the wallet step runs in /assets/token-pay.js).
+app.get("/token/pay/:chain/:address", (req, res, next) => {
+  let input;
+  try { input = tokenReportInput(req.params); } catch { return next(); }
+  tokenPage(res, renderTokenPay(input.chain, input.address), "/token", { noindex: true, title: "Get the full token report — verify402" });
+});
+// Website report, step 2: paid through x402 above. The engine check runs here;
+// a failed check answers >= 400 so the payment is never settled (no charge).
+app.post("/token/report", async (req, res) => {
+  try {
+    const { chain, address } = tokenReportInput(req.body);
+    const r = await runTokenCheck({ chain, address });
+    if (!r?.ok) {
+      const status = r?.kind === "bad_request" ? 400 : 503;
+      return paidFail(req, res, status, status === 400 ? "bad_request" : "unavailable", r?.error || "the token checker could not read this token right now");
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ ok: true, verdict: r.verdict?.level ?? null, url: reportUrl(chain, address, { web: true }) });
+  } catch (e) {
+    return paidCatch(req, res, e);
+  }
 });
 app.get("/token/pro", (_req, res) => {
   tokenPage(res, renderTokenPro(), "/token/pro", { title: "verify402 Pro — memecoin checks in Telegram" });
@@ -2620,7 +2675,7 @@ app.get("/token/:chain/:address", async (req, res, next) => {
   if (!link) return tokenPage(res, renderOpenInTelegram(chain, address), "/token", { noindex: true, title: "Check this token in Telegram — verify402" });
   const r = await runTokenCheck({ chain, address });
   const title = r?.ok ? `${r.token?.symbol ? `$${r.token.symbol}` : "Token"} report: ${r.verdict.label} — verify402` : "Token report — verify402";
-  tokenPage(res, renderTokenResult(r, { full: link.pro }), `/token/${chain}/${address}`, { noindex: true, title });
+  tokenPage(res, renderTokenResult(r, { full: link.pro, web: link.web }), `/token/${chain}/${address}`, { noindex: true, title });
 });
 // Background: match incoming USDC to open Pro invoices every 20 s (only when some are open).
 if (process.env.TEST_OFFLINE !== "1") {

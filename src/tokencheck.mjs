@@ -127,19 +127,23 @@ function reportSecret() {
 }
 const REPORT_LINK_DAYS = 14;
 const sig = (chain, address, exp, tier) => createHmac("sha256", reportSecret()).update(`${chain}|${address}|${exp}|${tier}`).digest("base64url").slice(0, 22);
-/** A report link that works for 14 days for anyone who has it. It carries the plan it was made for (f = free, p = Pro). */
-export function reportUrl(chain, address, { pro = false, now = Date.now() } = {}) {
+/**
+ * A report link that works for 14 days for anyone who has it. It carries the
+ * plan it was made for: f = free, p = Pro (both from the Telegram bot),
+ * w = one report paid on the website (full report, website wording).
+ */
+export function reportUrl(chain, address, { pro = false, web = false, now = Date.now() } = {}) {
   const exp = Math.floor(now / 1000 + REPORT_LINK_DAYS * 86400).toString(36);
-  const tier = pro ? "p" : "f";
+  const tier = web ? "w" : pro ? "p" : "f";
   return `${SITE_URL}/token/${chain}/${address}?r=${exp}.${tier}.${sig(chain, address, exp, tier)}`;
 }
-/** Returns { pro } for a valid, unexpired report link, otherwise null. */
+/** Returns { pro, web } for a valid, unexpired report link, otherwise null. */
 export function checkReportSig(chain, address, r, now = Date.now()) {
   const [exp, tier, s] = String(r ?? "").split(".");
-  if (!exp || !s || !["p", "f"].includes(tier) || parseInt(exp, 36) * 1000 < now) return null;
+  if (!exp || !s || !["p", "f", "w"].includes(tier) || parseInt(exp, 36) * 1000 < now) return null;
   const want = Buffer.from(sig(chain, address, exp, tier));
   const got = Buffer.from(s);
-  return want.length === got.length && timingSafeEqual(want, got) ? { pro: tier === "p" } : null;
+  return want.length === got.length && timingSafeEqual(want, got) ? { pro: tier !== "f", web: tier === "w" } : null;
 }
 
 /** Give back a free check that produced no result (engine busy, bad address). */

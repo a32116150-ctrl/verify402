@@ -76,9 +76,160 @@ function formHtml(value = "", chain = "", { light = false } = {}) {
       <input id="tk-q" type="text" name="q" value="${esc(value)}" placeholder="Paste a token address or a Dexscreener / pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" required>
       <label class="sr-only" for="tk-c">Chain</label>
       <select id="tk-c" name="chain">${opt("", "Auto")}${opt("solana", "Solana")}${opt("base", "Base")}${opt("bsc", "BNB Chain")}</select>
-      <button class="btn" type="submit">${TG_ICON}Check in Telegram</button>
+      <button class="btn" type="submit" name="via" value="web">Full report here · ${esc(WEB_REPORT_PRICE)}</button>
+      <button class="btn ghost" type="submit">${TG_ICON}Free in Telegram</button>
     </form>
-    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Opens @${esc(BOT_USERNAME)} with your token already loaded. ${FREE_DAILY} free checks a day, no sign-up. Solana, Base and BNB Chain.</p>`;
+    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Full report here: pay ${esc(WEB_REPORT_PRICE)} in USDC from your wallet, no sign-up. Free in Telegram: opens @${esc(BOT_USERNAME)} with your token loaded, ${FREE_DAILY} checks a day. Solana, Base and BNB Chain.</p>`;
+}
+
+// ── website report: one paid check, plain words first ───────────────────
+export const WEB_REPORT_PRICE = `$${Number(String(process.env.TOKEN_REPORT_PRICE || "$0.25").replace(/[^0-9.]/g, "")).toFixed(2)}`;
+
+// The engine's four levels, told as the three words the rest of verify402 uses.
+const WORD = {
+  high_risk: { word: "AVOID", cls: "lv-high_risk" },
+  risky: { word: "AVOID", cls: "lv-high_risk" },
+  caution: { word: "CAUTION", cls: "lv-caution" },
+  no_major_flags: { word: "TRUST", cls: "lv-no_major_flags" },
+};
+// What an owner can still do, in a few words each (finding code -> phrase).
+const POWER = {
+  mint: "print new tokens", freeze: "freeze your tokens", blacklist: "block wallets from selling",
+  pausable: "pause all trading", balance_change: "change wallet balances", hidden_owner: "keep hidden control",
+  take_back: "take back ownership", proxy: "replace the contract's code", selfdestruct: "destroy the contract",
+};
+// Cents under $1,000, so "$100 gets you $99.57" shows the real loss instead of rounding it away.
+const usd = (n) => `$${Number(n).toLocaleString("en-US", n < 1000 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`;
+const pctText = (n) => `${Number(n) >= 10 ? Math.round(n) : Number(n).toFixed(1).replace(/\.0$/, "")}%`;
+
+/**
+ * The top of the website report: one word, one sentence, and at most four
+ * lines a non-technical buyer can act on. Every line comes from a measured
+ * fact in the report below; anything not measured says so ("not checked").
+ * state: ok | warn | bad | unknown
+ */
+export function reportSummary(r) {
+  const has = (code) => r.findings?.find((f) => f.code === code);
+  const v = WORD[r.verdict?.level] ?? WORD.caution;
+  const sentence = v.word === "TRUST"
+    ? "No major red flags found. That is not a guarantee: tokens can still lose value."
+    : r.verdict?.headline ?? "";
+  const lines = [];
+
+  // 1. Can you sell it?
+  const sell = r.sell ?? [];
+  const s100 = sell.find((x) => x.usd === 100 && x.ok);
+  const s1k = sell.find((x) => x.usd === 1000 && x.ok);
+  const onCurve = r.launch?.curve && !r.launch.curve.complete;
+  if (has("honeypot")) lines.push({ state: "bad", text: "You probably can't sell it: a test sale failed" });
+  else if (has("no_sell_route")) lines.push({ state: "bad", text: "No way to sell it was found right now" });
+  else if (has("cannot_sell_all")) lines.push({ state: "bad", text: "You may not be able to sell all of it" });
+  else if (s1k && s1k.lossPct >= 15) lines.push({ state: "bad", text: `You can sell, but selling $1,000 loses ${pctText(s1k.lossPct)}: the market is thin` });
+  else if (s1k && s1k.lossPct >= 5) lines.push({ state: "warn", text: `You can sell it, but selling $1,000 loses ${pctText(s1k.lossPct)}` });
+  else if (s100) lines.push({ state: "ok", text: `You can sell it: selling $100 gets you about ${usd(s100.receiveUsd)} back` });
+  else lines.push({ state: "unknown", text: onCurve ? "Selling not tested: it still trades on its launch curve" : "Selling was not tested this time" });
+
+  // 2. Hidden tax (Base and BNB; Solana tokens have no buy/sell tax switch)
+  if (r.evm) {
+    const buy = r.evm.buyTaxPct, sellTax = r.evm.sellTaxPct;
+    const top = Math.max(buy ?? 0, sellTax ?? 0);
+    const raise = r.evm.taxChangeable ? ", and the owner can raise it" : "";
+    if (buy == null && sellTax == null) lines.push({ state: r.evm.taxChangeable ? "bad" : "unknown", text: r.evm.taxChangeable ? "The owner can change the tax at any time" : "Tax was not measured this time" });
+    else if (top === 0) lines.push({ state: r.evm.taxChangeable ? "bad" : "ok", text: `No tax when you buy or sell${raise}` });
+    else {
+      const which = (sellTax ?? 0) >= (buy ?? 0) ? `You pay ${pctText(sellTax)} tax when you sell` : `You pay ${pctText(buy)} tax when you buy`;
+      lines.push({ state: top >= 10 || raise ? "bad" : "warn", text: `${which}${raise}` });
+    }
+  }
+
+  // 3. What the owner can still do
+  const powers = Object.keys(POWER).filter((code) => {
+    const f = has(code);
+    return f && ["critical", "high", "medium"].includes(f.severity);
+  }).map((code) => POWER[code]);
+  if (has("closed_source")) powers.push("hide what the code does");
+  if (powers.length) {
+    const list = powers.length > 3 ? `${powers.slice(0, 3).join(", ")} and more` : powers.join(", ").replace(/, ([^,]*)$/, " and $1");
+    lines.push({ state: "bad", text: `The owner can still ${list}` });
+  } else if (r.evm || r.permissions) {
+    lines.push({ state: "ok", text: "No owner controls found that could hurt you" });
+  } else {
+    lines.push({ state: "unknown", text: "Owner controls were not checked this time" });
+  }
+
+  // 4. Who holds it
+  const top10 = r.holders?.top10WalletPct;
+  const dev = r.dev?.holdingPct;
+  const devText = dev != null && dev >= 5 ? `; the creator holds ${pctText(dev)}` : "";
+  if (top10 == null) lines.push({ state: "unknown", text: "Holder list was not available this time" });
+  else if (top10 >= 50) lines.push({ state: "bad", text: `10 wallets own ${pctText(top10)}: they could crash the price${devText}` });
+  else if (top10 >= 30 || devText) lines.push({ state: "warn", text: `10 wallets own ${pctText(top10)}${devText}` });
+  else lines.push({ state: "ok", text: `Well spread: the top 10 wallets own ${pctText(top10)}` });
+
+  return { word: v.word, cls: v.cls, sentence, lines };
+}
+
+const MARK = { ok: "✓", warn: "!", bad: "✗", unknown: "?" };
+const MARK_LABEL = { ok: "Good", warn: "Careful", bad: "Problem", unknown: "Not checked" };
+export const WEB_STYLE = `<style>
+.tk-sum { border: 1px solid var(--line-strong); padding: clamp(22px, 3.4vw, 38px); display: grid; gap: 14px; }
+.tk-sum .word { display: inline-flex; align-items: center; gap: 14px; font: 800 clamp(40px, 6vw, 68px)/.95 var(--display); letter-spacing: -.04em; }
+.tk-sum .word .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; }
+.tk-sum > p { font-size: clamp(18px, 1.6vw, 21px); max-width: 60ch; font-weight: 500; }
+.tk-lines { list-style: none; display: grid; gap: 0; margin-top: 6px; border-top: 1px solid rgba(17,17,14,.14); }
+.tk-lines li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(17,17,14,.14); font-size: 18px; font-weight: 500; }
+.tk-lines .m { width: 30px; height: 30px; display: grid; place-items: center; font: 800 16px/1 var(--sans); border-radius: 50%; color: #fff; }
+.tk-lines .m-ok { background: var(--green); } .tk-lines .m-warn { background: var(--amber); } .tk-lines .m-bad { background: var(--red); }
+.tk-lines .m-unknown { background: transparent; color: var(--muted); border: 2px solid var(--line-strong); }
+.tk-sum .when { font-size: 14px; color: var(--ink-2); }
+.tk-pay-box { border: 1px solid var(--line-strong); background: #fff; padding: clamp(22px, 3vw, 34px); display: grid; gap: 16px; max-width: 760px; }
+.tk-pay-box .price { font: 800 clamp(34px, 4vw, 48px)/1 var(--display); letter-spacing: -.03em; }
+.tk-pay-box ul { padding-left: 18px; display: grid; gap: 6px; font-size: 16px; }
+.tk-pay-box .btn { justify-self: start; min-height: 54px; font-size: 17px; }
+.tk-pay-box .btn[disabled] { opacity: .6; cursor: progress; }
+#tk-status { min-height: 1.5em; font-weight: 600; font-size: 16px; }
+#tk-status[data-state="bad"] { color: var(--red); }
+#tk-status[data-state="good"] { color: var(--green); }
+.tk-safe { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; background: var(--green-soft); padding: 14px 16px; font-size: 15px; }
+.tk-safe b { display: block; }
+@media (max-width: 760px) { .tk-lines li { font-size: 16px; } }
+</style>`;
+
+function summaryHtml(r) {
+  const s = reportSummary(r);
+  return `<div class="tk-sum ${s.cls}">
+      <span class="word"><span class="dot" aria-hidden="true"></span>${esc(s.word)}</span>
+      <p>${esc(s.sentence)}</p>
+      <ul class="tk-lines">${s.lines.map((l) => `<li><span class="m m-${l.state}" role="img" aria-label="${MARK_LABEL[l.state]}">${MARK[l.state]}</span><span>${esc(l.text)}</span></li>`).join("")}</ul>
+      <p class="when">Checked ${esc(r.checkedAt.slice(0, 16).replace("T", " "))} UTC. Prices and holders change: check again right before you trade. Every detail is below.</p>
+    </div>`;
+}
+
+/** The pay step: one $0.25 USDC payment from the visitor's own wallet, then the report. */
+export function renderTokenPay(chain, address) {
+  return `${TOKEN_STYLE}${WEB_STYLE}${head("Get the full report for this token.",
+    `Pay ${esc(WEB_REPORT_PRICE)} in USDC from your wallet. The report opens as soon as the payment goes through, usually within 15 seconds.`,
+    `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.75)">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono" style="overflow-wrap:anywhere">${esc(address)}</span></p>`)}
+  <section class="tight"><div class="wrap tk-grid2" style="align-items:start">
+    <div class="tk-pay-box" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}">
+      <span class="price">${esc(WEB_REPORT_PRICE)} <span style="font:600 16px var(--sans);letter-spacing:0;color:var(--muted)">USDC on Base, one report</span></span>
+      <button class="btn" id="tk-pay" type="button">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
+      <p id="tk-status" aria-live="polite"></p>
+      <div class="tk-safe"><span aria-hidden="true">✓</span><div><b>You sign one payment of ${esc(WEB_REPORT_PRICE)}, nothing else.</b>No token approval and no access to the rest of your wallet. You don't need ETH for fees. If the check fails, you are not charged.</div></div>
+      <p class="small muted">Works with MetaMask, Coinbase Wallet, Rabby, Phantom and other browser wallets. On a phone, open this page inside your wallet app's browser.</p>
+      <p class="small muted">No wallet or no USDC on Base? <a class="textlink" href="${esc(botLink(chain, address))}" rel="noopener">Check it free in Telegram</a> instead.</p>
+    </div>
+    <div>
+      <h2 style="font-size:clamp(24px,2.4vw,32px)">What you get.</h2>
+      <ul class="tk-find">
+        <li><span class="sev sev-good">Verdict</span><div><h3>TRUST, CAUTION or AVOID</h3><p>One word, one sentence, and four plain lines: can you sell, hidden tax, what the owner can still do, who holds it.</p></div></li>
+        <li><span class="sev sev-good">Exit</span><div><h3>What selling really pays</h3><p>Live sell quotes at $100, $1,000 and $5,000 and how much thin liquidity costs you.</p></div></li>
+        <li><span class="sev sev-good">Details</span><div><h3>Every finding, in plain words</h3><p>Contract controls, top holders, the creator's wallet and launch, with links to check each one yourself.</p></div></li>
+        <li><span class="sev sev-good">Share</span><div><h3>A link that works for 14 days</h3><p>Send it to a friend or come back later; it re-checks the token when opened.</p></div></li>
+      </ul>
+    </div>
+  </div></section>
+  <script type="module" src="/assets/token-pay.js"></script>`;
 }
 
 const TG_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="margin-right:8px;vertical-align:-3px"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>`;
@@ -117,7 +268,7 @@ function telegramMock() {
 
 export function renderTokenHome() {
   return `${TOKEN_STYLE}${head("Check a memecoin before you trade it.",
-    "Paste a token. In a few seconds the verify402 Telegram bot gives you one plain answer, and the reasons: can you sell it, who holds it, what the creator did before, and what the contract lets them do.",
+    `Paste a token. You get one plain answer and the reasons: can you sell it, is there a hidden tax, what the owner can still do and who holds it. Get the full report right here for ${WEB_REPORT_PRICE} with your wallet, or a free check in our Telegram bot.`,
     formHtml())}
   <section class="tight"><div class="wrap tk-grid2" style="align-items:center">
     <div>
@@ -174,7 +325,7 @@ export function renderOpenInTelegram(chain, address) {
 
 const SEV_TEXT = { critical: "Danger", high: "Warning", medium: "Caution", low: "Note", info: "Info", good: "Good" };
 
-export function renderTokenResult(r, { full = false, input = "" } = {}) {
+export function renderTokenResult(r, { full = false, web = false, input = "" } = {}) {
   if (!r?.ok) {
     const got = String(input ?? "").slice(0, 200);
     const seen = got ? `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.7)">We received: <span class="mono" style="overflow-wrap:anywhere">${esc(got)}</span> (${got.length} characters). A Solana address is 32 to 44 letters and digits; an EVM address is 0x followed by 40.</p>` : "";
@@ -228,22 +379,24 @@ export function renderTokenResult(r, { full = false, input = "" } = {}) {
     </div>
   </div></section>`;
 
-  return `${TOKEN_STYLE}${head(name,
+  return `${TOKEN_STYLE}${web ? WEB_STYLE : ""}${head(name,
     `${esc(CHAIN_NAME[r.chain])} · <span class="mono" style="font-size:.8em">${esc(short(r.address))}</span> · checked ${esc(r.checkedAt.slice(11, 16))} UTC`,
     `<p class="small" style="margin-top:18px">${links}</p>`)}
   <section class="tight" style="padding-bottom:0"><div class="wrap">
-    <div class="tk-share"><span>Report from the verify402 Telegram bot · ${full ? "Pro" : "Free"} · checked ${esc(r.checkedAt.slice(0, 16).replace("T", " "))} UTC. Prices move: re-check before you trade.</span><a class="btn sm" href="${esc(botLink(r.chain, r.address))}" rel="noopener">${TG_ICON}Re-check in Telegram</a></div>
+    ${web
+      ? `<div class="tk-share"><span>Your paid report · this link works for 14 days and re-checks the token each time you open it: save it or share it.</span><a class="btn sm" href="#another">Check another token</a></div>`
+      : `<div class="tk-share"><span>Report from the verify402 Telegram bot · ${full ? "Pro" : "Free"} · checked ${esc(r.checkedAt.slice(0, 16).replace("T", " "))} UTC. Prices move: re-check before you trade.</span><a class="btn sm" href="${esc(botLink(r.chain, r.address))}" rel="noopener">${TG_ICON}Re-check in Telegram</a></div>`}
   </div></section>
   <section class="tight"><div class="wrap">
-    <div class="tk-verdict lv-${esc(r.verdict.level)}">
+    ${web ? summaryHtml(r) : `<div class="tk-verdict lv-${esc(r.verdict.level)}">
       <span class="lvl"><span class="dot" aria-hidden="true"></span>${esc(LEVEL_LABEL[r.verdict.level])}</span>
       <p>${esc(r.verdict.headline)}</p>
-    </div>
+    </div>`}
     <div class="tk-facts">
       ${fact(price(m.priceUsd), "Price")}${fact(money(m.mcapUsd), "Market cap")}${fact(money(m.liquidityUsd), "Liquidity")}
       ${fact(money(m.volume24hUsd), "Volume 24h")}${fact(m.holderCount ? Number(m.holderCount).toLocaleString("en-US") : "?", "Holders")}${fact(ago(t.ageMinutes), "Age")}
     </div>
-    <div class="sec-head" style="margin-top:40px"><h2>${full ? "Everything we found." : warnings.length ? "Top warnings." : "What we found."}</h2></div>
+    <div class="sec-head" style="margin-top:40px"><h2>${web ? "Every detail we found." : full ? "Everything we found." : warnings.length ? "Top warnings." : "What we found."}</h2></div>
     <ul class="tk-find">
       ${findings.length ? findings.map((f) => `<li><span class="sev sev-${esc(f.severity)}">${esc(SEV_TEXT[f.severity] ?? f.severity)}</span><div><h3>${esc(f.title)}</h3><p>${esc(f.detail)}</p></div></li>`).join("") : `<li><span class="sev sev-good">Good</span><div><h3>No warnings</h3><p>Nothing above "note" level was found.</p></div></li>`}
     </ul>
@@ -252,8 +405,8 @@ export function renderTokenResult(r, { full = false, input = "" } = {}) {
   <section class="soft"><div class="wrap">
     <p class="small"><b>Sources:</b> ${esc(r.sources.join(", "))}.${r.notChecked?.length ? ` <b>Not checked this time:</b> ${esc(r.notChecked.join("; "))}.` : ""}</p>
     <p class="small muted" style="margin-top:10px">${esc(r.disclaimer)}</p>
-    <h2 style="margin-top:40px;font-size:clamp(24px,2.4vw,32px)">Check another token</h2>
-    <p class="small muted" style="margin-top:8px">Checks run in the Telegram bot: paste an address here and it opens with the token loaded.</p>
+    <h2 id="another" style="margin-top:40px;font-size:clamp(24px,2.4vw,32px)">Check another token</h2>
+    <p class="small muted" style="margin-top:8px">${web ? `Paste an address: the full report here for ${esc(WEB_REPORT_PRICE)}, or a free check in Telegram.` : "Checks run in the Telegram bot: paste an address here and it opens with the token loaded."}</p>
     ${formHtml("", "", { light: true })}
   </div></section>`;
 }

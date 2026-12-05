@@ -131,10 +131,13 @@ test("report links: signed per token and plan, expire, cannot be upgraded or mov
   const now = Date.parse("2026-12-01T00:00:00Z");
   const free = new URL(tc.reportUrl("solana", a, { now })).searchParams.get("r");
   const pro = new URL(tc.reportUrl("solana", a, { pro: true, now })).searchParams.get("r");
-  assert.deepEqual(tc.checkReportSig("solana", a, free, now), { pro: false });
-  assert.deepEqual(tc.checkReportSig("solana", a, pro, now), { pro: true });
+  const web = new URL(tc.reportUrl("solana", a, { web: true, now })).searchParams.get("r");
+  assert.deepEqual(tc.checkReportSig("solana", a, free, now), { pro: false, web: false });
+  assert.deepEqual(tc.checkReportSig("solana", a, pro, now), { pro: true, web: false });
+  assert.deepEqual(tc.checkReportSig("solana", a, web, now), { pro: true, web: true });
   const [exp, , sig] = free.split(".");
   assert.equal(tc.checkReportSig("solana", a, `${exp}.p.${sig}`, now), null); // free link edited to Pro
+  assert.equal(tc.checkReportSig("solana", a, `${exp}.w.${sig}`, now), null); // free link edited to a paid web report
   assert.equal(tc.checkReportSig("solana", "So11111111111111111111111111111111111111112", free, now), null); // other token
   assert.equal(tc.checkReportSig("solana", a, free, now + 15 * 86_400_000), null); // expired
   assert.equal(tc.checkReportSig("solana", a, undefined, now), null);
@@ -156,4 +159,71 @@ test("start links can carry a traffic source, recorded once per user", () => {
   tc.recordUser("901", { source: "x" });
   tc.recordUser("901", { source: "reddit" });
   assert.equal(tc.tokenDb().prepare("SELECT source FROM users WHERE chat = '901'").get().source, "x");
+});
+
+// ── website report: plain-words summary ───────────────────────────────────
+const page = await import("../src/tokencheck-page.mjs");
+const evmReport = (over = {}) => ({
+  ok: true, chain: "base", address: "0x532f27101965dd16442e59d40670faf5ebb142e4", checkedAt: "2026-12-05T12:00:00.000Z",
+  token: { name: "Test", symbol: "TST", ageMinutes: 600 }, market: { dexUrl: "https://dexscreener.com/base/x" },
+  verdict: { level: "no_major_flags", headline: "x" }, findings: [],
+  sell: [{ usd: 100, ok: true, receiveUsd: 98.2, lossPct: 1.8 }, { usd: 1000, ok: true, receiveUsd: 975, lossPct: 2.5 }],
+  evm: { buyTaxPct: 0, sellTaxPct: 0, taxChangeable: false },
+  holders: { top: [], top10WalletPct: 18 }, dev: null, sources: ["GoPlus"], notChecked: [], disclaimer: "d",
+  ...over,
+});
+
+test("summary: TRUST with four plain lines, no jargon", () => {
+  const s = page.reportSummary(evmReport());
+  assert.equal(s.word, "TRUST");
+  assert.equal(s.lines.length, 4);
+  assert.deepEqual(s.lines.map((l) => l.state), ["ok", "ok", "ok", "ok"]);
+  assert.match(s.lines[0].text, /selling \$100 gets you about \$98\.20 back/);
+  assert.match(s.lines[1].text, /No tax/);
+  assert.match(s.sentence, /not a guarantee/);
+});
+
+test("summary: the engine's levels become AVOID / CAUTION, problems become ✗ lines", () => {
+  const s = page.reportSummary(evmReport({
+    verdict: { level: "risky", headline: "Selling costs 12% in tax, plus other warning signs." },
+    findings: [{ code: "blacklist", severity: "high" }, { code: "pausable", severity: "high" }],
+    evm: { buyTaxPct: 0, sellTaxPct: 12, taxChangeable: true },
+    holders: { top10WalletPct: 64 },
+    sell: [{ usd: 100, ok: true, receiveUsd: 80, lossPct: 20 }, { usd: 1000, ok: true, receiveUsd: 700, lossPct: 30 }],
+  }));
+  assert.equal(s.word, "AVOID");
+  assert.equal(s.sentence, "Selling costs 12% in tax, plus other warning signs.");
+  assert.deepEqual(s.lines.map((l) => l.state), ["bad", "bad", "bad", "bad"]);
+  assert.match(s.lines[1].text, /12% tax when you sell, and the owner can raise it/);
+  assert.match(s.lines[2].text, /block wallets from selling and pause all trading/);
+  assert.equal(page.reportSummary(evmReport({ verdict: { level: "caution", headline: "h" } })).word, "CAUTION");
+  assert.equal(page.reportSummary(evmReport({ verdict: { level: "high_risk", headline: "h" } })).word, "AVOID");
+});
+
+test("summary: honeypot and unmeasured facts say so plainly", () => {
+  const hp = page.reportSummary(evmReport({ verdict: { level: "high_risk", headline: "h" }, findings: [{ code: "honeypot", severity: "critical" }] }));
+  assert.equal(hp.lines[0].state, "bad");
+  assert.match(hp.lines[0].text, /can't sell/);
+  const sol = page.reportSummary(evmReport({ chain: "solana", evm: undefined, permissions: {}, sell: [], holders: null }));
+  assert.equal(sol.lines.length, 3, "Solana has no tax line");
+  assert.deepEqual(sol.lines.map((l) => l.state), ["unknown", "ok", "unknown"]);
+});
+
+test("website report page: summary on top, paid wording, escaped", () => {
+  const html = page.renderTokenResult(evmReport({ token: { name: "<b>x</b>", symbol: "T" } }), { full: true, web: true });
+  assert.match(html, /class="tk-sum lv-no_major_flags"/);
+  assert.match(html, />TRUST</);
+  assert.match(html, /Your paid report/);
+  assert.match(html, /Every detail we found/);
+  assert.ok(!html.includes("<b>x</b>"));
+  const bot = page.renderTokenResult(evmReport(), { full: true });
+  assert.ok(!bot.includes("tk-sum"), "bot reports keep their own look");
+});
+
+test("pay page: price, the one-signature promise and the wallet script", () => {
+  const html = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4");
+  assert.match(html, /\$0\.25/);
+  assert.match(html, /No token approval/);
+  assert.match(html, /src="\/assets\/token-pay\.js"/);
+  assert.match(html, /data-chain="base"/);
 });
