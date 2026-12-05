@@ -11,6 +11,11 @@
 // browser; "Disconnect" forgets them here.
 
 const KEY = "v402.wallet";
+// Referral: a ?ref= code in any link is remembered in this browser (not your own).
+try {
+  const ref = new URLSearchParams(location.search).get("ref")?.toLowerCase();
+  if (ref && /^[a-z0-9]{8}$/.test(ref) && ref !== localStorage.getItem("v402.myref")) localStorage.setItem("v402.ref", ref);
+} catch {}
 const KEY_RDNS = "v402.wallet.rdns";
 const btn = document.querySelector("[data-wallet]");
 const label = btn?.querySelector("[data-wallet-label]");

@@ -30,7 +30,9 @@ const hex = (bytes) => "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2
 // Already connected from the menu: the button only needs to say "Pay".
 window.addEventListener("v402:wallet", (e) => {
   if (!btn) return;
-  label = e.detail?.address ? `Pay ${price}` : `Connect wallet and pay ${price}`;
+  // A free report waiting keeps its own label (set by showRewards).
+  if (rewards?.credits > 0 && e.detail?.address) return step(2);
+  label = `Unlock the full report · ${price}`;
   if (!btn.disabled) btn.textContent = label;
   step(e.detail?.address ? 2 : 1);
 });
@@ -284,7 +286,8 @@ async function finish(res) {
   try { j = await res.json(); } catch {}
   if (res.ok && j?.url) {
     step(3);
-    say("Paid. Opening your report…", "good");
+    if (j.rewards?.code) localStorage.setItem("v402.myref", j.rewards.code);
+    say(j.rewards?.credits > 0 ? "Paid. You also earned a free report for next time. Opening your report…" : "Paid. Opening your report…", "good");
     window.location.assign(j.url);
     return true;
   }
@@ -309,8 +312,78 @@ async function finish(res) {
   return false;
 }
 
+// ── rewards: every 5th report free, a free report per friend who buys ──────
+const rewardBox = document.getElementById("tk-reward");
+let rewards = null;
+async function getRewards(address) {
+  try {
+    const r = await fetch(`/token/rewards/${address}`, { cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    if (j?.ok) { localStorage.setItem("v402.myref", j.code); return j; }
+  } catch {}
+  return null;
+}
+function showRewards(r) {
+  rewards = r;
+  if (!rewardBox || !r) return;
+  rewardBox.hidden = false;
+  rewardBox.replaceChildren();
+  const p = (html) => { const el = document.createElement("p"); el.innerHTML = html; rewardBox.append(el); };
+  if (r.credits > 0) {
+    rewardBox.classList.add("has");
+    p(`<b>You have ${r.credits} free report${r.credits === 1 ? "" : "s"}.</b> This one is free: press the button and sign a message. No payment.`);
+    if (btn) { btn.textContent = "Use a free report"; label = btn.textContent; }
+  } else {
+    rewardBox.classList.remove("has");
+    const dots = document.createElement("div");
+    dots.className = "dots";
+    for (let i = 0; i < r.perFree; i++) { const d = document.createElement("i"); if (i < r.paidTowardNext) d.className = "on"; dots.append(d); }
+    const f = document.createElement("i"); f.className = "free"; dots.append(f);
+    p(`<b>${r.untilFree === 1 ? "Your next report after this one is free." : `${r.untilFree} more and your next report is free.`}</b>`);
+    rewardBox.append(dots);
+  }
+  p(`<a href="/referral">Invite friends: a free report each time one buys</a>`);
+}
+if (rewardBox && box) {
+  const saved = localStorage.getItem("v402.wallet");
+  if (saved) getRewards(saved).then(showRewards);
+  window.addEventListener("v402:wallet", (e) => { if (e.detail?.address) getRewards(e.detail.address).then(showRewards); });
+}
+
+async function useFree(eth, from) {
+  say("You have a free report. Your wallet will ask you to sign a short message: it is not a payment and costs nothing.");
+  const c = await fetch(`/token/rewards/${from}/claim/${box.dataset.chain}/${box.dataset.address}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+  if (!c?.ok) throw new Plain("The free report could not be prepared. Nothing was used or charged.");
+  const signature = await eth.request({ method: "personal_sign", params: [hex(new TextEncoder().encode(c.message)), from] });
+  step(3);
+  say("Signed. Checking the token, this takes about 10 seconds…");
+  const res = await fetch("/token/report/free", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address, wallet: from, exp: c.exp, signature }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (res.ok && j.url) {
+    say("Free report ready. Opening it…", "good");
+    window.location.assign(j.url);
+    return;
+  }
+  say(`${j.message || "The free report could not be used."} Nothing was charged.`, "bad");
+}
+
 async function pay() {
-  const body = JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address });
+  const ref = localStorage.getItem("v402.ref");
+  const body = JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address, ...(ref ? { ref } : {}) });
+
+  // A free report waiting in this wallet? Use it instead of paying.
+  if (rewards?.credits > 0 || localStorage.getItem("v402.wallet")) {
+    const w0 = await (window.v402Wallet?.connect() ?? Promise.resolve(null));
+    if (w0) {
+      const r0 = await getRewards(w0.address);
+      showRewards(r0);
+      if (r0?.credits > 0) { step(2); return useFree(w0.provider, w0.address); }
+    }
+  }
   const post = (headers = {}) => fetch("/token/report", {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
@@ -430,7 +503,9 @@ if (fv) {
     const sym = fv.dataset.sym || "This token";
     const text = `${sym}: ${v.word} · safety ${v.score ?? "?"}/100. Checked free on verify402`;
     const x = node("a", "", "Post this verdict on X");
-    x.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin + location.pathname)}`;
+    const mine = localStorage.getItem("v402.myref");
+    const page = location.origin + location.pathname + (mine && /^[a-z0-9]{8}$/.test(mine) ? `?ref=${mine}` : "");
+    x.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(page)}`;
     x.target = "_blank"; x.rel = "noopener";
     why.append(lead, x);
     body.replaceChildren(main, topics, why);

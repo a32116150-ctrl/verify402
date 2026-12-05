@@ -74,6 +74,8 @@ import {
 } from "./tokencheck.mjs";
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
+import { renderReferralPage } from "./referral-page.mjs";
+import { PAID_PER_FREE, rewardsFor, recordPaid, newClaim, reserveClaim, commitFree, releaseClaim, payerOf, validCode, normWallet } from "./rewards.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
   WATCH_DAYS, WATCH_MAX_ACTIVE, WATCH_CHECKED, WATCH_NOT_CHECKED, WATCH_SPEC,
@@ -1581,6 +1583,7 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/verify-usdc-payment-request</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/token-approval-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/token</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vex402.online/referral</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://vex402.online/pump-fun-rug-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/honeypot-checker</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/brand</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
@@ -2699,10 +2702,65 @@ app.post("/token/report", async (req, res) => {
       return paidFail(req, res, status, status === 400 ? "bad_request" : "unavailable", r?.error || "the token checker could not read this token right now");
     }
     res.set("Cache-Control", "no-store");
-    return res.json({ ok: true, verdict: r.verdict?.level ?? null, url: reportUrl(chain, address, { web: true }) });
+    // Rewards: the sale counts once the payment has settled (a 200 goes out
+    // only after settlement); the referrer is whoever's link brought them.
+    const payer = payerOf(req);
+    const ref = validCode(req.body?.ref) ? String(req.body.ref).toLowerCase() : null;
+    if (payer) res.on("finish", () => { if (res.statusCode === 200) { try { recordPaid({ wallet: payer, chain, address, ref }); } catch {} } });
+    const before = payer ? rewardsFor(payer) : null;
+    const rewards = before ? { code: before.code, paid: before.paid + 1, credits: before.credits + ((before.paid + 1) % PAID_PER_FREE === 0 ? 1 : 0), untilFree: PAID_PER_FREE - ((before.paid + 1) % PAID_PER_FREE) } : null;
+    return res.json({ ok: true, verdict: r.verdict?.level ?? null, url: reportUrl(chain, address, { web: true }), rewards });
   } catch (e) {
     return paidCatch(req, res, e);
   }
+});
+
+// Rewards: what a wallet has earned (counts only, no purchase history).
+const rewardsLimit = perIpRateLimit({ max: 30, label: "reward lookups" });
+app.get("/token/rewards/:wallet", rewardsLimit, (req, res) => {
+  const r = rewardsFor(req.params.wallet);
+  if (!r) return res.status(400).json({ error: "bad_wallet" });
+  res.set("Cache-Control", "no-store").json({ ok: true, ...r, perFree: PAID_PER_FREE });
+});
+// The message a wallet signs to use one free report on one token.
+app.get("/token/rewards/:wallet/claim/:chain/:address", rewardsLimit, (req, res) => {
+  let input;
+  try { input = tokenReportInput(req.params); } catch { return res.status(400).json({ error: "bad_token" }); }
+  if (!normWallet(req.params.wallet)) return res.status(400).json({ error: "bad_wallet" });
+  const c = newClaim({ wallet: req.params.wallet, ...input });
+  res.set("Cache-Control", "no-store").json({ ok: true, message: c.message, exp: c.exp });
+});
+// Use a free report: signed claim in, report link out. Not behind the payment
+// wall; nothing is charged, and a failed check gives the credit back.
+const freeReportLimit = perIpRateLimit({ max: 10, label: "free report claims" });
+app.post("/token/report/free", freeReportLimit, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  let input;
+  try { input = tokenReportInput(req.body); } catch (e) { return res.status(400).json({ error: "bad_token", message: e.message }); }
+  const claim = await reserveClaim({ wallet: req.body?.wallet, ...input, exp: req.body?.exp, signature: req.body?.signature });
+  if (!claim.ok) {
+    const msg = { no_credits: "This wallet has no free reports right now.", bad_signature: "The wallet signature did not match.", expired: "The signed message expired. Press the button again.", used: "That signed message was already used." }[claim.error] ?? "That free report could not be used.";
+    return res.status(claim.error === "no_credits" ? 402 : 400).json({ error: claim.error, message: msg });
+  }
+  const r = await runTokenCheck(input).catch(() => null);
+  if (!r?.ok) {
+    releaseClaim(claim.nonce);
+    return res.status(503).json({ error: "unavailable", message: "The checker could not read this token right now. Your free report was not used." });
+  }
+  commitFree({ wallet: req.body.wallet, ...input, nonce: claim.nonce });
+  res.json({ ok: true, url: reportUrl(input.chain, input.address, { web: true }), rewards: rewardsFor(req.body.wallet) });
+});
+
+// Short referral links: vex402.online/r/<code> opens the token page with the code remembered.
+app.get("/r/:code", (req, res) => {
+  const code = String(req.params.code).toLowerCase();
+  res.redirect(302, validCode(code) ? `/token?ref=${code}` : "/token");
+});
+app.get("/referral", (_req, res) => {
+  tokenPage(res, renderReferralPage(), "/referral", {
+    title: "Invite friends, get free token reports — verify402",
+    description: `Share your link: each time someone buys a token report through it, you get a full report free. And every ${PAID_PER_FREE + 1}th report you buy is free.`,
+  });
 });
 // The Telegram Pro sales page is retired from the site; checkout pages for
 // invoices the bot already created (/token/pro/pay/:id) still work.

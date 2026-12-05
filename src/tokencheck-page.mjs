@@ -309,6 +309,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
         </ol>
         <button class="tp-pay" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Unlock the full report · ${esc(WEB_REPORT_PRICE)}</button>
         <p id="tk-status" aria-live="polite"></p>
+        <div class="tp-reward" id="tk-reward" hidden></div>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
         <details class="tp-sign">
           <summary>What your wallet will ask you to sign</summary>
@@ -326,6 +327,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
           <li>No account, no email</li>
         </ul>
       </div>
+      <p class="tp-trust"><a href="/referral">Rewards: every 5th report free, and a free report for each friend who buys</a>.</p>
       <p class="tp-trust">Paid with <a href="https://www.x402.org" rel="noopener">x402</a>, the open payment standard. <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open code</a> · <a href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">public payout wallet</a>.</p>
     </aside>
   </div>
@@ -428,6 +430,14 @@ export const PAY_STYLE = `<style>
 .tp-pay[disabled] { opacity: .6; cursor: progress; }
 .tp #tk-status { font-size: 14px; margin-top: -6px; min-height: 0; }
 .tp #tk-status:empty { display: none; }
+.tp-reward { display: grid; gap: 8px; margin-top: -6px; padding: 12px; border: 1px solid var(--line); font-size: 14px; }
+.tp-reward.has { border-color: var(--green); background: #e2efdf; }
+.tp-reward b { font-weight: 800; }
+.tp-reward .dots { display: flex; gap: 5px; }
+.tp-reward .dots i { flex: 1; height: 6px; background: var(--line); }
+.tp-reward .dots i.on { background: var(--ink); }
+.tp-reward .dots i.free { background: var(--accent); }
+.tp-reward a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
 .tp-guard { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14px; background: #e2efdf; padding: 12px; }
 .tp-guard b { color: var(--green); }
 .tp-sign { font-size: 14px; border: 1px solid var(--line); }

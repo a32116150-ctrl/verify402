@@ -94,7 +94,12 @@ function flash(btn, text) {
 }
 
 if (box) {
-  const url = box.dataset.url || location.href;
+  // Shared links carry the sharer's referral code, so their friends' purchases reward them.
+  const mine = localStorage.getItem("v402.myref");
+  let url = box.dataset.url || location.href;
+  if (mine && /^[a-z0-9]{8}$/.test(mine) && !/[?&]ref=/.test(url)) url += `${url.includes("?") ? "&" : "?"}ref=${mine}`;
+  const xLink = box.querySelector('[data-share="x"]');
+  if (xLink) xLink.href = `https://x.com/intent/post?text=${encodeURIComponent(box.dataset.text || document.title)}&url=${encodeURIComponent(url)}`;
   const text = box.dataset.text || document.title;
   draw();
   box.querySelector('[data-share="copy"]')?.addEventListener("click", async (e) => {
