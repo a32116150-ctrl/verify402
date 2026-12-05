@@ -13,9 +13,10 @@ const setStatus = (id, status, extra = "") => tokenDb().prepare(`UPDATE pay_quot
 
 test("every listed chain pays to our address; EVM chains share one address", () => {
   const opts = tp.payOptions();
-  for (const k of ["ethereum", "base", "polygon", "arbitrum", "bsc", "hyperevm", "robinhood", "arc", "solana"]) assert.ok(opts.find((o) => o.chain === k), k);
+  for (const k of ["ethereum", "base", "polygon", "bsc", "hyperevm", "robinhood", "arc", "solana"]) assert.ok(opts.find((o) => o.chain === k), k);
   assert.ok(opts.filter((o) => o.kind === "evm").every((o) => o.payTo === "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb"));
   assert.equal(opts.find((o) => o.chain === "bsc").coins.find((c) => c.symbol === "USDT").decimals, 18);
+  assert.equal(opts.find((o) => o.chain === "arbitrum"), undefined, "not offered: Phantom does not show Arbitrum");
   assert.equal(opts.find((o) => o.chain === "arc").addChain.nativeCurrency.symbol, "USDC");
 });
 

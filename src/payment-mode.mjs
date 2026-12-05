@@ -249,7 +249,7 @@ export function buildLlmsText({
     "",
     "Paid routes take one x402 signature (USDC on Base or Solana), or a plain",
     "stablecoin transfer on any listed chain: USDC, USDT, PYUSD, DAI or USDG on",
-    "Ethereum, Base, Polygon, Arbitrum, BNB Chain, HyperEVM, Robinhood Chain,",
+    "Ethereum, Base, Polygon, BNB Chain, HyperEVM, Robinhood Chain,",
     "Arc and Solana. GET /pay/options lists chains, coins, contracts and our",
     "address. Bitcoin is not accepted.",
     "",

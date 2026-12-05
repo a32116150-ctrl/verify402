@@ -313,7 +313,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
           <span>Pay with</span>
           <button type="button" data-pick-rail="svm" aria-pressed="${rail0 === "svm"}">Solana <small>Phantom, Solflare</small></button>
           <button type="button" data-pick-rail="evm" aria-pressed="${rail0 === "evm"}">Base <small>MetaMask, Coinbase</small></button>
-          <button type="button" data-pick-rail="other" aria-pressed="false" class="tp-rail-wide">Other coin or chain <small>USDT, USDC, PYUSD, DAI, USDG on Ethereum, Polygon, Arbitrum, BNB, HyperEVM, Robinhood Chain, Arc, Solana</small></button>
+          <button type="button" data-pick-rail="other" aria-pressed="false" class="tp-rail-wide">Other coin or chain <small>USDT, USDC, PYUSD, DAI, USDG on Ethereum, Polygon, BNB, HyperEVM, Robinhood Chain, Arc, Solana</small></button>
         </div>
         <div class="tp-other" id="tk-other" hidden>
           <div class="tp-other-pick">

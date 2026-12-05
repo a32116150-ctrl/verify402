@@ -33,8 +33,6 @@ export const CHAINS = {
     coins: { USDC: ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", 6], USDT: ["0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", 6] } },
   polygon: { name: "Polygon", chainId: 137, rpc: env("RPC_POLYGON") || "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/tx/", confirmations: 3, gas: "POL",
     coins: { USDC: ["0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", 6], USDT: ["0xc2132D05D31c914a87C6611C10748AEb04B58e8F", 6] } },
-  arbitrum: { name: "Arbitrum", chainId: 42161, rpc: env("RPC_ARBITRUM") || "https://arbitrum-one-rpc.publicnode.com", explorer: "https://arbiscan.io/tx/", confirmations: 1, gas: "ETH",
-    coins: { USDC: ["0xaf88d065e77c8cC2239327C5EDb3A432268e5831", 6], USDT: ["0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9", 6] } },
   bsc: { name: "BNB Chain", chainId: 56, rpc: env("RPC_BSC") || "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/tx/", confirmations: 2, gas: "BNB",
     coins: { USDT: ["0x55d398326f99059fF775485246999027B3197955", 18], USDC: ["0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", 18] } },
   hyperevm: { name: "HyperEVM", chainId: 999, rpc: env("RPC_HYPEREVM") || "https://rpc.hyperliquid.xyz/evm", explorer: "https://hyperevmscan.io/tx/", confirmations: 1, gas: "HYPE",
@@ -49,7 +47,7 @@ export const CHAINS = {
 
 // What a wallet needs to add a chain it does not know yet (wallet_addEthereumChain).
 const NATIVE = { ETH: ["Ether", "ETH", 18], POL: ["POL", "POL", 18], BNB: ["BNB", "BNB", 18], HYPE: ["HYPE", "HYPE", 18], USDC: ["USDC", "USDC", 18] };
-const PUBLIC_RPC = { ethereum: "https://ethereum-rpc.publicnode.com", base: "https://mainnet.base.org", polygon: "https://polygon-rpc.com", arbitrum: "https://arb1.arbitrum.io/rpc", bsc: "https://bsc-dataseed.bnbchain.org", hyperevm: "https://rpc.hyperliquid.xyz/evm", robinhood: "https://rpc.mainnet.chain.robinhood.com", arc: "https://rpc.mainnet.arc.io" };
+const PUBLIC_RPC = { ethereum: "https://ethereum-rpc.publicnode.com", base: "https://mainnet.base.org", polygon: "https://polygon-rpc.com", bsc: "https://bsc-dataseed.bnbchain.org", hyperevm: "https://rpc.hyperliquid.xyz/evm", robinhood: "https://rpc.mainnet.chain.robinhood.com", arc: "https://rpc.mainnet.arc.io" };
 const COIN_NAME = { USDC: "USD Coin", USDT: "Tether USD", PYUSD: "PayPal USD", DAI: "Dai", USDG: "Global Dollar" };
 let PAY_TO = { evm: null, solana: null };
 
