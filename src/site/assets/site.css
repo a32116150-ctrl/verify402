@@ -537,6 +537,14 @@ select.try-input-sm { max-width: 220px; }
 .wallet-pop[hidden] { display: none; }
 .wallet-pop .mono { font: 500 13px var(--mono); overflow-wrap: anywhere; }
 .wallet-pop button { justify-self: start; }
+.wallet-list { display: grid; gap: 6px; }
+.wallet-list button {
+  justify-self: stretch; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 48px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink); font: 600 15px var(--sans); cursor: pointer; text-align: left;
+}
+.wallet-list button:hover { border-color: var(--ink); background: var(--soft); }
+.wallet-list img, .wallet-noicon { width: 28px; height: 28px; border-radius: 6px; flex: none; }
+.wallet-noicon { background: var(--soft); border: 1px solid var(--line); }
 .site-menu { display: block; margin-left: 2px; position: relative; }
 .site-menu .menu-all { display: none; }
 .site-menu summary {

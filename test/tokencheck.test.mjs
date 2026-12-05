@@ -223,7 +223,32 @@ test("website report page: summary on top, paid wording, escaped", () => {
 test("pay page: price, the one-signature promise and the wallet script", () => {
   const html = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4");
   assert.match(html, /\$0\.25/);
-  assert.match(html, /No token approval/);
+  assert.match(html, /It is not an approval/);
+  assert.match(html, /We never ask you to/);
   assert.match(html, /src="\/assets\/token-pay\.js"/);
   assert.match(html, /data-chain="base"/);
+  assert.match(html, /found no market data/, "no preview: says so, still lets them check");
+});
+
+test("pay page: token preview shows name, logo and market facts; only Dexscreener logos", () => {
+  const preview = { name: "Brett", symbol: "BRETT", icon: "https://cdn.dexscreener.com/x.png", priceUsd: 0.0001425, liquidityUsd: 29138, mcapUsd: 138675, url: "https://dexscreener.com/base/0xabc" };
+  const html = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview, payTo: "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb" });
+  assert.match(html, /Check \$BRETT before you trade it/);
+  assert.match(html, /src="https:\/\/cdn\.dexscreener\.com\/x\.png"/);
+  assert.match(html, /\$29\.1k/);
+  assert.match(html, /basescan\.org\/address\/0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb/);
+});
+
+test("token preview: picks the deepest pair of this token, drops foreign logo hosts", async () => {
+  const pairs = [
+    { baseToken: { address: "0xAbC", name: "A", symbol: "A" }, liquidity: { usd: 10 }, priceUsd: "1", info: { imageUrl: "https://cdn.dexscreener.com/a.png" } },
+    { baseToken: { address: "0xabc", name: "A", symbol: "A" }, liquidity: { usd: 900 }, priceUsd: "2", info: { imageUrl: "https://evil.example/a.png" } },
+    { baseToken: { address: "0xother" }, liquidity: { usd: 99999 } },
+  ];
+  const fetchImpl = async () => ({ ok: true, json: async () => pairs });
+  const p = await tc.tokenPreview("base", "0xabc", { fetchImpl, now: 1 });
+  assert.equal(p.priceUsd, 2);
+  assert.equal(p.icon, null);
+  const none = await tc.tokenPreview("base", "0xdef", { fetchImpl: async () => { throw new Error("down"); }, now: 1 });
+  assert.equal(none, null);
 });

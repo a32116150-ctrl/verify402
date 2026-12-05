@@ -4,49 +4,70 @@
 // "exact" scheme) for the exact price, to our payout wallet, on Base. No token
 // approval, no gas: the x402 facilitator submits it, and only after the report
 // is ready (a failed check answers >= 400, so nothing is settled).
-// No libraries: the wallet's own eth_signTypedData_v4 does the signing.
+// No libraries: the wallet's own eth_signTypedData_v4 does the signing. The
+// wallet itself is chosen and connected by /assets/wallet.js (masthead).
 
 const box = document.getElementById("tk-pay-box");
 const btn = document.getElementById("tk-pay");
 const out = document.getElementById("tk-status");
+const steps = document.getElementById("pay-steps");
 const price = btn?.dataset.price || "";
+const networkName = box?.dataset.network || "Base";
 let label = btn ? btn.textContent : "";
+
+const say = (text, state = "") => { out.textContent = text; out.dataset.state = state; };
+const step = (n) => steps?.querySelectorAll("li").forEach((li) => {
+  const k = Number(li.dataset.step);
+  li.classList.toggle("on", k === n);
+  li.classList.toggle("done", k < n);
+});
+const b64encode = (s) => btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(""));
+const b64decode = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+const usdc = (raw) => (Number(BigInt(raw)) / 1e6).toFixed(2);
+const hex = (bytes) => "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
 // Already connected from the menu: the button only needs to say "Pay".
 window.addEventListener("v402:wallet", (e) => {
   if (!btn) return;
   label = e.detail?.address ? `Pay ${price}` : `Connect wallet and pay ${price}`;
   if (!btn.disabled) btn.textContent = label;
+  step(e.detail?.address ? 2 : 1);
 });
-
-const say = (text, state = "") => { out.textContent = text; out.dataset.state = state; };
-const b64encode = (s) => btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(""));
-const b64decode = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
-const usdc = (raw) => (Number(BigInt(raw)) / 1e6).toFixed(2);
-const hex = (bytes) => "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 const BASE_CHAINS = {
   8453: { chainName: "Base", rpcUrls: ["https://mainnet.base.org"], blockExplorerUrls: ["https://basescan.org"] },
   84532: { chainName: "Base Sepolia", rpcUrls: ["https://sepolia.base.org"], blockExplorerUrls: ["https://sepolia.basescan.org"] },
 };
 
+class Plain extends Error {}
 async function useChain(eth, chainId) {
   const want = "0x" + chainId.toString(16);
   if ((await eth.request({ method: "eth_chainId" })) === want) return;
   try {
     await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: want }] });
   } catch (e) {
-    if (e?.code !== 4902 || !BASE_CHAINS[chainId]) throw e;
-    await eth.request({
-      method: "wallet_addEthereumChain",
-      params: [{ chainId: want, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, ...BASE_CHAINS[chainId] }],
-    });
+    if (e?.code === 4001) throw e;
+    if (e?.code === 4902 && BASE_CHAINS[chainId]) {
+      try {
+        await eth.request({
+          method: "wallet_addEthereumChain",
+          params: [{ chainId: want, nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, ...BASE_CHAINS[chainId] }],
+        });
+        return;
+      } catch (e2) { if (e2?.code === 4001) throw e2; }
+    }
+    throw new Plain(chainId === 8453
+      ? "Your wallet could not switch to the Base network. Open your wallet, select Base, then press Pay again. You were not charged."
+      : `Your wallet does not support ${networkName}. This is a test copy of the site: use MetaMask for test payments. On the real site the payment uses Base, which Phantom, MetaMask, Coinbase Wallet and Rabby all support. You were not charged.`);
   }
+  if ((await eth.request({ method: "eth_chainId" })) !== want) throw new Plain(`Please select the ${networkName} network in your wallet, then press Pay again. You were not charged.`);
 }
 
 async function finish(res) {
   let j = null;
   try { j = await res.json(); } catch {}
   if (res.ok && j?.url) {
+    step(3);
     say("Paid. Opening your report…", "good");
     window.location.assign(j.url);
     return true;
@@ -55,7 +76,7 @@ async function finish(res) {
     let why = "";
     try { why = JSON.parse(b64decode(res.headers.get("payment-required") || "")).error || ""; } catch {}
     const plain = /insufficient_balance/.test(why)
-      ? "this wallet does not have enough USDC on Base"
+      ? `this wallet does not have enough USDC on ${networkName}`
       : /expired|valid_before|valid_after/.test(why)
         ? "the signature expired"
         : /signature/.test(why)
@@ -73,11 +94,6 @@ async function finish(res) {
 }
 
 async function pay() {
-  const eth = window.ethereum;
-  if (!eth) {
-    say("No wallet found in this browser. Install MetaMask, Coinbase Wallet, Rabby or Phantom, or on a phone open this page inside your wallet app's browser.", "bad");
-    return;
-  }
   const body = JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address });
   const post = (headers = {}) => fetch("/token/report", {
     method: "POST",
@@ -93,9 +109,11 @@ async function pay() {
   if (!req) { say("This payment option is not available right now. You were not charged.", "bad"); return; }
   const chainId = Number(req.network.split(":")[1]);
 
-  say("Connect your wallet in the window that opened…");
-  const [from] = await eth.request({ method: "eth_requestAccounts" });
-  window.dispatchEvent(new CustomEvent("v402:connected", { detail: from }));
+  say("Choose and connect your wallet…");
+  const w = await (window.v402Wallet?.connect() ?? Promise.resolve(null));
+  if (!w) { say("No wallet connected. Nothing was paid.", "bad"); return; }
+  const { provider: eth, address: from } = w;
+  step(2);
   await useChain(eth, chainId);
 
   const balance = BigInt(await eth.request({
@@ -103,7 +121,7 @@ async function pay() {
     params: [{ to: req.asset, data: "0x70a08231" + from.slice(2).toLowerCase().padStart(64, "0") }, "latest"],
   }));
   if (balance < BigInt(req.amount)) {
-    say(`This wallet has ${usdc(balance)} USDC on Base. You need ${usdc(req.amount)} USDC on Base to pay. You were not charged.`, "bad");
+    say(`This wallet has ${usdc(balance)} USDC on ${networkName}. You need ${usdc(req.amount)} USDC there to pay. You were not charged.`, "bad");
     return;
   }
 
@@ -132,7 +150,7 @@ async function pay() {
     message: authorization,
   };
 
-  say(`Confirm the ${usdc(req.amount)} USDC payment in your wallet…`);
+  say(`Check your wallet: it shows a ${usdc(req.amount)} USDC transfer to verify402. Confirm it to continue.`);
   const signature = await eth.request({ method: "eth_signTypedData_v4", params: [from, JSON.stringify(typed)] });
 
   say("Payment signed. Checking the token, this takes about 10 seconds…");
@@ -152,8 +170,9 @@ btn?.addEventListener("click", async () => {
   try {
     await pay();
   } catch (e) {
-    if (e?.code === 4001) say("You cancelled in your wallet. Nothing was paid.", "bad");
-    else say(`Something went wrong: ${e?.message || e}. You were not charged.`, "bad");
+    if (e instanceof Plain) say(e.message, "bad");
+    else if (e?.code === 4001) say("You cancelled in your wallet. Nothing was paid.", "bad");
+    else say(`Something went wrong in the wallet: ${e?.message || e}. You were not charged.`, "bad");
   } finally {
     btn.disabled = false;
     btn.textContent = label;

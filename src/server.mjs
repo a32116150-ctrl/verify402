@@ -70,7 +70,7 @@ import { loadAccuracy, renderAccuracyPage } from "./accuracy.mjs";
 import { loadAggregators, publicView, renderIndexPage, renderDetailPage } from "./aggregators.mjs";
 import {
   runTokenCheck, extractToken, detectChain, settleInvoice, getInvoice, invoiceView, payTo, scanPayments, openInvoices,
-  botLink, checkReportSig, reportUrl,
+  botLink, checkReportSig, reportUrl, tokenPreview,
 } from "./tokencheck.mjs";
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import {
@@ -390,7 +390,8 @@ const CONTENT_SECURITY_POLICY = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
-  "img-src 'self' data: https://mcprush.com",
+  // Token logos on /token/pay and the token report come from Dexscreener's CDN.
+  "img-src 'self' data: https://mcprush.com https://cdn.dexscreener.com https://dd.dexscreener.com",
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -2626,10 +2627,19 @@ app.get("/token/check", (req, res) => {
   res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
 });
 // Website report, step 1: the pay page (the wallet step runs in /assets/token-pay.js).
-app.get("/token/pay/:chain/:address", (req, res, next) => {
+app.get("/token/pay/:chain/:address", async (req, res, next) => {
   let input;
   try { input = tokenReportInput(req.params); } catch { return next(); }
-  tokenPage(res, renderTokenPay(input.chain, input.address), "/token", { noindex: true, title: "Get the full token report — verify402" });
+  const preview = await tokenPreview(input.chain, input.address);
+  const mainnetBase = NETWORKS.evm === "eip155:8453";
+  const page = renderTokenPay(input.chain, input.address, {
+    preview,
+    payTo: PAY_TO_EVM,
+    networkName: mainnetBase ? "Base" : "Base Sepolia (test network)",
+    explorer: mainnetBase ? "https://basescan.org" : "https://sepolia.basescan.org",
+  });
+  const title = preview?.symbol ? `Check $${preview.symbol} before you trade it — verify402` : "Check this token before you trade it — verify402";
+  tokenPage(res, page, "/token", { noindex: true, title });
 });
 // Website report, step 2: paid through x402 above. The engine check runs here;
 // a failed check answers >= 400 so the payment is never settled (no charge).

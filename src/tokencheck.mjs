@@ -421,3 +421,38 @@ export function telegramText(r, { siteUrl = "https://vex402.online", full = true
   lines.push(`<i>Facts, not financial advice.</i>`);
   return lines.join("\n");
 }
+
+// ── free token preview for the pay page ────────────────────────────────────
+// Before anyone pays, the pay page shows which token they are about to check
+// (name, logo, price, liquidity) so a wrong paste is caught for free. Public
+// Dexscreener data, 3 s timeout, cached a minute; null when unknown.
+const PREVIEW_TTL_MS = 60_000;
+const previewCache = new Map();
+export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Date.now() } = {}) {
+  const key = `${chain}:${address}`;
+  const hit = previewCache.get(key);
+  if (hit && now - hit.at < PREVIEW_TTL_MS) return hit.value;
+  let value = null;
+  try {
+    const res = await fetchImpl(`https://api.dexscreener.com/tokens/v1/${chain}/${address}`, { signal: AbortSignal.timeout(3_000) });
+    const pairs = res.ok ? await res.json() : [];
+    const mine = (Array.isArray(pairs) ? pairs : []).filter((p) => String(p?.baseToken?.address ?? "").toLowerCase() === address.toLowerCase());
+    const best = mine.sort((a, b) => (b?.liquidity?.usd ?? 0) - (a?.liquidity?.usd ?? 0))[0];
+    if (best) {
+      const icon = best.info?.imageUrl;
+      value = {
+        name: best.baseToken.name ?? null,
+        symbol: best.baseToken.symbol ?? null,
+        icon: /^https:\/\/(cdn|dd)\.dexscreener\.com\//.test(icon ?? "") ? icon : null,
+        priceUsd: Number(best.priceUsd) || null,
+        liquidityUsd: best.liquidity?.usd ?? null,
+        mcapUsd: best.marketCap ?? best.fdv ?? null,
+        createdAt: best.pairCreatedAt ? new Date(best.pairCreatedAt).toISOString() : null,
+        url: typeof best.url === "string" && best.url.startsWith("https://dexscreener.com/") ? best.url : null,
+      };
+    }
+  } catch {}
+  previewCache.set(key, { at: now, value });
+  if (previewCache.size > 500) previewCache.delete(previewCache.keys().next().value);
+  return value;
+}

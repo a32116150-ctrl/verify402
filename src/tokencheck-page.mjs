@@ -191,6 +191,36 @@ export const WEB_STYLE = `<style>
 #tk-status[data-state="good"] { color: var(--green); }
 .tk-safe { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; background: var(--green-soft); padding: 14px 16px; font-size: 15px; }
 .tk-safe b { display: block; }
+.pay-head h1 { font-size: clamp(36px, 5vw, 64px); }
+.pay-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 28px; font-size: 15px; color: rgba(239,239,236,.55); }
+.pay-steps li { display: inline-flex; align-items: center; gap: 10px; }
+.pay-steps li span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(239,239,236,.35); font: 700 13px var(--sans); }
+.pay-steps li.on { color: var(--paper); font-weight: 600; }
+.pay-steps li.on span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pay-steps li.done span { background: rgba(239,239,236,.15); color: var(--paper); }
+.pay-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.pay-grid .tk-pay-box { max-width: none; }
+.pay-token { display: flex; gap: 16px; align-items: center; }
+.pay-token img, .pay-ico { width: 56px; height: 56px; border-radius: 50%; flex: none; object-fit: cover; background: var(--soft); border: 1px solid var(--line); }
+.pay-ico { display: grid; place-items: center; font: 800 18px var(--display); }
+.pay-token b { font: 800 24px/1.15 var(--display); letter-spacing: -.02em; }
+.pay-addr { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.pay-facts { margin-top: 0; }
+.pay-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.tk-pay-box .price small { display: block; margin-top: 6px; font: 600 14px var(--sans); letter-spacing: 0; color: var(--muted); }
+.pay-sign { border: 1px solid var(--line); padding: 16px 18px; background: var(--soft); }
+.pay-sign .kv { margin-top: 10px; font-size: 14px; }
+.pay-sign .kv dd { font-family: var(--sans); font-size: 15px; }
+.pay-sign .kv dd .mono, .pay-sign .kv dd.mono { font-family: var(--mono); }
+.pay-never { background: var(--ink); color: var(--paper); padding: clamp(20px, 3vw, 30px); }
+.pay-never h2 { font-size: clamp(22px, 2.2vw, 28px); color: var(--paper); }
+.pay-never ul { list-style: none; display: grid; gap: 10px; margin: 16px 0 14px; font-size: 16px; }
+.pay-never li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; }
+.pay-never li::before { content: "✗"; color: #ff8a7a; font-weight: 800; }
+.pay-never .small { color: rgba(239,239,236,.7); }
+.pay-trust { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 18px; font-size: 15px; }
+.pay-trust ul { padding-left: 18px; display: grid; gap: 8px; margin-top: 10px; }
+@media (max-width: 900px) { .pay-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .tk-lines li { font-size: 16px; } }
 </style>`;
 
@@ -213,28 +243,86 @@ function summaryHtml(r, { example = false } = {}) {
     </div>`;
 }
 
-/** The pay step: one $0.25 USDC payment from the visitor's own wallet, then the report. */
-export function renderTokenPay(chain, address) {
-  return `${TOKEN_STYLE}${WEB_STYLE}${head("Get the full report for this token.",
-    `Pay ${esc(WEB_REPORT_PRICE)} in USDC from your wallet. The report opens as soon as the payment goes through, usually within 15 seconds.`,
-    `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.75)">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono" style="overflow-wrap:anywhere">${esc(address)}</span></p>`)}
-  <section class="tight"><div class="wrap tk-grid2" style="align-items:start">
-    <div class="tk-pay-box" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}">
-      <span class="price">${esc(WEB_REPORT_PRICE)} <span style="font:600 16px var(--sans);letter-spacing:0;color:var(--muted)">USDC on Base, one report</span></span>
-      <button class="btn" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
+/**
+ * The pay step: one USDC payment from the visitor's own wallet, then the report.
+ * Everything a careful buyer wants to see before signing is on the page: which
+ * token (free preview), the three steps, exactly what the wallet will ask them
+ * to sign, and what we never ask for.
+ */
+export function renderTokenPay(chain, address, { preview = null, payTo = "", networkName = "Base", explorer = "https://basescan.org" } = {}) {
+  const p = preview;
+  const sym = p?.symbol ? `$${p.symbol}` : null;
+  const title = sym ? `Check ${esc(sym)} before you trade it.` : "Check this token before you trade it.";
+  const fact = (v, l) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  const tokenCard = p
+    ? `<div class="pay-token">
+        ${p.icon ? `<img src="${esc(p.icon)}" alt="" width="56" height="56" loading="eager" referrerpolicy="no-referrer">` : `<span class="pay-ico" aria-hidden="true">${esc((p.symbol ?? "?").slice(0, 2))}</span>`}
+        <div><b>${esc(p.name ?? "Unknown token")}</b> <span class="muted">${esc(sym ?? "")}</span>
+          <span class="pay-addr">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono">${esc(short(address))}</span>${p.url ? ` · <a class="textlink" href="${esc(p.url)}" rel="noopener nofollow">Chart</a>` : ""}</span></div>
+      </div>
+      <div class="tk-facts pay-facts">${fact(price(p.priceUsd), "Price now")}${fact(money(p.liquidityUsd), "Liquidity")}${fact(money(p.mcapUsd), "Market cap")}</div>
+      <p class="small muted">Is this the token you meant? If not, <a class="textlink" href="/token">go back and paste the right address</a>. Nothing has been charged.</p>`
+    : `<div class="pay-token"><span class="pay-ico" aria-hidden="true">?</span>
+        <div><b>${esc(CHAIN_NAME[chain] ?? chain)} token</b><span class="pay-addr mono">${esc(address)}</span></div></div>
+      <p class="small muted">We found no market data for this token yet (very new, or not trading). You can still check it: the report says what could be read and what could not.</p>`;
+  return `${TOKEN_STYLE}${WEB_STYLE}<div class="wrap page-head pay-head">
+    <p class="eyebrow">Token report · ${esc(WEB_REPORT_PRICE)}</p>
+    <h1>${title}</h1>
+    <p class="lead">Sign one ${esc(WEB_REPORT_PRICE)} payment and get one plain answer, TRUST, CAUTION or AVOID, with every detail. Your report opens in about 10 seconds.</p>
+    <ol class="pay-steps" id="pay-steps" aria-label="Steps">
+      <li data-step="1" class="on"><span>1</span>Connect your wallet</li>
+      <li data-step="2"><span>2</span>Sign ${esc(WEB_REPORT_PRICE)} in USDC</li>
+      <li data-step="3"><span>3</span>Read your report</li>
+    </ol>
+  </div>
+  <section class="tight"><div class="wrap pay-grid">
+    <div class="tk-pay-box" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}">
+      <p class="eyebrow" style="color:var(--muted)">You are checking</p>
+      ${tokenCard}
+      <hr class="divider">
+      <div class="pay-cta">
+        <span class="price">${esc(WEB_REPORT_PRICE)}<small>USDC on ${esc(networkName)} · one report</small></span>
+        <button class="btn" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
+      </div>
       <p id="tk-status" aria-live="polite"></p>
-      <div class="tk-safe"><span aria-hidden="true">✓</span><div><b>You sign one payment of ${esc(WEB_REPORT_PRICE)}, nothing else.</b>No token approval and no access to the rest of your wallet. You don't need ETH for fees. If the check fails, you are not charged.</div></div>
-      <p class="small muted">Works with MetaMask, Coinbase Wallet, Rabby, Phantom and other browser wallets. On a phone, open this page inside your wallet app's browser.</p>
-      <p class="small muted">No USDC on Base yet? Buy it in Coinbase or another exchange and withdraw it to your wallet on the Base network. ${esc(WEB_REPORT_PRICE)} is enough for one report.</p>
+      <div class="pay-sign">
+        <p><b>What your wallet will ask you to sign</b></p>
+        <dl class="kv">
+          <dt>Type</dt><dd>One USDC transfer ("TransferWithAuthorization"). It is not an approval: nothing else can be taken later.</dd>
+          <dt>Amount</dt><dd class="mono">${esc(WEB_REPORT_PRICE.replace("$", ""))} USDC, exactly</dd>
+          <dt>To</dt><dd>verify402's payout wallet <a class="textlink mono" href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">${esc(short(payTo))}</a></dd>
+          <dt>Network</dt><dd>${esc(networkName)}. No ETH needed: the network fee is paid for you.</dd>
+          <dt>Valid for</dt><dd>5 minutes, then the signature is useless.</dd>
+        </dl>
+      </div>
+      <div class="tk-safe"><span aria-hidden="true">✓</span><div><b>You only pay if your report is ready.</b>The payment is collected after the check finishes. If the check cannot run, your signature is never used and nothing leaves your wallet.</div></div>
     </div>
-    <div>
-      <h2 style="font-size:clamp(24px,2.4vw,32px)">What you get.</h2>
+    <div class="pay-side">
+      <div class="pay-never">
+        <h2>We never ask you to</h2>
+        <ul>
+          <li>share your seed phrase or private key</li>
+          <li>approve tokens or NFTs ("approve", "setApprovalForAll", "permit")</li>
+          <li>move anything except this one ${esc(WEB_REPORT_PRICE)} payment</li>
+          <li>create an account or give an email</li>
+        </ul>
+        <p class="small">If a page claiming to be verify402 asks for any of these, close it.</p>
+      </div>
+      <h2 style="font-size:clamp(24px,2.4vw,32px);margin-top:34px">What you get.</h2>
       <ul class="tk-find">
-        <li><span class="sev sev-good">Verdict</span><div><h3>TRUST, CAUTION or AVOID</h3><p>One word, one sentence, and four plain lines: can you sell, hidden tax, what the owner can still do, who holds it.</p></div></li>
-        <li><span class="sev sev-good">Exit</span><div><h3>What selling really pays</h3><p>Live sell quotes at $100, $1,000 and $5,000 and how much thin liquidity costs you.</p></div></li>
-        <li><span class="sev sev-good">Details</span><div><h3>Every finding, in plain words</h3><p>Contract controls, top holders, the creator's wallet and launch, with links to check each one yourself.</p></div></li>
-        <li><span class="sev sev-good">Share</span><div><h3>A link that works for 14 days</h3><p>Send it to a friend or come back later; it re-checks the token when opened.</p></div></li>
+        <li><span class="sev sev-good">Verdict</span><div><h3>TRUST, CAUTION or AVOID</h3><p>One word, one sentence, four plain lines: can you sell it, hidden tax, what the owner can still do, who holds it.</p></div></li>
+        <li><span class="sev sev-good">Exit</span><div><h3>What selling really pays</h3><p>Live sell quotes at $100, $1,000 and $5,000 and what thin liquidity costs you.</p></div></li>
+        <li><span class="sev sev-good">Details</span><div><h3>Every finding, in plain words</h3><p>Contract controls, top holders, the creator's wallet and the launch, with links to check each one yourself.</p></div></li>
+        <li><span class="sev sev-good">Share</span><div><h3>A link that works for 14 days</h3><p>It checks the token again each time it is opened.</p></div></li>
       </ul>
+      <div class="pay-trust">
+        <p><b>Why you can check us</b></p>
+        <ul>
+          <li>Payments use <a class="textlink" href="https://www.x402.org" rel="noopener">x402</a>, the open payment standard started by Coinbase: your wallet signs, a public facilitator settles it on-chain.</li>
+          <li>Our code is open: <a class="textlink" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">github.com/a32116150-ctrl/verify402</a>.</li>
+          <li>Our payout wallet is public: every payment we receive can be seen on <a class="textlink" href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">the block explorer</a>.</li>
+        </ul>
+      </div>
     </div>
   </div></section>
   <script type="module" src="/assets/token-pay.js"></script>`;
