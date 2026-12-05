@@ -74,6 +74,7 @@ import {
 } from "./tokencheck.mjs";
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
+import { cardPng } from "./token-card.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
 import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
 import * as transferPay from "./transfer-pay.mjs";
@@ -2640,14 +2641,19 @@ app.get("/accuracy", (_req, res) => {
 // The website sells one paid report at a time (/token/pay). The analysis runs
 // in the private engine; see src/tokencheck.mjs.
 const tokenTemplate = () => readFileSync(`${SITE_DIR}/token.html`, "utf8");
-const tokenPage = (res, main, path, { title, description, noindex = false } = {}) => {
+const tokenPage = (res, main, path, { title, description, noindex = false, image = null } = {}) => {
   let html = tokenTemplate().replace("<!--TOKEN_MAIN-->", main);
   if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${title.replace(/[<&]/g, "")}</title>`);
   if (description) html = html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${description.replace(/[<&"]/g, "")}">`);
   // Link previews (X, Discord, iMessage, Slack) read these.
   const ogTitle = (title ?? "Check a token before you trade it — verify402").replace(/[<&"]/g, "");
   const ogDesc = (description ?? "One plain answer, TRUST, CAUTION or AVOID, with the reasons.").replace(/[<&"]/g, "");
-  html = html.replace("</head>", `<meta property="og:type" content="website">\n<meta property="og:title" content="${ogTitle}">\n<meta property="og:description" content="${ogDesc}">\n<meta property="og:image" content="https://vex402.online/assets/brand/verify402-logo-tile-1600.png">\n<meta name="twitter:card" content="summary">\n</head>`);
+  // A token page carries its own share card (verdict, score, topics): the large
+  // picture under the link on X. Other pages keep the logo tile.
+  const ogImage = image
+    ? `<meta property="og:image" content="${image}">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="${ogTitle}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${image}">`
+    : `<meta property="og:image" content="https://vex402.online/assets/brand/verify402-logo-tile-1600.png">\n<meta name="twitter:card" content="summary">`;
+  html = html.replace("</head>", `<meta property="og:type" content="website">\n<meta property="og:title" content="${ogTitle}">\n<meta property="og:description" content="${ogDesc}">\n${ogImage}\n</head>`);
   if (noindex) html = html.replace("</head>", '<meta name="robots" content="noindex">\n</head>');
   res.set("Cache-Control", "private, no-store");
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));
@@ -2693,7 +2699,10 @@ app.get("/token/verdict/:chain/:address", freeCheckLimit, async (req, res) => {
   freeDaily.set(who, used + 1);
   const r = await runTokenCheck(input).catch(() => null);
   if (!r?.ok) return res.status(503).json({ error: "unavailable", message: r?.kind === "bad_request" ? r.error : "The check could not read this token right now. Try again in a minute." });
-  res.json(freeVerdict(r));
+  const v = freeVerdict(r);
+  res.json(v);
+  // Draw the share card now, so X finds it ready when this verdict is posted.
+  setImmediate(() => { try { putCard(`${input.chain}:${input.address}`, cardPng(v, { chain: input.chain })); } catch {} });
 });
 
 // Candles for the pay page's own price chart (no third-party embed).
@@ -2721,7 +2730,41 @@ app.get("/token/pay/:chain/:address", async (req, res, next) => {
     svmExplorer: mainnetBase ? "https://solscan.io/account/" : "https://solscan.io/account/?cluster=devnet&a=",
   });
   const title = preview?.symbol ? `Check $${preview.symbol} before you trade it — verify402` : "Check this token before you trade it — verify402";
-  tokenPage(res, page, "/token", { noindex: true, title });
+  tokenPage(res, page, "/token", { noindex: true, title, image: tokenCardUrl(input) });
+});
+
+// Share card: the picture under a token link on X. Drawn from the real check
+// (cached an hour, one check at a time per token), never from the link's words.
+const tokenCardUrl = ({ chain, address }) => `https://vex402.online/token/card/${chain}/${encodeURIComponent(address)}.png`;
+const cardCache = new Map();
+const cardInflight = new Map();
+const CARD_TTL_MS = 60 * 60 * 1000;
+function putCard(key, png) {
+  cardCache.delete(key);
+  if (cardCache.size >= 500) cardCache.delete(cardCache.keys().next().value);
+  cardCache.set(key, { at: Date.now(), png });
+}
+const tokenCardLimit = perIpRateLimit({ max: 12, label: "share images" });
+app.get("/token/card/:chain/:file", tokenCardLimit, async (req, res) => {
+  let input;
+  try { input = tokenReportInput({ chain: req.params.chain, address: /^(.+)\.png$/.exec(req.params.file)?.[1] }); } catch { return res.status(404).end(); }
+  const key = `${input.chain}:${input.address}`;
+  const hit = cardCache.get(key);
+  let png = hit && Date.now() - hit.at < CARD_TTL_MS ? hit.png : null;
+  if (!png) {
+    if (!cardInflight.has(key)) {
+      cardInflight.set(key, (async () => {
+        const r = await runTokenCheck(input).catch(() => null);
+        if (!r?.ok) return null;
+        const out = cardPng(freeVerdict(r), { chain: input.chain });
+        putCard(key, out);
+        return out;
+      })().catch(() => null).finally(() => cardInflight.delete(key)));
+    }
+    png = await cardInflight.get(key);
+  }
+  if (!png) return res.redirect(302, "/assets/brand/verify402-logo-tile-1600.png");
+  res.set("Cache-Control", "public, max-age=3600").type("image/png").send(png);
 });
 // Website report, step 2: paid through x402 above. The engine check runs here;
 // a failed check answers >= 400 so the payment is never settled (no charge).
@@ -2896,7 +2939,7 @@ app.get("/token/:chain/:address", async (req, res, next) => {
     const url = `${site}/token/${chain}/${address}?r=${encodeURIComponent(String(req.query.r))}`;
     const text = shareText(r);
     const title = `${text.split(". ")[0]} — verify402`;
-    return tokenPage(res, renderTokenReport(r, { url }), `/token/${chain}/${address}`, { noindex: true, title, description: text });
+    return tokenPage(res, renderTokenReport(r, { url }), `/token/${chain}/${address}`, { noindex: true, title, description: text, image: tokenCardUrl({ chain, address }) });
   }
   const title = r?.ok ? `${r.token?.symbol ? `$${r.token.symbol}` : "Token"} report: ${r.verdict.label} — verify402` : "Token report — verify402";
   tokenPage(res, renderTokenResult(r, { full: link.pro, web: link.web }), `/token/${chain}/${address}`, { noindex: true, title });
