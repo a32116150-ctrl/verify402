@@ -5,6 +5,7 @@
 // The analysis itself runs in the private engine ("memecheck"); this module
 // never measures a token.
 
+import { TOKEN_CHAINS, CHAIN_NAME, normalizeTokenAddress, findTokenAddress, chainHint } from "./token-chains.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -163,15 +164,12 @@ export async function runTokenCheck({ chain, address }) {
   }
 }
 
-/** Guess the chain from an address; "bsc" must be chosen explicitly for 0x addresses. */
+/** The chain for an address: a valid pick from the visitor, else the first chain its format fits. */
 export function detectChain(address, hint) {
-  const a = String(address ?? "").trim();
   const h = String(hint ?? "").toLowerCase();
-  if (["solana", "base", "bsc"].includes(h)) return h;
-  if (h === "bnb") return "bsc";
-  if (/^0x[0-9a-fA-F]{40}$/.test(a)) return "base";
-  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return "solana";
-  return null;
+  const alias = { bnb: "bsc", eth: "ethereum" }[h] ?? h;
+  if (TOKEN_CHAINS[alias] && normalizeTokenAddress(alias, address)) return alias;
+  return findTokenAddress(address)?.candidates[0] ?? null;
 }
 
 /** Pull a chain + address out of free text or a pasted link (Dexscreener, pump.fun, Birdeye, BscScan...). */
@@ -180,24 +178,16 @@ export function cleanPaste(text) {
   return String(text ?? "").normalize("NFKC").replace(/[\p{Cf}\u00AD\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[\p{Zs}\t\r\n]+/gu, " ").trim();
 }
 
+/**
+ * { chain, address, candidates, guessed }: candidates are every chain the
+ * address format fits, best guess first (a link's words, like
+ * dexscreener.com/ethereum/..., decide when they name one). guessed is true
+ * when more than one chain fits and nothing in the paste chose between them.
+ */
 export function extractToken(text) {
-  const t = cleanPaste(text);
-  let hint = null;
-  if (/bsc|bnb|four\.meme|bscscan|pancake/i.test(t)) hint = "bsc";
-  else if (/\bbase\b|basescan|\/base\//i.test(t)) hint = "base";
-  else if (/solana|pump\.fun|solscan|birdeye|jup\.ag|raydium/i.test(t)) hint = "solana";
-  // A longer 0x address is another chain (Starknet, Sui, Aptos): say so plainly,
-  // never cut it down to 40 characters and check a token that does not exist.
-  const long = t.match(/(?<![0-9a-fA-F])0x[0-9a-fA-F]{41,64}(?![0-9a-fA-F])(::)?/);
-  if (long) {
-    const other = long[1] || /sui|suiscan|suivision/i.test(t) ? "Sui or Aptos" : /aptos/i.test(t) ? "Aptos" : "Starknet";
-    return { unsupported: other, address: long[0].replace(/::$/, ""), error: `This looks like a ${other} token. verify402 checks tokens on Solana, Base and BNB Chain only.` };
-  }
-  const evm = t.match(/(?<![0-9a-fA-F])0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/);
-  if (evm) return { chain: hint === "solana" ? "base" : hint ?? "base", address: evm[0], guessed: !hint };
-  const sol = t.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)?.find((x) => !/^[a-z]+$/i.test(x));
-  if (sol) return { chain: "solana", address: sol, guessed: false };
-  return null;
+  const found = findTokenAddress(cleanPaste(text));
+  if (!found) return null;
+  return { chain: found.candidates[0], address: found.address, candidates: found.candidates, guessed: found.candidates.length > 1 && !chainHint(cleanPaste(text)) };
 }
 
 // ── Solana Pay invoices ─────────────────────────────────────────────────
@@ -385,7 +375,7 @@ export function alertChanges(prev, next) {
 export const LEVEL_LABEL = { high_risk: "High risk", risky: "Risky", caution: "Be careful", no_major_flags: "No major red flags" };
 export const LEVEL_ICON = { high_risk: "🔴", risky: "🟠", caution: "🟡", no_major_flags: "🟢" };
 const SEV_ICON = { critical: "⛔", high: "⚠️", medium: "•", low: "·", info: "ℹ️", good: "✅" };
-export const CHAIN_NAME = { solana: "Solana", base: "Base", bsc: "BNB Chain" };
+export { CHAIN_NAME };
 export function money(n) {
   if (n == null || !Number.isFinite(n)) return "?";
   if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
@@ -443,7 +433,7 @@ export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Da
   if (hit && now - hit.at < PREVIEW_TTL_MS) return hit.value;
   let value = null;
   try {
-    const res = await fetchImpl(`https://api.dexscreener.com/tokens/v1/${chain}/${address}`, { signal: AbortSignal.timeout(3_000) });
+    const res = await fetchImpl(`https://api.dexscreener.com/tokens/v1/${chain}/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(3_000) });
     const pairs = res.ok ? await res.json() : [];
     const mine = (Array.isArray(pairs) ? pairs : []).filter((p) => String(p?.baseToken?.address ?? "").toLowerCase() === address.toLowerCase());
     const best = mine.sort((a, b) => (b?.liquidity?.usd ?? 0) - (a?.liquidity?.usd ?? 0))[0];
@@ -457,7 +447,7 @@ export async function tokenPreview(chain, address, { fetchImpl = fetch, now = Da
         // All of the token's own pools, as the report counts it.
         liquidityUsd: mine.reduce((n, p) => n + (Number(p?.liquidity?.usd) || 0), 0) || null,
         mcapUsd: best.marketCap ?? best.fdv ?? null,
-        pair: /^[A-Za-z0-9]{32,66}$/.test(best.pairAddress ?? "") ? best.pairAddress : null,
+        pair: /^[A-Za-z0-9_-]{32,80}$/.test(best.pairAddress ?? "") ? best.pairAddress : null,
         change5m: Number.isFinite(best.priceChange?.m5) ? best.priceChange.m5 : null,
         change1h: Number.isFinite(best.priceChange?.h1) ? best.priceChange.h1 : null,
         createdAt: best.pairCreatedAt ? new Date(best.pairCreatedAt).toISOString() : null,
@@ -481,12 +471,12 @@ export const CANDLE_RANGES = {
   "24h": { unit: "minute", aggregate: 15, limit: 96 },
   "7d": { unit: "hour", aggregate: 4, limit: 42 },
 };
-const GT_NETWORK = { solana: "solana", base: "base", bsc: "bsc" };
+const GT_NETWORK = Object.fromEntries(Object.entries(TOKEN_CHAINS).map(([k, v]) => [k, v.gt]));
 const CANDLE_TTL_MS = 20_000;
 const candleCache = new Map();
 export async function tokenCandles(chain, pool, range = "1h", { fetchImpl = fetch, now = Date.now() } = {}) {
   const r = CANDLE_RANGES[range];
-  if (!r || !GT_NETWORK[chain] || !/^[A-Za-z0-9]{32,66}$/.test(pool ?? "")) return null;
+  if (!r || !GT_NETWORK[chain] || !/^[A-Za-z0-9_-]{32,80}$/.test(pool ?? "")) return null;
   const key = `${chain}:${pool}:${range}`;
   const hit = candleCache.get(key);
   if (hit && now - hit.at < CANDLE_TTL_MS) return hit.value;

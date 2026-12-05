@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
+import { CHAIN_NAME as CHAIN_NAMES } from "./token-chains.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const FONT_FILES = [here("./site/assets/fonts/Archivo-ExtraBold.ttf"), here("./site/assets/fonts/Archivo-Bold.ttf")];
@@ -23,7 +24,7 @@ function logoGroup(x, y, height) {
 
 export const CARD_COLORS = { TRUST: "#4fd17a", CAUTION: "#ffc44d", AVOID: "#ff7a6b" };
 const STATE = { ok: "#4fd17a", warn: "#ffc44d", bad: "#ff7a6b", unknown: "#6f727a" };
-const CHAIN_NAME = { solana: "SOLANA", base: "BASE", bsc: "BNB CHAIN" };
+const CHAIN_NAME = Object.fromEntries(Object.entries(CHAIN_NAMES).map(([k, v]) => [k, v.toUpperCase()]));
 const INK = "#10110d", PAPER = "#efefec", MUT = "rgba(239,239,236,.58)", ACCENT = "#c9f24d";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

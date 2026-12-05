@@ -2,15 +2,15 @@
 // (result), /token/pro (upgrade). Server-rendered; the only script is the
 // form's "checking…" state and the Pro page's payment poll + QR.
 
+import { CHAIN_KEYS, explorerUrl, CHAINS_SHORT, CHAINS_COUNT, CHAIN_NAME as CHAIN_NAMES_ALL } from "./token-chains.mjs";
 import { LEVEL_LABEL, CHAIN_NAME, FREE_DAILY, PRO_PRICE_USDC, PRO_DAYS, money, price, ago, botLink, BOT_USERNAME } from "./tokencheck.mjs";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const short = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? "");
-const EXPLORER = {
-  solana: (a) => `https://solscan.io/account/${a}`,
-  base: (a) => `https://basescan.org/address/${a}`,
-  bsc: (a) => `https://bscscan.com/address/${a}`,
-};
+// Block explorer links for every chain (token-chains.mjs); Blockscan finds an
+// EVM address on chains whose own explorer we do not link.
+const linkFor = (chain, kind) => (a) => explorerUrl(chain, a, kind) ?? `https://blockscan.com/address/${encodeURIComponent(a)}`;
+const EXPLORER = Object.fromEntries(CHAIN_KEYS.map((c) => [c, linkFor(c, "account")]));
 const SITE_HOST = (process.env.TOKENCHECK_SITE_URL || "https://vex402.online").replace("https://", "");
 
 export const TOKEN_STYLE = `<style>
@@ -69,13 +69,16 @@ export const TOKEN_STYLE = `<style>
 }
 </style>`;
 
+// Chain menu: the busiest chains first, then the rest A to Z.
+const POPULAR = ["solana", "ethereum", "base", "bsc", "arbitrum", "polygon", "sui", "ton", "tron", "starknet"];
+const CHAIN_OPTIONS = [...POPULAR, ...CHAIN_KEYS.filter((k) => !POPULAR.includes(k)).sort((a, b) => CHAIN_NAMES_ALL[a].localeCompare(CHAIN_NAMES_ALL[b]))].map((k) => [k, CHAIN_NAMES_ALL[k]]);
 export function formHtml(value = "", chain = "", { light = false } = {}) {
   const opt = (v, t) => `<option value="${v}"${chain === v ? " selected" : ""}>${t}</option>`;
   return `<form class="tk-form${light ? " light" : ""}" id="top-form" action="/token/check" method="get">
       <label class="sr-only" for="tk-q">Token address or link</label>
       <input id="tk-q" type="text" name="q" value="${esc(value)}" placeholder="Paste a token address or a Dexscreener / pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" required>
       <label class="sr-only" for="tk-c">Chain</label>
-      <select id="tk-c" name="chain">${opt("", "Auto")}${opt("solana", "Solana")}${opt("base", "Base")}${opt("bsc", "BNB Chain")}</select>
+      <select id="tk-c" name="chain">${opt("", "Auto")}${CHAIN_OPTIONS.map(([k, n]) => opt(k, n)).join("")}</select>
       <button class="btn" type="submit">Check it free</button>
     </form>
     <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Verdict and safety score free, no account. Full report ${esc(WEB_REPORT_PRICE)} in USDC, on Solana or Base, from your wallet.</p>`;
@@ -584,7 +587,7 @@ export function renderTokenHome() {
   <header class="tp-bar th-search">
     <div class="th-intro">
       <h1>Check any token before you trade it. Free.</h1>
-      <p>New memecoins, stablecoins, DeFi and established tokens on Solana, Base and BNB Chain. Get the verdict, TRUST, CAUTION or AVOID, and a 0–100 safety score free. The full report with the reasons and market research is ${esc(WEB_REPORT_PRICE)}.</p>
+      <p>New memecoins, stablecoins, DeFi and established tokens on ${CHAINS_COUNT} chains: ${CHAINS_SHORT} and more. Get the verdict, TRUST, CAUTION or AVOID, and a 0–100 safety score free. The full report with the reasons and market research is ${esc(WEB_REPORT_PRICE)}.</p>
     </div>
     ${formHtml()}
     <p class="th-try"><span>Try:</span>${TRY.map(([label, chain, addr]) => `<a href="/token/pay/${chain}/${addr}">${esc(label)}</a>`).join("")}</p>
@@ -624,7 +627,7 @@ export function renderTokenHome() {
           <li>No account, no email</li>
         </ul>
       </div>
-      <p class="tp-trust">Solana, Base and BNB Chain tokens. Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby). Paid with <a href="https://www.x402.org" rel="noopener">x402</a> · <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">open code</a>.</p>
+      <p class="tp-trust">Tokens on ${CHAINS_COUNT} chains. Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby). Paid with <a href="https://www.x402.org" rel="noopener">x402</a> · <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">open code</a>.</p>
     </aside>
   </div>
   </div></div>`;
@@ -810,7 +813,7 @@ function orderSummary(priceText) {
       <span class="co-kicker">Order summary</span>
       <div><div class="co-plan">verify402 Pro</div><p class="small muted" style="margin-top:6px">${PRO_DAYS}-day pass · token checks</p></div>
       <ul class="co-list">
-        <li>Unlimited checks on Solana, Base and BNB Chain</li>
+        <li>Unlimited checks on ${CHAINS_COUNT} chains</li>
         <li>Full reports: sell losses, holders, creator record, launch buyers</li>
         <li>Telegram alerts on up to 20 watched tokens</li>
         <li>Tied to your Telegram account in @${esc(BOT_USERNAME)}</li>

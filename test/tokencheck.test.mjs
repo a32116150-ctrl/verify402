@@ -30,11 +30,12 @@ test("Pro time stacks when paid again", () => {
 });
 
 test("extractToken reads addresses and links", () => {
-  assert.deepEqual(tc.extractToken("https://pump.fun/coin/4YxqqeA5mHkGv16JhSECKTkTQsto4NfuY5QGv8Rrpump"), { chain: "solana", address: "4YxqqeA5mHkGv16JhSECKTkTQsto4NfuY5QGv8Rrpump", guessed: false });
+  assert.deepEqual(tc.extractToken("https://pump.fun/coin/4YxqqeA5mHkGv16JhSECKTkTQsto4NfuY5QGv8Rrpump"), { chain: "solana", address: "4YxqqeA5mHkGv16JhSECKTkTQsto4NfuY5QGv8Rrpump", candidates: ["solana"], guessed: false });
   assert.equal(tc.extractToken("https://dexscreener.com/bsc/0xaCd01b442979Fa59Ff2Da7b0C35AB12eA7904444").chain, "bsc");
   assert.equal(tc.extractToken("bsc 0xaCd01b442979Fa59Ff2Da7b0C35AB12eA7904444").chain, "bsc");
   const plain = tc.extractToken("0x532f27101965dd16442E59d40670FaF5eBB142E4");
-  assert.equal(plain.chain, "base");
+  // Many chains fit a bare 0x address; the server settles it by where the token trades.
+  assert.ok(plain.candidates.includes("base") && plain.candidates.includes("ethereum"));
   assert.equal(plain.guessed, true);
   assert.equal(tc.extractToken("hello there"), null);
 });
@@ -355,15 +356,35 @@ test("topic marks follow severity: medium owner powers and established holders a
   assert.match(jup.lines.at(-1).text, /established token/);
 });
 
-test("a 64-character 0x address (Starknet, Sui) is named, not cut down to a fake Base address", async () => {
-  const { extractToken } = await import("../src/tokencheck.mjs");
+test("every chain's address is read whole and sent to the right chain", async () => {
+  const { extractToken, detectChain } = await import("../src/tokencheck.mjs");
   const stark = extractToken("https://pump.fun/coin/0x010a6fbba46f86e9aa2490b2f8df4715f147986fc545787657c05e1082334564");
-  assert.equal(stark.unsupported, "Starknet");
-  assert.equal(stark.chain, undefined);
-  assert.match(stark.error, /Solana, Base and BNB Chain only/);
-  const sui = extractToken("0x2b4c8f3d9e1a7c6b5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c::meme::MEME");
-  assert.equal(sui.unsupported, "Sui or Aptos");
-  // Real Base and Solana addresses still work, in links too.
-  assert.deepEqual(extractToken("https://dexscreener.com/base/0x4200000000000000000000000000000000000006"), { chain: "base", address: "0x4200000000000000000000000000000000000006", guessed: false });
+  assert.equal(stark.chain, "starknet");
+  assert.equal(stark.address, "0x010a6fbba46f86e9aa2490b2f8df4715f147986fc545787657c05e1082334564");
+  assert.equal(extractToken("https://suiscan.xyz/mainnet/coin/0xdeeb7a4662eec9f2f3def03fb937a663dddaa2e215b8078a284d026b7946c270::deep::DEEP").chain, "sui");
+  assert.equal(extractToken("EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT").chain, "ton");
+  assert.equal(extractToken("https://tronscan.org/#/token20/TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S").chain, "tron");
+  assert.equal(extractToken("https://dexscreener.com/arbitrum/0x912ce59144191c1204e64559fe8253a0e49e6548").chain, "arbitrum");
+  // A bare 0x address fits many chains: the server asks where it trades.
+  const bare = extractToken("0x6982508145454ce325ddbe47a25d4ec3d2311933");
+  assert.equal(bare.guessed, true);
+  assert.ok(bare.candidates.includes("ethereum") && bare.candidates.includes("base"));
+  assert.equal(detectChain("0x6982508145454ce325ddbe47a25d4ec3d2311933", "eth"), "ethereum");
+  assert.deepEqual(extractToken("https://dexscreener.com/base/0x4200000000000000000000000000000000000006").chain, "base");
   assert.equal(extractToken("https://pump.fun/coin/ANvsL4A6tJKAXJsPg7XVSHQA7KYmFcpW42jPuhVtpump").chain, "solana");
+});
+
+test("the chain of a bare address comes from where it trades", async () => {
+  const { resolveTokenChain, findTokenAddress, normalizeTokenAddress, explorerUrl } = await import("../src/token-chains.mjs");
+  const found = findTokenAddress("0x6982508145454ce325ddbe47a25d4ec3d2311933");
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ pairs: [
+    { chainId: "base", baseToken: { address: "0x6982508145454ce325ddbe47a25d4ec3d2311933" }, liquidity: { usd: 5000 } },
+    { chainId: "ethereum", baseToken: { address: "0x6982508145454Ce325dDbE47a25d4ec3d2311933" }, liquidity: { usd: 9000000 } },
+  ] }) });
+  assert.equal(await resolveTokenChain(found, { fetchImpl: fakeFetch }), "ethereum");
+  assert.equal(await resolveTokenChain(found, { chosen: "base", fetchImpl: fakeFetch }), "base");
+  assert.equal(normalizeTokenAddress("starknet", "0x10a6"), "0x00000000000000000000000000000000000000000000000000000000000010a6");
+  assert.equal(normalizeTokenAddress("ethereum", "0x010a6fbba46f86e9aa2490b2f8df4715f147986fc545787657c05e1082334564"), null);
+  assert.equal(explorerUrl("tron", "TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S", "token"), "https://tronscan.org/#/token20/TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S");
+  assert.equal(explorerUrl("arc", "0xabc"), null);
 });

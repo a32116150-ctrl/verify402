@@ -4,21 +4,17 @@
 // findings, holders and pools, with a share card on the right.
 // Every number comes from the engine's result; anything missing says so.
 
+import { CHAIN_KEYS, explorerUrl, CHAINS_SHORT, CHAINS_COUNT, CHAIN_NAME as CHAIN_NAMES_ALL } from "./token-chains.mjs";
 import { CHAIN_NAME, money, price, ago } from "./tokencheck.mjs";
 import { reportSummary, formHtml, PAY_STYLE, TOKEN_STYLE, WEB_STYLE, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const short = (a) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? "");
-const EXPLORER = {
-  solana: (a) => `https://solscan.io/account/${a}`,
-  base: (a) => `https://basescan.org/address/${a}`,
-  bsc: (a) => `https://bscscan.com/address/${a}`,
-};
-const TOKEN_EXPLORER = {
-  solana: (a) => `https://solscan.io/token/${a}`,
-  base: (a) => `https://basescan.org/token/${a}`,
-  bsc: (a) => `https://bscscan.com/token/${a}`,
-};
+// Block explorer links for every chain (token-chains.mjs); Blockscan finds an
+// EVM address on chains whose own explorer we do not link.
+const linkFor = (chain, kind) => (a) => explorerUrl(chain, a, kind) ?? `https://blockscan.com/address/${encodeURIComponent(a)}`;
+const EXPLORER = Object.fromEntries(CHAIN_KEYS.map((c) => [c, linkFor(c, "account")]));
+const TOKEN_EXPLORER = Object.fromEntries(CHAIN_KEYS.map((c) => [c, linkFor(c, "token")]));
 const pct = (n, d = 1) => (n == null ? "—" : `${Number(n) >= 10 ? Math.round(n) : Number(n).toFixed(d).replace(/\.0$/, "")}%`);
 // Small moves keep two decimals ("−0.04%"); a move under 0.005% is just "0.00%".
 const signed = (n) => {

@@ -75,6 +75,7 @@ import {
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { cardPng } from "./token-card.mjs";
+import { TOKEN_CHAINS, CHAIN_KEYS, CHAIN_NAME, normalizeTokenAddress, resolveTokenChain } from "./token-chains.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
 import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
 import * as transferPay from "./transfer-pay.mjs";
@@ -1139,11 +1140,10 @@ app.use(async (req, res, next) => {
 function tokenReportInput(body) {
   const chain = String(body?.chain ?? "").toLowerCase().trim();
   const raw = String(body?.address ?? "").trim();
-  if (!["solana", "base", "bsc"].includes(chain)) throw new HttpError(400, "invalid_chain", "chain must be solana, base or bsc");
-  if (chain === "solana" ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw) : !/^0x[0-9a-fA-F]{40}$/.test(raw)) {
-    throw new HttpError(400, "invalid_address", chain === "solana" ? "that is not a Solana token address" : "that is not a token contract address (0x followed by 40 characters)");
-  }
-  return { chain, address: chain === "solana" ? raw : raw.toLowerCase() };
+  if (!TOKEN_CHAINS[chain]) throw new HttpError(400, "invalid_chain", `chain must be one of: ${CHAIN_KEYS.join(", ")}`);
+  const address = normalizeTokenAddress(chain, raw);
+  if (!address) throw new HttpError(400, "invalid_address", `that is not a token address on ${CHAIN_NAME[chain]}`);
+  return { chain, address };
 }
 app.use((req, res, next) => {
   if (req.method !== "POST" || req.path.replace(/\/+$/, "") !== "/token/report") return next();
@@ -1387,7 +1387,7 @@ const X402_WALL = BYPASS_PAYMENT ? null : (
         accepts: accepts(TOKEN_REPORT_PRICE),
         iconUrl: "https://vex402.online/logo-400.png",
         description:
-          "One full token report for a person, bought on the website with a browser wallet: TRUST / CAUTION / AVOID in plain words with a 0-100 safety score, sell quotes, taxes, owner or issuer controls, top holders, the creator and market research, for any Solana, Base or BNB Chain token. Returns a link to the report, valid 14 days.",
+          `One full token report for a person, bought on the website with a browser wallet: TRUST / CAUTION / AVOID in plain words with a 0-100 safety score, sell quotes, taxes, owner or issuer controls, top holders, the creator and market research, for a token on any of ${CHAIN_KEYS.length} chains. Body { chain, address }; chain is one of: ${CHAIN_KEYS.join(", ")}. Returns a link to the report, valid 14 days.`,
         mimeType: "application/json",
       },
       "POST /watch": {
@@ -2664,12 +2664,13 @@ const tokenPage = (res, main, path, { title, description, noindex = false, image
 app.get("/token", (_req, res) => {
   tokenPage(res, renderTokenHome(), "/token");
 });
-app.get("/token/check", (req, res) => {
+app.get("/token/check", async (req, res) => {
   const found = extractToken(req.query.q);
   if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
-  if (found.unsupported) return tokenPage(res, renderTokenResult({ ok: false, error: found.error }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
-  const chain = detectChain(found.address, req.query.chain || (found.guessed ? "" : found.chain)) ?? found.chain;
-  res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
+  // The visitor's pick, a chain named in the link, or where the token trades most.
+  const chain = await resolveTokenChain(found, { chosen: req.query.chain || (found.guessed ? "" : found.chain) });
+  const address = normalizeTokenAddress(chain, found.address) ?? found.address;
+  res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(address)}`);
 });
 // Website report, step 1: the pay page (the wallet step runs in /assets/token-pay.js).
 // Live market numbers for the pay page (polled every 5 s while it is open).
@@ -2710,7 +2711,7 @@ app.get("/token/verdict/:chain/:address", freeCheckLimit, async (req, res) => {
 const tokenCandleLimit = perIpRateLimit({ max: 30, label: "chart loads" });
 app.get("/token/candles/:chain/:pool", tokenCandleLimit, async (req, res) => {
   const range = String(req.query.range || "1h");
-  if (!["solana", "base", "bsc"].includes(req.params.chain) || !CANDLE_RANGES[range]) return res.status(400).json({ error: "bad_request" });
+  if (!TOKEN_CHAINS[req.params.chain] || !CANDLE_RANGES[range]) return res.status(400).json({ error: "bad_request" });
   res.set("Cache-Control", "no-store");
   res.json({ chart: await tokenCandles(req.params.chain, req.params.pool, range) });
 });
@@ -2928,9 +2929,9 @@ app.get("/token/pro/invoice/:id", async (req, res) => {
 });
 app.get("/token/:chain/:address", async (req, res, next) => {
   const chain = String(req.params.chain).toLowerCase();
-  if (!["solana", "base", "bsc"].includes(chain)) return next();
-  const address = String(req.params.address);
-  if (!/^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(address)) return next();
+  if (!TOKEN_CHAINS[chain]) return next();
+  const address = normalizeTokenAddress(chain, String(req.params.address));
+  if (!address) return next();
   const link = checkReportSig(chain, address, req.query.r);
   if (!link) return res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(address)}`);
   const r = await runTokenCheck({ chain, address });
