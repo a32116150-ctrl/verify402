@@ -1356,7 +1356,7 @@ if (!BYPASS_PAYMENT) app.use(
         accepts: accepts(TOKEN_REPORT_PRICE),
         iconUrl: "https://vex402.online/logo-400.png",
         description:
-          "One full memecoin report for a person, bought on the website with a browser wallet: TRUST / CAUTION / AVOID in plain words, sell quotes, taxes, owner controls, top holders and the creator, for a Solana, Base or BNB Chain token. Returns a link to the report, valid 14 days.",
+          "One full token report for a person, bought on the website with a browser wallet: TRUST / CAUTION / AVOID in plain words with a 0-100 safety score, sell quotes, taxes, owner or issuer controls, top holders, the creator and market research, for any Solana, Base or BNB Chain token. Returns a link to the report, valid 14 days.",
         mimeType: "application/json",
       },
       "POST /watch": {
@@ -2605,7 +2605,7 @@ app.get("/accuracy", (_req, res) => {
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(page, { mode: MODE, path: "/accuracy" })), "/accuracy"));
 });
 
-// ── Token check (memecoins: Solana, Base, BNB) ──────────────────────────
+// ── Token check (any token: Solana, Base, BNB) ──────────────────────────
 // The website sells one paid report at a time (/token/pay). The analysis runs
 // in the private engine; see src/tokencheck.mjs.
 const tokenTemplate = () => readFileSync(`${SITE_DIR}/token.html`, "utf8");

@@ -426,7 +426,7 @@ export function telegramText(r, { siteUrl = "https://vex402.online", full = true
 // Before anyone pays, the pay page shows which token they are about to check
 // (name, logo, price, liquidity) so a wrong paste is caught for free. Public
 // Dexscreener data, 3 s timeout; null when unknown. The page polls it live
-// (/token/preview), so the cache is short: memecoin prices move by the second,
+// (/token/preview), so the cache is short: token prices move by the second,
 // and one upstream call per token per 4 s serves every visitor.
 const PREVIEW_TTL_MS = 4_000;
 const previewCache = new Map();

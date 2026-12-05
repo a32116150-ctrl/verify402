@@ -435,23 +435,32 @@ const head = (title, lead, extra = "") => `<div class="wrap page-head">
  * (dark panels on the left, the white checkout card on the right), so
  * pasting an address feels like one screen filling in, not a new page.
  */
+// Well-known tokens to try, so it is clear the check is not only for memecoins.
+const TRY = [
+  ["USDC · Base", "base", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"],
+  ["WETH · Base", "base", "0x4200000000000000000000000000000000000006"],
+  ["JUP · Solana", "solana", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"],
+  ["CAKE · BNB Chain", "bsc", "0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82"],
+];
+
 export function renderTokenHome() {
   const checks = [
     ["Can you sell it", "Real sell quotes at $100, $1,000 and $5,000, and what thin liquidity costs you. Honeypots and sell tax simulated on Base and BNB."],
-    ["Owner powers", "Whether the creator can still print tokens, freeze wallets, change taxes, block sellers, pause trading or swap the code."],
+    ["Who controls it", "What the owner, creator or issuer can still do: print tokens, freeze wallets, change taxes, pause trading or upgrade the code. Stablecoin issuers are named, not flagged as scams."],
     ["Who holds it", "Top wallets with pools and burns taken out, the creator's share, and wallets that bought in the first blocks."],
-    ["Creator's record", "How many tokens the same wallet launched before, with links to earlier honeypots."],
-    ["The launch", "Still on the pump.fun or four.meme curve, or in a real pool; age, liquidity, volume, buyers against sellers."],
-    ["A link you keep", "Each report has its own link for 14 days and re-checks the token every time it is opened."],
+    ["Market research", "Price moves from 5 minutes to 24 hours, volume, buyers against sellers, turnover, supply still to come and where it trades."],
+    ["Creator and launch", "The creator's earlier tokens and honeypots; for new tokens, the pump.fun or four.meme curve and the first buyers."],
+    ["A score you can share", "A 0–100 safety score with the verdict, a share image and a link that re-checks the token each time it is opened, for 14 days."],
   ];
   return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}${HOME_STYLE}<div class="tp"><div class="wrap">
   <nav class="tp-crumb" aria-label="Breadcrumb"><span>Token report</span><span aria-hidden="true">/</span><span>Check before you trade</span></nav>
   <header class="tp-bar th-search">
     <div class="th-intro">
-      <h1>Check a memecoin before you trade it.</h1>
-      <p>One plain answer, TRUST, CAUTION or AVOID, with the reasons: can you sell it, is there a hidden tax, what the owner can still do and who holds it.</p>
+      <h1>Check any token before you trade it.</h1>
+      <p>New memecoins, stablecoins, DeFi and established tokens on Solana, Base and BNB Chain. One plain answer, TRUST, CAUTION or AVOID, a 0–100 safety score and the reasons, with live market research.</p>
     </div>
     ${formHtml()}
+    <p class="th-try"><span>Try:</span>${TRY.map(([label, chain, addr]) => `<a href="/token/pay/${chain}/${addr}">${esc(label)}</a>`).join("")}</p>
   </header>
   <div class="tp-grid">
     <div class="tp-main">
@@ -500,6 +509,10 @@ const HOME_STYLE = `<style>
 .th-search .tk-form .btn:hover { filter: brightness(.95); }
 .th-search .tk-hint { margin-top: -6px; font-size: 13px; color: var(--mut); }
 .th-note { font-size: 13px; color: var(--mut); }
+.th-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; font-size: 13px; color: var(--mut); }
+.th-try span { margin-right: 4px; }
+.th-try a { color: var(--paper); text-decoration: none; border: 1px solid var(--edge); padding: 5px 10px; font-weight: 600; }
+.th-try a:hover { border-color: var(--accent); color: var(--accent); }
 .th-ex { padding: 18px; }
 .th-ex .tk-sum { margin-top: 14px; border: 1px solid var(--edge); background: rgba(255,122,107,.07); border-left: 3px solid #ff7a6b; padding: 22px; }
 .th-ex .tk-sum .word { color: #ff7a6b; font-size: clamp(34px, 4vw, 52px); }

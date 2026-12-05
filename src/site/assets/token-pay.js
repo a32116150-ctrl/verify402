@@ -36,7 +36,7 @@ window.addEventListener("v402:wallet", (e) => {
 });
 
 // ── live market numbers ────────────────────────────────────────────────────
-// Memecoin prices move by the second: refresh every 5 s while the page is
+// Token prices move by the second: refresh every 5 s while the page is
 // visible, flash a number green or red when it moves, and say how fresh it is.
 // Same formats as the server (src/tokencheck.mjs money/price).
 const money = (n) => {
