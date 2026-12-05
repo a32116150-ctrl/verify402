@@ -72,10 +72,11 @@ import {
   runTokenCheck, extractToken, detectChain, settleInvoice, getInvoice, invoiceView, payTo, scanPayments, openInvoices,
   botLink, checkReportSig, reportUrl, tokenPreview, tokenCandles, CANDLE_RANGES,
 } from "./tokencheck.mjs";
-import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
+import { renderTokenHome, renderTokenRules, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { cardPng } from "./token-card.mjs";
 import { TOKEN_CHAINS, CHAIN_KEYS, CHAIN_NAME, normalizeTokenAddress, resolveTokenChain } from "./token-chains.mjs";
+import { recordVerdict, followUp, outcomeSummary } from "./token-outcomes.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
 import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
 import * as transferPay from "./transfer-pay.mjs";
@@ -2349,6 +2350,7 @@ async function refreshStats() {
     mainnet,
     testnet,
     freeCalls: usageSnapshot().total,
+    tokenOutcomes: (() => { try { return outcomeSummary(); } catch { return null; } })(),
     note: "Counts are on-chain USDC transfers to the service address. A paid call is not a unique agent; operator calls are counted separately from outside payers. Testnet amounts are testnet USDC.",
   };
 }
@@ -2664,6 +2666,12 @@ const tokenPage = (res, main, path, { title, description, noindex = false, image
 app.get("/token", (_req, res) => {
   tokenPage(res, renderTokenHome(), "/token");
 });
+app.get("/token/rules", (_req, res) => {
+  tokenPage(res, renderTokenRules(), "/token/rules", {
+    title: "How we judge a token — verify402",
+    description: "The same four questions for every token on every chain: can you sell it, is there a hidden tax, who controls it, who holds it. How the TRUST, CAUTION and AVOID verdicts follow from the answers.",
+  });
+});
 app.get("/token/check", async (req, res) => {
   const found = extractToken(req.query.q);
   if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
@@ -2703,9 +2711,16 @@ app.get("/token/verdict/:chain/:address", freeCheckLimit, async (req, res) => {
   if (!r?.ok) return res.status(503).json({ error: "unavailable", message: r?.kind === "bad_request" ? r.error : "The check could not read this token right now. Try again in a minute." });
   const v = freeVerdict(r);
   res.json(v);
+  // Remember it, so the 7- and 30-day follow-ups can tell whether the word held up.
+  recordVerdict({ ...r, chain: input.chain, address: input.address }, v.word).catch((e) => logError("[outcomes] record failed", e));
   // Draw the share card now, so X finds it ready when this verdict is posted.
   setImmediate(() => { try { putCard(`${input.chain}:${input.address}`, cardPng(v, { chain: input.chain })); } catch {} });
 });
+
+// Every hour, look up tokens whose 7- or 30-day mark has passed.
+if (!process.env.TOKEN_OUTCOMES_OFF) {
+  setInterval(() => { followUp().catch((e) => logError("[outcomes] follow-up failed", e)); }, 3_600_000).unref();
+}
 
 // Candles for the pay page's own price chart (no third-party embed).
 const tokenCandleLimit = perIpRateLimit({ max: 30, label: "chart loads" });

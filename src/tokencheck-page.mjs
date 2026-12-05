@@ -114,7 +114,7 @@ export function reportSummary(r) {
   const has = (code) => r.findings?.find((f) => f.code === code);
   const v = WORD[r.verdict?.level] ?? WORD.caution;
   const sentence = v.word === "TRUST"
-    ? (r.known ? r.verdict?.headline : "No major red flags found. That is not a guarantee: tokens can still lose value.")
+    ? (r.known || r.verdict?.rules ? r.verdict?.headline : "No major red flags found. That is not a guarantee: tokens can still lose value.")
     : r.verdict?.headline ?? "";
   const lines = [];
 
@@ -573,6 +573,46 @@ const TRY = [
   ["CAKE · BNB Chain", "bsc", "0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82"],
 ];
 
+// The public rulebook: the same four questions and the same word rules for
+// every token on every chain (the checker's verify402/rules@1).
+export function renderTokenRules() {
+  const q = [
+    ["1. Can you sell it?", "A real sell quote for $1,000 loses under 5%", "It loses 5–15%, or it still trades on its launch curve", "No sale goes through, it cannot all be sold, or $1,000 loses 15% or more"],
+    ["2. Is there a hidden tax?", "0% when you buy and sell", "A tax of 1–9%", "A tax of 10% or more, or the owner can raise it"],
+    ["3. Who controls it?", "Nobody can print more, freeze wallets, block sellers, pause trading or change the code", "Someone keeps a power that is limited or common for its kind of token", "The owner can print, freeze, block, take tokens back or hide what the code does"],
+    ["4. Who holds it?", "The 10 biggest wallets hold under 30%, pools and burns left out", "30–50%, or the creator still holds a large share", "Over 50%, a single wallet holds a very large share, or the launch was bought up by linked wallets"],
+  ];
+  const cell = (t, c) => `<td style="padding:10px 12px;border-top:1px solid rgba(239,239,236,.12);vertical-align:top"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:8px"></span>${esc(t)}</td>`;
+  const rows = q.map(([h, g, c, b]) => `<tr><th scope="row" style="text-align:left;padding:10px 12px;border-top:1px solid rgba(239,239,236,.12);vertical-align:top">${esc(h)}</th>${cell(g, "#4fd17a")}${cell(c, "#ffc44d")}${cell(b, "#ff7a6b")}</tr>`).join("");
+  return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}${HOME_STYLE}<div class="tp"><div class="wrap">
+  <nav class="tp-crumb" aria-label="Breadcrumb"><a href="/token">Token report</a><span aria-hidden="true">/</span><span>How we judge a token</span></nav>
+  <header class="tp-bar th-search"><div class="th-intro">
+    <h1>How we judge a token</h1>
+    <p>Every token on every chain gets the same four questions and the same rules. The verdict comes from the answers, never from the chain, the name or who asks.</p>
+  </div></header>
+  <section class="tp-panel" aria-labelledby="r-q" style="overflow-x:auto">
+    <h2 class="tp-label" id="r-q">The four questions</h2>
+    <p class="tp-foot" style="margin-top:6px">Each answer is good, careful or bad. When a chain has no data for a question, the answer is <b>not checked</b>, and we say so.</p>
+    <table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:15px"><thead><tr><th></th><th style="text-align:left;padding:8px 12px">Good</th><th style="text-align:left;padding:8px 12px">Careful</th><th style="text-align:left;padding:8px 12px">Bad</th></tr></thead><tbody>${rows}</tbody></table>
+  </section>
+  <section class="tp-panel" aria-labelledby="r-w">
+    <h2 class="tp-label" id="r-w">From answers to a verdict</h2>
+    <ul class="tp-tiles th-checks">
+      <li><span>AVOID</span><p>Any answer is bad.</p></li>
+      <li><span>CAUTION</span><p>Any answer is careful or not checked, or the token is unproven: under 30 days old, under $100k in its pools, or its price moved more than 100% in a day.</p></li>
+      <li><span>TRUST</span><p>All four answers are good on a proven token, or it is a known or long-established token (years of trading, deep liquidity, many holders) with no bad answer.</p></li>
+    </ul>
+    <p class="tp-foot">The 0–100 safety score ranks tokens within the same verdict. Market signs such as thin trading or a violent price move lower the score.</p>
+  </section>
+  <section class="tp-panel" aria-labelledby="r-k">
+    <h2 class="tp-label" id="r-k">Keeping ourselves honest</h2>
+    <p class="tp-foot" style="margin-top:6px">Every verdict is looked up again 7 and 30 days later to see what really happened to the token: did its pools empty, did the price collapse? We use those results to test and tune these rules, and we will publish them once there are enough.</p>
+    <p class="tp-foot">TRUST means no major red flags were found, not that a token is safe or will go up. We never tell you to buy.</p>
+    <p style="margin-top:14px"><a class="textlink" href="/token">Check a token free</a></p>
+  </section>
+</div></div>`;
+}
+
 export function renderTokenHome() {
   const checks = [
     ["Can you sell it", "Real sell quotes at $100, $1,000 and $5,000, and what thin liquidity costs you. Honeypots and sell tax simulated on Base and BNB."],
@@ -604,7 +644,7 @@ export function renderTokenHome() {
       <section class="tp-panel tp-locked" aria-label="What the report checks">
         <div class="tp-locked-head"><p class="tp-label">What it checks</p></div>
         <ul class="tp-tiles th-checks">${checks.map(([h, t]) => `<li><span>${esc(h)}</span><p>${esc(t)}</p></li>`).join("")}</ul>
-        <p class="tp-foot">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means no major red flags were found, not that a token is safe.</p>
+        <p class="tp-foot">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means no major red flags were found, not that a token is safe. <a class="textlink" href="/token/rules">How we judge a token</a></p>
       </section>
     </div>
     <aside class="tp-side">

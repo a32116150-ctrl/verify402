@@ -36,6 +36,7 @@ const dexName = (d) => DEX_NAME[d] ?? (d ? d.replace(/(^|-)(\w)/g, (_, a, b) => 
  * and a good/bad mark per topic, without the reasons. Topics follow the order
  * reportSummary writes its lines in (the tax line exists on Base and BNB only).
  */
+const ANSWER_STATE = { good: "ok", careful: "warn", bad: "bad", unchecked: "unknown" };
 export function freeVerdict(r) {
   const s = reportSummary(r);
   const topics = r.evm ? ["Can you sell it", "Hidden tax", "Who controls it", "Who holds it"] : ["Can you sell it", "Who controls it", "Who holds it"];
@@ -43,7 +44,10 @@ export function freeVerdict(r) {
   return {
     ok: true, word: s.word, score: r.score ?? null, sentence: s.sentence,
     symbol: r.token?.symbol ?? null, name: r.token?.name ?? null,
-    topics: s.lines.map((l, i) => ({ topic: topics[i] ?? "Detail", state: l.state })),
+    // The checker's four answers (rules@1) when present; older results fall back to the summary lines.
+    topics: r.verdict?.answers
+      ? r.verdict.answers.map((a) => ({ topic: a.topic, state: ANSWER_STATE[a.state] ?? "unknown" }))
+      : s.lines.map((l, i) => ({ topic: topics[i] ?? "Detail", state: l.state })),
     warnings: f.filter((x) => ["critical", "high", "medium"].includes(x.severity)).length,
     goodSigns: f.filter((x) => x.severity === "good").length,
     insights: (r.research?.insights ?? []).length,
