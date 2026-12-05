@@ -227,6 +227,10 @@ Once configured, restart your AI client. The agent automatically has access to t
 
 The free agent skill lives at [`skills/verify402-preflight`](skills/verify402-preflight/SKILL.md). It is the operating manual for the gate: exact payment and transaction payloads, how to read `PASS` / `CAUTION` / `BLOCK`, how to verify the receipt before an executor signs, and when the six paid checks are worth a call. It is built around the MCP server above; the references document the non-MCP fallback.
 
+A second skill, [`skills/verify402-token-check`](skills/verify402-token-check/SKILL.md), covers the token check: a free TRUST / CAUTION / AVOID verdict for any token on 30 chains, how the word is decided, and how to buy the $0.25 full report with x402 or a stablecoin transfer. Plain HTTPS, no MCP needed.
+
+Install both with `npx skills add a32116150-ctrl/verify402`.
+
 The skill is explicit about the limits: a `PASS` is not a guarantee, the token check is not a honeypot proof, and no result is a profit forecast.
 
 ---
