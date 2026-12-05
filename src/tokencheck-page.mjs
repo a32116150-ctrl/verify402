@@ -240,7 +240,6 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
         <div class="tp-stat tp-stat-main"><span>Price</span><b data-live="price">${esc(price(p.priceUsd))}</b><em data-live="change5m">${chg(p.change5m)}</em></div>
         <div class="tp-stat"><span>Liquidity</span><b data-live="liquidity">${esc(money(p.liquidityUsd))}</b><em></em></div>
         <div class="tp-stat"><span>Market cap</span><b data-live="mcap">${esc(money(p.mcapUsd))}</b><em data-live="change1h">${chg(p.change1h, "1h")}</em></div>
-        <p class="tp-live" id="live-line"><span class="live-dot" aria-hidden="true"></span><span data-live="status">Live</span></p>
       </div>`
     : `<div class="tp-stats"><p class="tp-nodata">No market data yet: very new, or not trading. You can still check it.</p></div>`;
   const chart = p?.pair

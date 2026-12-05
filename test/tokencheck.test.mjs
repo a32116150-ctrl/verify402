@@ -238,7 +238,7 @@ test("pay page: token preview shows name, logo and market facts; only Dexscreene
   assert.match(html, /src="https:\/\/cdn\.dexscreener\.com\/x\.png"/);
   assert.match(html, /\$29\.1k/);
   assert.match(html, /data-live="price"/);
-  assert.match(html, /id="live-line"/);
+  assert.doesNotMatch(html, /id="live-line"/, "no live-price status line");
   assert.doesNotMatch(html, /id="pay-chart"/, "no pair address: no chart");
   const withChart = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview: { ...preview, pair: "0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8" } });
   assert.match(withChart, /id="pay-chart" data-pool="0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8"/);
