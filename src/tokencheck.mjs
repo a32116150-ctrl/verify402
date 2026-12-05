@@ -186,7 +186,14 @@ export function extractToken(text) {
   if (/bsc|bnb|four\.meme|bscscan|pancake/i.test(t)) hint = "bsc";
   else if (/\bbase\b|basescan|\/base\//i.test(t)) hint = "base";
   else if (/solana|pump\.fun|solscan|birdeye|jup\.ag|raydium/i.test(t)) hint = "solana";
-  const evm = t.match(/0x[0-9a-fA-F]{40}/);
+  // A longer 0x address is another chain (Starknet, Sui, Aptos): say so plainly,
+  // never cut it down to 40 characters and check a token that does not exist.
+  const long = t.match(/(?<![0-9a-fA-F])0x[0-9a-fA-F]{41,64}(?![0-9a-fA-F])(::)?/);
+  if (long) {
+    const other = long[1] || /sui|suiscan|suivision/i.test(t) ? "Sui or Aptos" : /aptos/i.test(t) ? "Aptos" : "Starknet";
+    return { unsupported: other, address: long[0].replace(/::$/, ""), error: `This looks like a ${other} token. verify402 checks tokens on Solana, Base and BNB Chain only.` };
+  }
+  const evm = t.match(/(?<![0-9a-fA-F])0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/);
   if (evm) return { chain: hint === "solana" ? "base" : hint ?? "base", address: evm[0], guessed: !hint };
   const sol = t.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)?.find((x) => !/^[a-z]+$/i.test(x));
   if (sol) return { chain: "solana", address: sol, guessed: false };

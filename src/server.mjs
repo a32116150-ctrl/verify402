@@ -2667,6 +2667,7 @@ app.get("/token", (_req, res) => {
 app.get("/token/check", (req, res) => {
   const found = extractToken(req.query.q);
   if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
+  if (found.unsupported) return tokenPage(res, renderTokenResult({ ok: false, error: found.error }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
   const chain = detectChain(found.address, req.query.chain || (found.guessed ? "" : found.chain)) ?? found.chain;
   res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(found.address)}`);
 });

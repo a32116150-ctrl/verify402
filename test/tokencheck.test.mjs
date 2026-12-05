@@ -354,3 +354,16 @@ test("topic marks follow severity: medium owner powers and established holders a
   assert.equal(jup.lines.at(-1).state, "warn");
   assert.match(jup.lines.at(-1).text, /established token/);
 });
+
+test("a 64-character 0x address (Starknet, Sui) is named, not cut down to a fake Base address", async () => {
+  const { extractToken } = await import("../src/tokencheck.mjs");
+  const stark = extractToken("https://pump.fun/coin/0x010a6fbba46f86e9aa2490b2f8df4715f147986fc545787657c05e1082334564");
+  assert.equal(stark.unsupported, "Starknet");
+  assert.equal(stark.chain, undefined);
+  assert.match(stark.error, /Solana, Base and BNB Chain only/);
+  const sui = extractToken("0x2b4c8f3d9e1a7c6b5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c::meme::MEME");
+  assert.equal(sui.unsupported, "Sui or Aptos");
+  // Real Base and Solana addresses still work, in links too.
+  assert.deepEqual(extractToken("https://dexscreener.com/base/0x4200000000000000000000000000000000000006"), { chain: "base", address: "0x4200000000000000000000000000000000000006", guessed: false });
+  assert.equal(extractToken("https://pump.fun/coin/ANvsL4A6tJKAXJsPg7XVSHQA7KYmFcpW42jPuhVtpump").chain, "solana");
+});
