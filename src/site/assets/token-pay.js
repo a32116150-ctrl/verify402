@@ -224,11 +224,11 @@ if (chartBox && box) {
     const p = e.detail?.priceUsd;
     if (!(p > 0)) return;
     if (lastPrice != null && p !== lastPrice) {
-      priceOut.classList.remove("up", "down"); void priceOut.offsetWidth;
-      priceOut.classList.add(p > lastPrice ? "up" : "down");
-      setTimeout(() => priceOut.classList.remove("up", "down"), 1600);
+      if (priceOut) { priceOut.classList.remove("up", "down"); void priceOut.offsetWidth;
+      priceOut.classList.add(p > lastPrice ? "up" : "down"); }
+      setTimeout(() => priceOut?.classList.remove("up", "down"), 1600);
     }
-    priceOut.textContent = priceText(p);
+    if (priceOut) priceOut.textContent = priceText(p);
     live(p);
   });
   chartBox.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
@@ -387,3 +387,13 @@ btn?.addEventListener("click", async () => {
     btn.textContent = label;
   }
 });
+
+// "Copy address" in the token bar.
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(b.dataset.copy);
+    const was = b.textContent;
+    b.textContent = "Copied";
+    setTimeout(() => { b.textContent = was; }, 1400);
+  } catch {}
+}));

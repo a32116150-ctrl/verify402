@@ -223,21 +223,22 @@ test("website report page: summary on top, paid wording, escaped", () => {
 test("pay page: price, the one-signature promise and the wallet script", () => {
   const html = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4");
   assert.match(html, /\$0\.25/);
-  assert.match(html, /It is not an approval/);
-  assert.match(html, /We never ask you to/);
+  assert.match(html, /Not an approval/);
+  assert.match(html, /No seed phrase, ever/);
+  assert.match(html, /Unlocks after payment/);
   assert.match(html, /src="\/assets\/token-pay\.js"/);
   assert.match(html, /data-chain="base"/);
-  assert.match(html, /found no market data/, "no preview: says so, still lets them check");
+  assert.match(html, /No market data yet/, "no preview: says so, still lets them check");
 });
 
 test("pay page: token preview shows name, logo and market facts; only Dexscreener logos", () => {
   const preview = { name: "Brett", symbol: "BRETT", icon: "https://cdn.dexscreener.com/x.png", priceUsd: 0.0001425, change5m: 4.24, change1h: -12, liquidityUsd: 29138, mcapUsd: 138675, url: "https://dexscreener.com/base/0xabc" };
   const html = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview, payTo: "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb" });
-  assert.match(html, /Check \$BRETT before you trade it/);
+  assert.match(html, /<h1>Brett <span>\$BRETT<\/span><\/h1>/);
   assert.match(html, /src="https:\/\/cdn\.dexscreener\.com\/x\.png"/);
   assert.match(html, /\$29\.1k/);
   assert.match(html, /data-live="price"/);
-  assert.match(html, /Live price/);
+  assert.match(html, /id="live-line"/);
   assert.doesNotMatch(html, /id="pay-chart"/, "no pair address: no chart");
   const withChart = page.renderTokenPay("base", "0x532f27101965dd16442e59d40670faf5ebb142e4", { preview: { ...preview, pair: "0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8" } });
   assert.match(withChart, /id="pay-chart" data-pool="0x76bf0abd20f1e0155ce40a62615a90a709a6c3d8"/);

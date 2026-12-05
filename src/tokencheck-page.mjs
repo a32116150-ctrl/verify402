@@ -191,46 +191,6 @@ export const WEB_STYLE = `<style>
 #tk-status[data-state="good"] { color: var(--green); }
 .tk-safe { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; background: var(--green-soft); padding: 14px 16px; font-size: 15px; }
 .tk-safe b { display: block; }
-.pay-head h1 { font-size: clamp(36px, 5vw, 64px); }
-.pay-head.has-chart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 56px); align-items: center; max-width: none; }
-.pay-head.has-chart h1 { font-size: clamp(34px, 4.2vw, 56px); }
-.pay-chart { margin: 0; border: 1px solid rgba(239,239,236,.16); background: rgba(239,239,236,.03); color: var(--paper); }
-.pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 20px 6px; flex-wrap: wrap; }
-.pc-name { display: flex; align-items: center; gap: 8px; font-size: 14px; color: rgba(239,239,236,.65); }
-.pc-name img { border-radius: 50%; }
-.pc-price { display: inline-block; margin-top: 6px; font: 800 clamp(28px, 3vw, 38px)/1 var(--display); letter-spacing: -.02em; transition: color .5s; }
-.pc-price.up { color: #4fd17a; } .pc-price.down { color: #ff7a6b; }
-.pc-chg { margin-left: 10px; font-weight: 700; font-size: 15px; }
-.pc-chg.up { color: #4fd17a; } .pc-chg.down { color: #ff7a6b; }
-.pc-ranges { display: flex; border: 1px solid rgba(239,239,236,.2); }
-.pc-ranges button { background: none; border: 0; color: rgba(239,239,236,.7); font: 700 13px var(--sans); padding: 8px 12px; cursor: pointer; }
-.pc-ranges button + button { border-left: 1px solid rgba(239,239,236,.2); }
-.pc-ranges button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.pc-plot { position: relative; height: clamp(260px, 26vw, 340px); padding: 0 4px; }
-.pc-plot svg { display: block; width: 100%; height: 100%; }
-.pc-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: rgba(239,239,236,.5); }
-.pay-chart figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px 14px; font-size: 12px; color: rgba(239,239,236,.6); font-variant-numeric: tabular-nums; }
-.pc-live { display: inline-flex; align-items: center; gap: 8px; }
-.pc-hover { font-family: var(--mono); }
-@media (max-width: 900px) { .pay-head.has-chart { grid-template-columns: 1fr; } }
-.pay-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 28px; font-size: 15px; color: rgba(239,239,236,.55); }
-.pay-steps li { display: inline-flex; align-items: center; gap: 10px; }
-.pay-steps li span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(239,239,236,.35); font: 700 13px var(--sans); }
-.pay-steps li.on { color: var(--paper); font-weight: 600; }
-.pay-steps li.on span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.pay-steps li.done span { background: rgba(239,239,236,.15); color: var(--paper); }
-.pay-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.pay-grid .tk-pay-box { max-width: none; }
-.pay-token { display: flex; gap: 16px; align-items: center; }
-.pay-token img, .pay-ico { width: 56px; height: 56px; border-radius: 50%; flex: none; object-fit: cover; background: var(--soft); border: 1px solid var(--line); }
-.pay-ico { display: grid; place-items: center; font: 800 18px var(--display); }
-.pay-token b { font: 800 24px/1.15 var(--display); letter-spacing: -.02em; }
-.pay-addr { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
-.pay-facts { margin-top: 0; }
-.pay-facts b { transition: background-color .6s, color .6s; padding: 0 3px; margin-left: -3px; }
-.pay-facts b.up { background: #dff3e4; color: #17733a; }
-.pay-facts b.down { background: #f8dcd8; color: #a3261a; }
-.pay-facts em { font-style: normal; }
 .chg { font-weight: 700; margin-left: 4px; }
 .chg.up { color: #17733a; } .chg.down { color: #a3261a; }
 .live-line { display: flex; align-items: center; gap: 8px; margin-top: -6px; font-size: 13px; color: var(--muted); }
@@ -238,21 +198,7 @@ export const WEB_STYLE = `<style>
 .live-line.stale .live-dot { background: #b0b0aa; animation: none; }
 @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(31,163,74,.5); } 70%, 100% { box-shadow: 0 0 0 7px rgba(31,163,74,0); } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
-.pay-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
 .tk-pay-box .price small { display: block; margin-top: 6px; font: 600 14px var(--sans); letter-spacing: 0; color: var(--muted); }
-.pay-sign { border: 1px solid var(--line); padding: 16px 18px; background: var(--soft); }
-.pay-sign .kv { margin-top: 10px; font-size: 14px; }
-.pay-sign .kv dd { font-family: var(--sans); font-size: 15px; }
-.pay-sign .kv dd .mono, .pay-sign .kv dd.mono { font-family: var(--mono); }
-.pay-never { background: var(--ink); color: var(--paper); padding: clamp(20px, 3vw, 30px); }
-.pay-never h2 { font-size: clamp(22px, 2.2vw, 28px); color: var(--paper); }
-.pay-never ul { list-style: none; display: grid; gap: 10px; margin: 16px 0 14px; font-size: 16px; }
-.pay-never li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; }
-.pay-never li::before { content: "✗"; color: #ff8a7a; font-weight: 800; }
-.pay-never .small { color: rgba(239,239,236,.7); }
-.pay-trust { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 18px; font-size: 15px; }
-.pay-trust ul { padding-left: 18px; display: grid; gap: 8px; margin-top: 10px; }
-@media (max-width: 900px) { .pay-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .tk-lines li { font-size: 16px; } }
 </style>`;
 
@@ -276,41 +222,31 @@ function summaryHtml(r, { example = false } = {}) {
 }
 
 /**
- * The pay step: one USDC payment from the visitor's own wallet, then the report.
- * Everything a careful buyer wants to see before signing is on the page: which
- * token (free preview), the three steps, exactly what the wallet will ask them
- * to sign, and what we never ask for.
+ * The pay step, laid out like a trading screen rather than an article:
+ * a token bar (identity + live numbers), the live chart and a locked preview
+ * of the report on the left, and a sticky checkout card on the right with
+ * the three steps, the guarantee and exactly what the wallet will sign.
  */
 export function renderTokenPay(chain, address, { preview = null, payTo = "", networkName = "Base", explorer = "https://basescan.org" } = {}) {
   const p = preview;
   const sym = p?.symbol ? `$${p.symbol}` : null;
-  const title = sym ? `Check ${esc(sym)} before you trade it.` : "Check this token before you trade it.";
-  const tokenCard = p
-    ? `<div class="pay-token">
-        ${p.icon ? `<img src="${esc(p.icon)}" alt="" width="56" height="56" loading="eager" referrerpolicy="no-referrer">` : `<span class="pay-ico" aria-hidden="true">${esc((p.symbol ?? "?").slice(0, 2))}</span>`}
-        <div><b>${esc(p.name ?? "Unknown token")}</b> <span class="muted">${esc(sym ?? "")}</span>
-          <span class="pay-addr">${esc(CHAIN_NAME[chain] ?? chain)} · <span class="mono">${esc(short(address))}</span></span></div>
-      </div>
-      <div class="tk-facts pay-facts" id="live-facts">
-        <div><b data-live="price">${esc(price(p.priceUsd))}</b><span>Price now <em data-live="change5m">${chg(p.change5m)}</em></span></div>
-        <div><b data-live="liquidity">${esc(money(p.liquidityUsd))}</b><span>Liquidity</span></div>
-        <div><b data-live="mcap">${esc(money(p.mcapUsd))}</b><span>Market cap <em data-live="change1h">${chg(p.change1h, "1h")}</em></span></div>
-      </div>
-      <p class="live-line" id="live-line"><span class="live-dot" aria-hidden="true"></span><span data-live="status">Live price · refreshes every 5 seconds</span></p>
-      <p class="small muted">Is this the token you meant? If not, <a class="textlink" href="/token">go back and paste the right address</a>. Nothing has been charged.</p>`
-    : `<div class="pay-token"><span class="pay-ico" aria-hidden="true">?</span>
-        <div><b>${esc(CHAIN_NAME[chain] ?? chain)} token</b><span class="pay-addr mono">${esc(address)}</span></div></div>
-      <p class="small muted">We found no market data for this token yet (very new, or not trading). You can still check it: the report says what could be read and what could not.</p>`;
-  // Our own live chart: candles drawn by /assets/token-pay.js from
-  // /token/candles, the last candle moved by the 5-second live price.
+  const chainName = CHAIN_NAME[chain] ?? chain;
+  const amount = WEB_REPORT_PRICE.replace("$", "");
+  const logo = p?.icon
+    ? `<img class="tp-logo" src="${esc(p.icon)}" alt="" width="52" height="52" referrerpolicy="no-referrer">`
+    : `<span class="tp-logo tp-logo-empty" aria-hidden="true">${esc((p?.symbol ?? "?").slice(0, 2))}</span>`;
+  const stats = p
+    ? `<div class="tp-stats" id="live-facts">
+        <div class="tp-stat tp-stat-main"><span>Price</span><b data-live="price">${esc(price(p.priceUsd))}</b><em data-live="change5m">${chg(p.change5m)}</em></div>
+        <div class="tp-stat"><span>Liquidity</span><b data-live="liquidity">${esc(money(p.liquidityUsd))}</b><em></em></div>
+        <div class="tp-stat"><span>Market cap</span><b data-live="mcap">${esc(money(p.mcapUsd))}</b><em data-live="change1h">${chg(p.change1h, "1h")}</em></div>
+        <p class="tp-live" id="live-line"><span class="live-dot" aria-hidden="true"></span><span data-live="status">Live</span></p>
+      </div>`
+    : `<div class="tp-stats"><p class="tp-nodata">No market data yet: very new, or not trading. You can still check it.</p></div>`;
   const chart = p?.pair
-    ? `<figure class="pay-chart" id="pay-chart" data-pool="${esc(p.pair)}">
+    ? `<figure class="tp-panel pay-chart" id="pay-chart" data-pool="${esc(p.pair)}">
         <div class="pc-top">
-          <div>
-            <span class="pc-name">${p.icon ? `<img src="${esc(p.icon)}" alt="" width="22" height="22" referrerpolicy="no-referrer">` : ""}${esc(sym ?? "Token")} / USD</span>
-            <b class="pc-price" data-chart="price">${esc(price(p.priceUsd))}</b>
-            <span class="pc-chg" data-chart="change"></span>
-          </div>
+          <p class="tp-label">Price chart <span class="pc-chg" data-chart="change"></span></p>
           <div class="pc-ranges" role="group" aria-label="Chart range">
             <button type="button" data-range="1h" aria-pressed="true">1H</button><button type="button" data-range="6h" aria-pressed="false">6H</button><button type="button" data-range="24h" aria-pressed="false">24H</button><button type="button" data-range="7d" aria-pressed="false">7D</button>
           </div>
@@ -319,68 +255,170 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
         <figcaption><span class="pc-live"><span class="live-dot" aria-hidden="true"></span><span data-chart="status">Live</span></span><span data-chart="hover" class="pc-hover"></span></figcaption>
       </figure>`
     : "";
-  return `${TOKEN_STYLE}${WEB_STYLE}<div class="wrap page-head pay-head${chart ? " has-chart" : ""}"><div class="pay-head-text">
-    <p class="eyebrow">Token report · ${esc(WEB_REPORT_PRICE)}</p>
-    <h1>${title}</h1>
-    <p class="lead">Sign one ${esc(WEB_REPORT_PRICE)} payment and get one plain answer, TRUST, CAUTION or AVOID, with every detail. Your report opens in about 10 seconds.</p>
-    <ol class="pay-steps" id="pay-steps" aria-label="Steps">
-      <li data-step="1" class="on"><span>1</span>Connect your wallet</li>
-      <li data-step="2"><span>2</span>Sign ${esc(WEB_REPORT_PRICE)} in USDC</li>
-      <li data-step="3"><span>3</span>Read your report</li>
-    </ol>
-  </div>${chart}</div>
-  <section class="tight"><div class="wrap pay-grid">
-    <div class="tk-pay-box" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}">
-      <p class="eyebrow" style="color:var(--muted)">You are checking</p>
-      ${tokenCard}
-      <hr class="divider">
-      <div class="pay-cta">
-        <span class="price">${esc(WEB_REPORT_PRICE)}<small>USDC on ${esc(networkName)} · one report</small></span>
-        <button class="btn" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
-      </div>
-      <p id="tk-status" aria-live="polite"></p>
-      <div class="pay-sign">
-        <p><b>What your wallet will ask you to sign</b></p>
-        <dl class="kv">
-          <dt>Type</dt><dd>One USDC transfer ("TransferWithAuthorization"). It is not an approval: nothing else can be taken later.</dd>
-          <dt>Amount</dt><dd class="mono">${esc(WEB_REPORT_PRICE.replace("$", ""))} USDC, exactly</dd>
-          <dt>To</dt><dd>verify402's payout wallet <a class="textlink mono" href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">${esc(short(payTo))}</a></dd>
-          <dt>Network</dt><dd>${esc(networkName)}. No ETH needed: the network fee is paid for you.</dd>
-          <dt>Valid for</dt><dd>5 minutes, then the signature is useless.</dd>
-        </dl>
-      </div>
-      <div class="tk-safe"><span aria-hidden="true">✓</span><div><b>You only pay if your report is ready.</b>The payment is collected after the check finishes. If the check cannot run, your signature is never used and nothing leaves your wallet.</div></div>
-    </div>
-    <div class="pay-side">
-      <div class="pay-never">
-        <h2>We never ask you to</h2>
-        <ul>
-          <li>share your seed phrase or private key</li>
-          <li>approve tokens or NFTs ("approve", "setApprovalForAll", "permit")</li>
-          <li>move anything except this one ${esc(WEB_REPORT_PRICE)} payment</li>
-          <li>create an account or give an email</li>
-        </ul>
-        <p class="small">If a page claiming to be verify402 asks for any of these, close it.</p>
-      </div>
-      <h2 style="font-size:clamp(24px,2.4vw,32px);margin-top:34px">What you get.</h2>
-      <ul class="tk-find">
-        <li><span class="sev sev-good">Verdict</span><div><h3>TRUST, CAUTION or AVOID</h3><p>One word, one sentence, four plain lines: can you sell it, hidden tax, what the owner can still do, who holds it.</p></div></li>
-        <li><span class="sev sev-good">Exit</span><div><h3>What selling really pays</h3><p>Live sell quotes at $100, $1,000 and $5,000 and what thin liquidity costs you.</p></div></li>
-        <li><span class="sev sev-good">Details</span><div><h3>Every finding, in plain words</h3><p>Contract controls, top holders, the creator's wallet and the launch, with links to check each one yourself.</p></div></li>
-        <li><span class="sev sev-good">Share</span><div><h3>A link that works for 14 days</h3><p>It checks the token again each time it is opened.</p></div></li>
-      </ul>
-      <div class="pay-trust">
-        <p><b>Why you can check us</b></p>
-        <ul>
-          <li>Payments use <a class="textlink" href="https://www.x402.org" rel="noopener">x402</a>, the open payment standard started by Coinbase: your wallet signs, a public facilitator settles it on-chain.</li>
-          <li>Our code is open: <a class="textlink" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">github.com/a32116150-ctrl/verify402</a>.</li>
-          <li>Our payout wallet is public: every payment we receive can be seen on <a class="textlink" href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">the block explorer</a>.</li>
-        </ul>
+  const solana = chain === "solana";
+  const tiles = [
+    ["Can you sell it", "Selling $1,000 returns $•••"],
+    solana ? ["Mint & freeze", "Authority: •••••"] : ["Buy & sell tax", "Buy ••% · Sell ••%"],
+    ["Owner powers", "•• of 9 powers still on"],
+    ["Who holds it", "Top 10 own ••%"],
+    ["Creator's record", "•• earlier tokens"],
+    ["The launch", solana ? "Bundled buys: •••" : "Liquidity locked: •••"],
+  ];
+  const lock = `<svg class="tp-lock" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg>`;
+  return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}<div class="tp"><div class="wrap">
+  <nav class="tp-crumb" aria-label="Breadcrumb"><a href="/token">Token report</a><span aria-hidden="true">/</span><span>Check before you trade</span></nav>
+  <header class="tp-bar">
+    <div class="tp-id">
+      ${logo}
+      <div>
+        <h1>${esc(p?.name ?? `${chainName} token`)} ${sym ? `<span>${esc(sym)}</span>` : ""}</h1>
+        <p><span class="tp-chain">${esc(chainName)}</span><span class="mono tp-addr" title="${esc(address)}">${esc(short(address))}</span><button type="button" class="tp-copy" data-copy="${esc(address)}">Copy address</button></p>
       </div>
     </div>
-  </div></section>
+    ${stats}
+  </header>
+  <div class="tp-grid">
+    <div class="tp-main">
+      ${chart}
+      <section class="tp-panel tp-locked" aria-label="What the report will tell you">
+        <div class="tp-locked-head">
+          <p class="tp-label">Your report</p>
+          <p class="tp-unlock">${lock} Unlocks after payment</p>
+        </div>
+        <div class="tp-verdict"><span>Verdict</span><b class="v-t">TRUST</b><b class="v-c">CAUTION</b><b class="v-a">AVOID</b><i>One word, then the reasons in plain English.</i></div>
+        <ul class="tp-tiles">${tiles.map(([h, v]) => `<li><span>${esc(h)}</span><b>${esc(v)}</b></li>`).join("")}</ul>
+        <p class="tp-foot">Every finding comes with the on-chain link to check it yourself. The report link works for 14 days and re-checks the token each time it is opened.</p>
+      </section>
+    </div>
+    <aside class="tp-side">
+      <div class="tp-buy" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}">
+        <p class="tp-label">Full report</p>
+        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on ${esc(networkName)}</small></p>
+        <ol class="tp-steps" id="pay-steps" aria-label="Steps">
+          <li data-step="1" class="on"><span>1</span>Connect your wallet</li>
+          <li data-step="2"><span>2</span>Sign one ${esc(WEB_REPORT_PRICE)} payment</li>
+          <li data-step="3"><span>3</span>Read your report, about 10 seconds</li>
+        </ol>
+        <button class="tp-pay" id="tk-pay" type="button" data-price="${esc(WEB_REPORT_PRICE)}">Connect wallet and pay ${esc(WEB_REPORT_PRICE)}</button>
+        <p id="tk-status" aria-live="polite"></p>
+        <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
+        <details class="tp-sign">
+          <summary>What your wallet will ask you to sign</summary>
+          <dl>
+            <dt>Type</dt><dd>One USDC transfer. Not an approval: nothing else can be taken later.</dd>
+            <dt>Amount</dt><dd>${esc(amount)} USDC, exactly</dd>
+            <dt>To</dt><dd>verify402 <a class="mono" href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">${esc(short(payTo))}</a></dd>
+            <dt>Network</dt><dd>${esc(networkName)}, fee paid for you</dd>
+            <dt>Expires</dt><dd>After 5 minutes</dd>
+          </dl>
+        </details>
+        <ul class="tp-never">
+          <li>No seed phrase, ever</li>
+          <li>No token approvals</li>
+          <li>No account, no email</li>
+        </ul>
+      </div>
+      <p class="tp-trust">Paid with <a href="https://www.x402.org" rel="noopener">x402</a>, the open payment standard. <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open code</a> · <a href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">public payout wallet</a>.</p>
+    </aside>
+  </div>
+  </div></div>
   <script type="module" src="/assets/token-pay.js"></script>`;
 }
+
+const PAY_STYLE = `<style>
+.tp { background: var(--ink); color: var(--paper); padding: 20px 0 72px; --mut: rgba(239,239,236,.58); --edge: rgba(239,239,236,.12); --panel: rgba(239,239,236,.035); }
+.tp a { color: inherit; }
+.tp-crumb { display: flex; gap: 10px; font-size: 13px; color: var(--mut); margin-bottom: 18px; }
+.tp-crumb a { text-decoration: none; } .tp-crumb a:hover { color: var(--paper); }
+.tp-label { font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.tp-panel { margin: 0; border: 1px solid var(--edge); background: var(--panel); }
+.tp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px 40px; padding: 20px 24px; border: 1px solid var(--edge); background: var(--panel); }
+.tp-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.tp-logo { width: 52px; height: 52px; border-radius: 50%; flex: none; object-fit: cover; border: 1px solid var(--edge); }
+.tp-logo-empty { display: grid; place-items: center; font: 800 18px var(--display); background: rgba(239,239,236,.08); }
+.tp-id h1 { font: 800 clamp(22px, 2.2vw, 30px)/1.1 var(--display); letter-spacing: -.02em; color: var(--paper); margin: 0; }
+.tp-id h1 span { font: 600 .6em var(--sans); color: var(--mut); letter-spacing: 0; }
+.tp-id p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--mut); }
+.tp-chain { border: 1px solid var(--edge); padding: 2px 8px; font-weight: 700; color: var(--paper); }
+.tp-copy { background: none; border: 0; padding: 0; color: var(--mut); font: 600 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tp-copy:hover { color: var(--paper); }
+.tp-stats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 36px; min-width: 0; }
+.tp-stat { display: grid; gap: 4px; }
+.tp-stat span { font-size: 12px; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.tp-stat b { font: 800 20px/1 var(--display); color: var(--paper); font-variant-numeric: tabular-nums; transition: color .5s; }
+.tp-stat-main b { font-size: clamp(26px, 2.6vw, 34px); }
+.tp-stat b.up { color: #4fd17a; } .tp-stat b.down { color: #ff7a6b; }
+.tp-stat em { font-style: normal; font-size: 13px; min-height: 1em; }
+.tp .chg { margin: 0; } .tp .chg.up { color: #4fd17a; } .tp .chg.down { color: #ff7a6b; }
+.tp-live { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mut); align-self: center; }
+.tp-live.stale .live-dot, .live-line.stale .live-dot { background: #8a8a84; animation: none; }
+.tp-nodata { font-size: 14px; color: var(--mut); max-width: 340px; }
+.tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; margin-top: 20px; align-items: start; }
+.tp-main { display: grid; gap: 20px; min-width: 0; }
+.pc-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 18px 4px; flex-wrap: wrap; }
+.pc-chg { margin-left: 8px; font-weight: 700; letter-spacing: 0; text-transform: none; font-size: 13px; }
+.pc-chg.up { color: #4fd17a; } .pc-chg.down { color: #ff7a6b; }
+.pc-ranges { display: flex; border: 1px solid rgba(239,239,236,.2); }
+.pc-ranges button { background: none; border: 0; color: rgba(239,239,236,.7); font: 700 12px var(--sans); padding: 7px 12px; cursor: pointer; }
+.pc-ranges button + button { border-left: 1px solid rgba(239,239,236,.2); }
+.pc-ranges button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.pc-plot { position: relative; height: clamp(280px, 30vw, 380px); padding: 0 4px; }
+.pc-plot svg { display: block; width: 100%; height: 100%; }
+.pc-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--mut); }
+.pay-chart figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 18px 12px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.pc-live { display: inline-flex; align-items: center; gap: 8px; }
+.pc-hover { font-family: var(--mono); }
+.tp-locked { padding: 18px; }
+.tp-locked-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tp-unlock { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
+.tp-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--edge); }
+.tp-verdict > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin-right: 6px; }
+.tp-verdict b { font: 800 18px var(--display); padding: 6px 12px; opacity: .35; filter: blur(.4px); }
+.tp-verdict .v-t { background: rgba(79,209,122,.18); color: #4fd17a; }
+.tp-verdict .v-c { background: rgba(255,196,77,.18); color: #ffc44d; }
+.tp-verdict .v-a { background: rgba(255,122,107,.18); color: #ff7a6b; }
+.tp-verdict i { font-style: normal; font-size: 13px; color: var(--mut); margin-left: auto; }
+.tp-tiles { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 12px; background: var(--edge); border: 1px solid var(--edge); }
+.tp-tiles li { background: var(--ink); padding: 14px 16px; display: grid; gap: 8px; }
+.tp-tiles span { font-size: 13px; font-weight: 700; color: var(--paper); }
+.tp-tiles b { font: 600 14px var(--mono); color: var(--mut); filter: blur(3px); user-select: none; }
+.tp-foot { margin-top: 12px; font-size: 13px; color: var(--mut); }
+.tp-side { position: sticky; top: 96px; display: grid; gap: 14px; }
+.tp-buy { background: var(--paper); color: var(--ink); padding: 22px; display: grid; gap: 16px; }
+.tp-buy .tp-label { color: var(--muted); }
+.tp-price { font: 800 48px/1 var(--display); letter-spacing: -.03em; }
+.tp-price small { display: block; margin-top: 6px; font: 600 14px var(--sans); letter-spacing: 0; color: var(--muted); }
+.tp-steps { list-style: none; display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.tp-steps li { display: flex; align-items: center; gap: 12px; }
+.tp-steps li span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); font: 700 12px var(--sans); flex: none; }
+.tp-steps li.on { color: var(--ink); font-weight: 700; }
+.tp-steps li.on span { background: var(--ink); color: var(--accent); border-color: var(--ink); }
+.tp-steps li.done { color: var(--ink); }
+.tp-steps li.done span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tp-pay { width: 100%; min-height: 56px; border: 0; background: var(--accent); color: var(--accent-ink); font: 800 17px var(--sans); cursor: pointer; }
+.tp-pay:hover { filter: brightness(.95); }
+.tp-pay[disabled] { opacity: .6; cursor: progress; }
+.tp #tk-status { font-size: 14px; margin-top: -6px; min-height: 0; }
+.tp #tk-status:empty { display: none; }
+.tp-guard { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 14px; background: #e2efdf; padding: 12px; }
+.tp-guard b { color: var(--green); }
+.tp-sign { font-size: 14px; border: 1px solid var(--line); }
+.tp-sign summary { cursor: pointer; padding: 12px 14px; font-weight: 700; }
+.tp-sign dl { display: grid; grid-template-columns: 76px 1fr; gap: 8px 12px; padding: 0 14px 14px; margin: 0; }
+.tp-sign dt { color: var(--muted); } .tp-sign dd { margin: 0; }
+.tp-never { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.tp-never li::before { content: "✗ "; color: var(--red); font-weight: 800; }
+.tp-trust { font-size: 13px; color: var(--mut); }
+.tp-trust a { text-underline-offset: 3px; }
+.tp-side, .tp-bar, .tp-id > div { min-width: 0; }
+.tp-id h1 { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .tp-grid { grid-template-columns: minmax(0, 1fr); }
+  .tp-side { position: static; order: -1; }
+  .tp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) { .tp-tiles { grid-template-columns: 1fr; } .tp-verdict i { margin-left: 0; } .tp-bar { padding: 16px; } .tp-stats { gap: 14px 24px; } .tp-buy { padding: 18px; } .tp-verdict b { font-size: 15px; padding: 5px 9px; } }
+</style>`;
 
 const TG_ICON = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="margin-right:8px;vertical-align:-3px"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>`;
 
