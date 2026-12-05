@@ -113,3 +113,30 @@ test("checkout has a 'Have a referral code?' box, and the rules mention it", asy
   assert.match(src, /<summary>Have a referral code\?<\/summary>/);
   assert.match(src, /Your price stays the same\./);
 });
+
+test("Solana wallets: codes, case-sensitive addresses, ed25519 claims and the payer from a Solana payment", async () => {
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const b58 = (bytes) => { let n = BigInt("0x" + Buffer.from(bytes).toString("hex")); let s = ""; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; } for (const b of bytes) { if (b) break; s = "1" + s; } return s; };
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const sol = b58(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
+  assert.equal(rw.normWallet(sol), sol, "kept as is, not lower-cased");
+  assert.equal(rw.normWallet(sol.toLowerCase()) === sol, false);
+  assert.match(rw.refCode(sol), /^[a-z0-9]{8}$/);
+
+  for (let i = 0; i < 4; i++) rw.recordPaid({ wallet: sol, ...TOKEN });
+  assert.equal(rw.rewardsFor(sol).credits, 1);
+  const c = rw.newClaim({ wallet: sol, ...TOKEN });
+  const good = sign(null, Buffer.from(c.message), privateKey).toString("base64");
+  const other = generateKeyPairSync("ed25519").privateKey;
+  const forged = sign(null, Buffer.from(c.message), other).toString("base64");
+  assert.equal((await rw.reserveClaim({ wallet: sol, ...TOKEN, exp: c.exp, signature: forged })).error, "bad_signature");
+  const ok = await rw.reserveClaim({ wallet: sol, ...TOKEN, exp: c.exp, signature: good });
+  assert.equal(ok.ok, true);
+  rw.commitFree({ wallet: sol, ...TOKEN, nonce: ok.nonce });
+  assert.equal(rw.rewardsFor(sol).credits, 0);
+
+  const header = Buffer.from(JSON.stringify({ payload: { transaction: "AAAA" } })).toString("base64");
+  assert.equal(rw.payerOf({ headers: { "payment-signature": header } }, { solanaPayer: () => sol }), sol);
+  assert.equal(rw.payerOf({ headers: { "payment-signature": header } }), null, "no decoder, no guess");
+});

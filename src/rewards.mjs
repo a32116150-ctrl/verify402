@@ -5,13 +5,14 @@
 // by signing a plain message with that wallet (no payment, no fee); the signed
 // message names the token and expires in 10 minutes, and each one works once.
 
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, createPublicKey, verify as edVerify } from "node:crypto";
 import { verifyMessage } from "viem";
 import { tokenDb } from "./tokencheck.mjs";
 
 export const PAID_PER_FREE = 4;
 const CLAIM_TTL_S = 600;
 const WALLET = /^0x[0-9a-f]{40}$/;
+const SOL_WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const CODE = /^[a-z0-9]{8}$/;
 
 let ready = false;
@@ -40,10 +41,33 @@ function secret() {
   return d.prepare("SELECT v FROM meta WHERE k = 'rewards_secret'").get().v;
 }
 
+// EVM addresses are compared in lower case; Solana addresses are case-sensitive.
 export const normWallet = (w) => {
-  const v = String(w ?? "").trim().toLowerCase();
-  return WALLET.test(v) ? v : null;
+  const raw = String(w ?? "").trim();
+  const v = raw.toLowerCase();
+  if (WALLET.test(v)) return v;
+  return SOL_WALLET.test(raw) && b58decode(raw)?.length === 32 ? raw : null;
 };
+export const isSolanaWallet = (w) => SOL_WALLET.test(String(w ?? "")) && !String(w).startsWith("0x");
+
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58decode(str) {
+  let n = 0n;
+  for (const c of str) { const i = B58.indexOf(c); if (i < 0) return null; n = n * 58n + BigInt(i); }
+  const bytes = [];
+  while (n > 0n) { bytes.unshift(Number(n & 255n)); n >>= 8n; }
+  for (const c of str) { if (c !== "1") break; bytes.unshift(0); }
+  return Uint8Array.from(bytes);
+}
+
+/** Verify a Solana wallet's signMessage signature (ed25519) over the exact text. */
+function verifySolana({ address, message, signature }) {
+  const pub = b58decode(address);
+  const sig = Buffer.from(String(signature ?? ""), "base64");
+  if (pub?.length !== 32 || sig.length !== 64) return false;
+  const key = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: Buffer.from(pub).toString("base64url") }, format: "jwk" });
+  return edVerify(null, Buffer.from(message, "utf8"), key, sig);
+}
 
 /** The wallet's referral code: 8 letters and digits, the same every time, and not the address itself. */
 export function refCode(wallet) {
@@ -133,7 +157,7 @@ export function newClaim({ wallet, chain, address, now = Date.now() }) {
  * Check a signed claim and reserve it. Returns { ok, nonce } or { ok: false, error }.
  * Call commitFree() once the report is ready, or releaseClaim() if it failed.
  */
-export async function reserveClaim({ wallet, chain, address, exp, signature, now = Date.now(), verify = verifyMessage }) {
+export async function reserveClaim({ wallet, chain, address, exp, signature, now = Date.now(), verify = (a) => (isSolanaWallet(a.address) ? verifySolana(a) : verifyMessage(a)) }) {
   const w = normWallet(wallet);
   if (!w) return { ok: false, error: "bad_wallet" };
   const e = Number(exp);
@@ -162,13 +186,20 @@ export function releaseClaim(nonce) {
   db().prepare("DELETE FROM reward_claims WHERE nonce = ?").run(nonce);
 }
 
-/** The payer of an x402 "exact" EVM payment, read from the request's payment header. */
-export function payerOf(req) {
+/**
+ * The payer of an x402 "exact" payment, read from the request's payment header:
+ * the EVM authorization's `from`, or the Solana transaction's signing wallet.
+ * `solanaPayer` turns a base64 transaction into its payer (passed in to keep
+ * this module free of the transaction decoder).
+ */
+export function payerOf(req, { solanaPayer = null } = {}) {
   const raw = req.headers?.["payment-signature"] || req.headers?.["x-payment"];
   if (!raw) return null;
   try {
     const p = JSON.parse(Buffer.from(String(raw), "base64").toString("utf8"));
-    return normWallet(p?.payload?.authorization?.from);
+    if (p?.payload?.authorization?.from) return normWallet(p.payload.authorization.from);
+    if (p?.payload?.transaction && solanaPayer) return normWallet(solanaPayer(p.payload.transaction));
+    return null;
   } catch {
     return null;
   }

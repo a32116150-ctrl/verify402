@@ -75,6 +75,7 @@ import {
 import { renderTokenHome, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
+import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
 import { PAID_PER_FREE, rewardsFor, recordPaid, newClaim, reserveClaim, commitFree, releaseClaim, payerOf, validCode, normWallet, walletOfCode } from "./rewards.mjs";
 import {
   openWatchStore, readSnapshot, validateWebhook, runWatchCycle, publicWatch, activateFromSettlement, WatchError,
@@ -2687,6 +2688,10 @@ app.get("/token/pay/:chain/:address", async (req, res, next) => {
     payTo: PAY_TO_EVM,
     networkName: mainnetBase ? "Base" : "Base Sepolia (test network)",
     explorer: mainnetBase ? "https://basescan.org" : "https://sepolia.basescan.org",
+    payToSvm: PAY_TO_SVM,
+    svmName: mainnetBase ? "Solana" : "Solana devnet (test network)",
+    svmChain: mainnetBase ? "solana:mainnet" : "solana:devnet",
+    svmExplorer: mainnetBase ? "https://solscan.io/account/" : "https://solscan.io/account/?cluster=devnet&a=",
   });
   const title = preview?.symbol ? `Check $${preview.symbol} before you trade it — verify402` : "Check this token before you trade it — verify402";
   tokenPage(res, page, "/token", { noindex: true, title });
@@ -2704,7 +2709,7 @@ app.post("/token/report", async (req, res) => {
     res.set("Cache-Control", "no-store");
     // Rewards: the sale counts once the payment has settled (a 200 goes out
     // only after settlement); the referrer is whoever's link brought them.
-    const payer = payerOf(req);
+    const payer = payerOf(req, { solanaPayer: (tx) => solanaPaymentRef(tx).payerSigner });
     const ref = validCode(req.body?.ref) ? String(req.body.ref).toLowerCase() : null;
     if (payer) res.on("finish", () => { if (res.statusCode === 200) { try { recordPaid({ wallet: payer, chain, address, ref }); } catch {} } });
     const before = payer ? rewardsFor(payer) : null;
@@ -2749,6 +2754,30 @@ app.post("/token/report/free", freeReportLimit, async (req, res) => {
   }
   commitFree({ wallet: req.body.wallet, ...input, nonce: claim.nonce });
   res.json({ ok: true, url: reportUrl(input.chain, input.address, { web: true }), rewards: rewardsFor(req.body.wallet) });
+});
+
+// Website checkout on Solana: prepare the buyer's USDC payment for their wallet
+// to sign. Only ever a payment to our own payout wallet on our own network;
+// the payment middleware still checks the signed result against the price.
+const USDC_SVM = { "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU" };
+const solanaPrepareLimit = perIpRateLimit({ max: 20, label: "Solana payment preparations" });
+app.post("/token/solana/prepare", solanaPrepareLimit, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { payer, requirement: q } = req.body ?? {};
+  if (!SOL_ADDRESS.test(String(payer ?? ""))) return res.status(400).json({ error: "bad_wallet", message: "That is not a Solana wallet address." });
+  if (!q || q.scheme !== "exact" || q.network !== NETWORKS.svm || q.payTo !== PAY_TO_SVM || q.asset !== USDC_SVM[NETWORKS.svm] || !/^\d{1,12}$/.test(String(q.amount)) || typeof q.extra?.feePayer !== "string") {
+    return res.status(400).json({ error: "bad_requirement", message: "This payment option is not available right now." });
+  }
+  const rpcUrl = solanaRpcUrl(NETWORKS.svm);
+  try {
+    const balance = await solanaTokenBalance({ owner: payer, mint: q.asset, rpcUrl }).catch(() => null);
+    if (balance != null && balance < BigInt(q.amount)) return res.json({ ok: false, error: "insufficient_balance", balance: String(balance) });
+    const transaction = await prepareSolanaPayment({ payer, requirement: q, rpcUrl });
+    res.json({ ok: true, transaction, balance: balance == null ? null : String(balance) });
+  } catch (e) {
+    logWarn(`solana prepare failed: ${e?.message ?? e}`);
+    res.status(503).json({ error: "unavailable", message: "The Solana network is busy right now. Try again in a minute. You were not charged." });
+  }
 });
 
 // Is this referral code real? (the checkout's "Have a referral code?" box)

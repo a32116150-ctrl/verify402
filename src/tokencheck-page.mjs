@@ -78,7 +78,7 @@ export function formHtml(value = "", chain = "", { light = false } = {}) {
       <select id="tk-c" name="chain">${opt("", "Auto")}${opt("solana", "Solana")}${opt("base", "Base")}${opt("bsc", "BNB Chain")}</select>
       <button class="btn" type="submit">Check it free</button>
     </form>
-    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Verdict and safety score free, no account. Full report ${esc(WEB_REPORT_PRICE)} in USDC from your wallet.</p>`;
+    <p class="tk-hint"${light ? ' style="color:var(--muted)"' : ""}>Verdict and safety score free, no account. Full report ${esc(WEB_REPORT_PRICE)} in USDC, on Solana or Base, from your wallet.</p>`;
 }
 
 // ── website report: one paid check, plain words first ───────────────────
@@ -233,7 +233,9 @@ function summaryHtml(r, { example = false } = {}) {
  * of the report on the left, and a sticky checkout card on the right with
  * the three steps, the guarantee and exactly what the wallet will sign.
  */
-export function renderTokenPay(chain, address, { preview = null, payTo = "", networkName = "Base", explorer = "https://basescan.org" } = {}) {
+export function renderTokenPay(chain, address, { preview = null, payTo = "", networkName = "Base", explorer = "https://basescan.org", payToSvm = "", svmName = "Solana", svmChain = "solana:mainnet", svmExplorer = "https://solscan.io/account/" } = {}) {
+  // Pay on Solana by default for a Solana token, otherwise on Base; the buyer can switch.
+  const rail0 = chain === "solana" && payToSvm ? "svm" : "evm";
   const p = preview;
   const sym = p?.symbol ? `$${p.symbol}` : null;
   const chainName = CHAIN_NAME[chain] ?? chain;
@@ -302,9 +304,16 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
       </section>
     </div>
     <aside class="tp-side">
-      <div class="tp-buy" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}">
+      <div class="tp-buy" id="tk-pay-box" data-chain="${esc(chain)}" data-address="${esc(address)}" data-network="${esc(networkName)}"
+        data-rail="${rail0}" data-svm-name="${esc(svmName)}" data-svm-chain="${esc(svmChain)}"
+        data-evm-to="${esc(payTo)}" data-evm-link="${esc(explorer)}/address/${esc(payTo)}" data-svm-to="${esc(payToSvm)}" data-svm-link="${esc(svmExplorer)}${esc(payToSvm)}">
         <p class="tp-label">Unlock the full report</p>
-        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on ${esc(networkName)}</small></p>
+        <p class="tp-price">${esc(WEB_REPORT_PRICE)}<small>USDC on <span data-rail-name>${esc(rail0 === "svm" ? svmName : networkName)}</span></small></p>
+        ${payToSvm ? `<div class="tp-rail" role="group" aria-label="Pay with">
+          <span>Pay with</span>
+          <button type="button" data-pick-rail="svm" aria-pressed="${rail0 === "svm"}">Solana <small>Phantom, Solflare</small></button>
+          <button type="button" data-pick-rail="evm" aria-pressed="${rail0 === "evm"}">Base <small>MetaMask, Coinbase</small></button>
+        </div>` : ""}
         <ol class="tp-steps" id="pay-steps" aria-label="Steps">
           <li data-step="1" class="on"><span>1</span>Connect your wallet</li>
           <li data-step="2"><span>2</span>Sign one ${esc(WEB_REPORT_PRICE)} payment</li>
@@ -328,8 +337,8 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
           <dl>
             <dt>Type</dt><dd>One USDC transfer. Not an approval: nothing else can be taken later.</dd>
             <dt>Amount</dt><dd>${esc(amount)} USDC, exactly</dd>
-            <dt>To</dt><dd>verify402 <a class="mono" href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">${esc(short(payTo))}</a></dd>
-            <dt>Network</dt><dd>${esc(networkName)}, fee paid for you</dd>
+            <dt>To</dt><dd>verify402 <a class="mono" data-rail-to href="${esc(explorer)}/address/${esc(payTo)}" rel="noopener nofollow">${esc(short(payTo))}</a></dd>
+            <dt>Network</dt><dd><span data-rail-name>${esc(networkName)}</span>, fee paid for you: no ETH or SOL needed</dd>
             <dt>Expires</dt><dd>After 5 minutes</dd>
           </dl>
         </details>
@@ -444,6 +453,14 @@ export const PAY_STYLE = `<style>
 .tp #tk-status:empty { display: none; }
 .tp-reward { display: grid; gap: 8px; margin-top: -6px; padding: 12px; border: 1px solid var(--line); font-size: 14px; }
 .tp-reward[hidden] { display: none; }
+.tp-rail { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: -4px; }
+.tp-rail > span { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tp-rail button { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 700 15px var(--sans); text-align: left; cursor: pointer; }
+.tp-rail button small { font: 500 12px var(--sans); color: var(--muted); }
+.tp-rail button[aria-pressed="true"] { border: 2px solid var(--ink); padding: 9px 11px; background: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
+.tp-sol-pick { display: grid; gap: 6px; margin-top: 8px; }
+.tp-sol-pick button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--ink); background: #fff; font: 700 15px var(--sans); cursor: pointer; }
+.tp-sol-pick img { width: 22px; height: 22px; }
 .tp-reward.has { border-color: var(--green); background: #e2efdf; }
 .tp-reward b { font-weight: 800; }
 .tp-reward .dots { display: flex; gap: 5px; }
@@ -560,7 +577,7 @@ export function renderTokenHome() {
           <li>No account, no email</li>
         </ul>
       </div>
-      <p class="tp-trust">Solana, Base and BNB Chain tokens. Works with MetaMask, Coinbase Wallet, Rabby, Phantom and other browser wallets. Paid with <a href="https://www.x402.org" rel="noopener">x402</a> · <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">open code</a>.</p>
+      <p class="tp-trust">Solana, Base and BNB Chain tokens. Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby). Paid with <a href="https://www.x402.org" rel="noopener">x402</a> · <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">open code</a>.</p>
     </aside>
   </div>
   </div></div>`;

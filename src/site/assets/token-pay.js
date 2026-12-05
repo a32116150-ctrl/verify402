@@ -335,6 +335,7 @@ function showRewards(r) {
     if (btn) { btn.textContent = "Use a free report"; label = btn.textContent; }
   } else {
     rewardBox.classList.remove("has");
+    if (btn && !btn.disabled) { label = `Unlock the full report · ${price}`; btn.textContent = label; }
     const dots = document.createElement("div");
     dots.className = "dots";
     for (let i = 0; i < r.perFree; i++) { const d = document.createElement("i"); if (i < r.paidTowardNext) d.className = "on"; dots.append(d); }
@@ -345,7 +346,9 @@ function showRewards(r) {
   p(`<a href="/referral">Invite friends: a free report each time one buys</a>`);
 }
 if (rewardBox && box) {
-  const saved = localStorage.getItem("v402.wallet");
+  // The rewards shown follow the network picked (each wallet has its own count).
+  const pick = (box.dataset.rail === "svm" || localStorage.getItem("v402.rail") === "svm") && box.dataset.svmTo ? "v402.solwallet" : "v402.wallet";
+  const saved = localStorage.getItem(pick);
   if (saved) getRewards(saved).then(showRewards);
   window.addEventListener("v402:wallet", (e) => { if (e.detail?.address) getRewards(e.detail.address).then(showRewards); });
 }
@@ -396,12 +399,136 @@ async function useFree(eth, from) {
   say(`${j.message || "The free report could not be used."} Nothing was charged.`, "bad");
 }
 
+// ── Solana: pay with Phantom, Solflare, Backpack (Wallet Standard) ─────────
+// The server prepares the USDC transfer (official x402 code, version 0
+// transaction, network fee paid by the facilitator); the wallet signs it here.
+const solWallets = [];
+const addSol = (...ws) => { for (const w of ws) if (w?.features?.["solana:signTransaction"] && w.features["standard:connect"] && !solWallets.includes(w)) solWallets.push(w); return () => {}; };
+window.addEventListener("wallet-standard:register-wallet", (e) => { try { e.detail({ register: addSol }); } catch {} });
+try { window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: { register: addSol } })); } catch {}
+
+let rail = box?.dataset.rail || "evm";
+try { const saved = localStorage.getItem("v402.rail"); if (saved === "svm" || saved === "evm") rail = box?.dataset.svmTo ? saved : "evm"; } catch {}
+function showRail() {
+  if (!box?.dataset.svmTo) return;
+  box.dataset.rail = rail;
+  for (const b of box.querySelectorAll("[data-pick-rail]")) b.setAttribute("aria-pressed", String(b.dataset.pickRail === rail));
+  for (const el of box.querySelectorAll("[data-rail-name]")) el.textContent = rail === "svm" ? box.dataset.svmName : networkName;
+  const to = box.querySelector("[data-rail-to]");
+  if (to) {
+    const addr = rail === "svm" ? box.dataset.svmTo : box.dataset.evmTo;
+    to.textContent = `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+    to.href = rail === "svm" ? box.dataset.svmLink : box.dataset.evmLink;
+  }
+}
+box?.querySelectorAll("[data-pick-rail]").forEach((b) => b.addEventListener("click", () => {
+  rail = b.dataset.pickRail;
+  try { localStorage.setItem("v402.rail", rail); } catch {}
+  showRail();
+  const sol = localStorage.getItem("v402.solwallet");
+  if (rail === "svm" && sol) getRewards(sol).then(showRewards);
+  else if (rail === "evm" && localStorage.getItem("v402.wallet")) getRewards(localStorage.getItem("v402.wallet")).then(showRewards);
+}));
+showRail();
+
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const toB64 = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+
+function chooseSolWallet() {
+  if (!solWallets.length) {
+    throw new Plain("No Solana wallet found in this browser. Install Phantom or Solflare, or choose Base above. You were not charged.");
+  }
+  const last = localStorage.getItem("v402.solwallet.name");
+  if (solWallets.length === 1) return Promise.resolve(solWallets[0]);
+  const known = solWallets.find((w) => w.name === last);
+  if (known) return Promise.resolve(known);
+  return new Promise((resolve) => {
+    say("Choose your Solana wallet:");
+    const list = document.createElement("div");
+    list.className = "tp-sol-pick";
+    for (const w of solWallets) {
+      const b = document.createElement("button");
+      b.type = "button";
+      if (w.icon) { const i = document.createElement("img"); i.src = w.icon; i.alt = ""; b.append(i); }
+      b.append(w.name);
+      b.addEventListener("click", () => { list.remove(); localStorage.setItem("v402.solwallet.name", w.name); resolve(w); });
+      list.append(b);
+    }
+    out.after(list);
+  });
+}
+
+async function connectSol() {
+  const w = await chooseSolWallet();
+  const { accounts } = await w.features["standard:connect"].connect();
+  const account = accounts?.find((a) => !a.chains || a.chains.some((c) => c.startsWith("solana:"))) ?? accounts?.[0];
+  if (!account) throw new Plain("The wallet did not share an account. Nothing was paid.");
+  localStorage.setItem("v402.solwallet", account.address);
+  return { wallet: w, account, address: account.address };
+}
+
+async function useFreeSol(sol) {
+  say("You have a free report. Your wallet will ask you to sign a short message: it is not a payment and costs nothing.");
+  const c = await fetch(`/token/rewards/${sol.address}/claim/${box.dataset.chain}/${box.dataset.address}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+  if (!c?.ok) throw new Plain("The free report could not be prepared. Nothing was used or charged.");
+  const signer = sol.wallet.features["solana:signMessage"];
+  if (!signer) throw new Plain("This wallet cannot sign messages. Choose Base above to use your free report with another wallet.");
+  const [signed] = await signer.signMessage({ account: sol.account, message: new TextEncoder().encode(c.message) });
+  step(3);
+  say("Signed. Checking the token, this takes about 10 seconds…");
+  const res = await fetch("/token/report/free", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address, wallet: sol.address, exp: c.exp, signature: toB64(signed.signature) }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (res.ok && j.url) { say("Free report ready. Opening it…", "good"); window.location.assign(j.url); return; }
+  say(`${j.message || "The free report could not be used."} Nothing was charged.`, "bad");
+}
+
+async function paySol(post, required) {
+  const req = (required.accepts || []).find((a) => a.scheme === "exact" && String(a.network).startsWith("solana:"));
+  if (!req) { say("Solana payment is not available right now. Choose Base above. You were not charged.", "bad"); return; }
+  say("Choose and connect your Solana wallet…");
+  const sol = await connectSol();
+  const r0 = await getRewards(sol.address);
+  showRewards(r0);
+  step(2);
+  if (r0?.credits > 0) return useFreeSol(sol);
+
+  say("Preparing the payment…");
+  const prep = await fetch("/token/solana/prepare", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ payer: sol.address, requirement: req }),
+  }).then((r) => r.json()).catch(() => null);
+  if (prep?.error === "insufficient_balance") {
+    say(`This wallet has ${usdc(prep.balance)} USDC on Solana. You need ${usdc(req.amount)} USDC to pay. You were not charged.`, "bad");
+    return;
+  }
+  if (!prep?.ok) { say(`${prep?.message || "The payment could not be prepared."} You were not charged.`, "bad"); return; }
+
+  say(`Check your wallet: it shows a ${usdc(req.amount)} USDC transfer to verify402, with the network fee paid for you. Confirm it to continue.`);
+  const chain = box.dataset.svmChain || "solana:mainnet";
+  const [signed] = await sol.wallet.features["solana:signTransaction"].signTransaction({ account: sol.account, transaction: fromB64(prep.transaction), chain });
+
+  say("Payment signed. Checking the token, this takes about 10 seconds…");
+  const payment = {
+    x402Version: required.x402Version ?? 2,
+    resource: required.resource,
+    accepted: req,
+    payload: { transaction: toB64(signed.signedTransaction) },
+    ...(required.extensions ? { extensions: required.extensions } : {}),
+  };
+  await finish(await post({ "PAYMENT-SIGNATURE": b64encode(JSON.stringify(payment)) }));
+}
+
 async function pay() {
   const ref = localStorage.getItem("v402.ref");
   const body = JSON.stringify({ chain: box.dataset.chain, address: box.dataset.address, ...(ref ? { ref } : {}) });
 
   // A free report waiting in this wallet? Use it instead of paying.
-  if (rewards?.credits > 0 || localStorage.getItem("v402.wallet")) {
+  if (rail === "evm" && (rewards?.credits > 0 || localStorage.getItem("v402.wallet"))) {
     const w0 = await (window.v402Wallet?.connect() ?? Promise.resolve(null));
     if (w0) {
       const r0 = await getRewards(w0.address);
@@ -419,6 +546,7 @@ async function pay() {
   const first = await post();
   if (first.status !== 402) { await finish(first); return; }
   const required = JSON.parse(b64decode(first.headers.get("payment-required")));
+  if (rail === "svm") return paySol(post, required);
   const req = (required.accepts || []).find((a) => a.scheme === "exact" && String(a.network).startsWith("eip155:"));
   if (!req) { say("This payment option is not available right now. You were not charged.", "bad"); return; }
   const chainId = Number(req.network.split(":")[1]);
@@ -485,7 +613,7 @@ btn?.addEventListener("click", async () => {
     await pay();
   } catch (e) {
     if (e instanceof Plain) say(e.message, "bad");
-    else if (e?.code === 4001) say("You cancelled in your wallet. Nothing was paid.", "bad");
+    else if (e?.code === 4001 || /reject|cancel|denied|declined/i.test(String(e?.message ?? ""))) say("You cancelled in your wallet. Nothing was paid.", "bad");
     else say(`Something went wrong in the wallet: ${e?.message || e}. You were not charged.`, "bad");
   } finally {
     btn.disabled = false;

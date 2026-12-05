@@ -63,8 +63,12 @@ export function renderReferralPage() {
       <div class="tp-buy rf-card" id="rf-me">
         <p class="tp-label">Your link</p>
         <div data-rf="out">
-          <p class="rf-muted">Connect the wallet you pay with to get your link and see your rewards. Connecting only shares your address.</p>
-          <button class="tp-pay" type="button" data-rf="connect">Connect wallet</button>
+          <p class="rf-muted">Connect the wallet you pay with (Base or Solana) to get your link and see your rewards. Connecting only shares your address.</p>
+          <div class="rf-btns">
+            <button class="tp-pay" type="button" data-rf="connect">Base wallet</button>
+            <button class="tp-pay rf-sol" type="button" data-rf="connect-sol">Solana wallet</button>
+          </div>
+          <p class="rf-muted" data-rf="sol-msg"></p>
         </div>
         <div data-rf="in" hidden>
           <div class="rf-link"><span class="mono" data-rf="link"></span></div>
@@ -110,6 +114,7 @@ const REF_STYLE = `<style>
 .rf-note { margin-top: 12px; }
 .rf-rules { margin-top: 12px; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--mut); }
 .rf-card { gap: 14px; }
+.rf-sol { background: #fff; border: 1px solid var(--ink); }
 .rf-muted { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .rf-link { padding: 12px; background: #fff; border: 1px solid var(--line); font-size: 15px; overflow-wrap: anywhere; }
 .rf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }

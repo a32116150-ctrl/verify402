@@ -29,13 +29,32 @@ async function load(address) {
   } catch {}
 }
 
+// Solana wallets (Phantom, Solflare, Backpack) announce themselves through Wallet Standard.
+const solWallets = [];
+const addSol = (...ws) => { for (const w of ws) if (w?.features?.["standard:connect"] && w.chains?.some((c) => c.startsWith("solana:")) && !solWallets.includes(w)) solWallets.push(w); return () => {}; };
+window.addEventListener("wallet-standard:register-wallet", (e) => { try { e.detail({ register: addSol }); } catch {} });
+try { window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", { detail: { register: addSol } })); } catch {}
+
 if (box) {
+  $("connect-sol")?.addEventListener("click", async () => {
+    const last = localStorage.getItem("v402.solwallet.name");
+    const w = solWallets.find((x) => x.name === last) ?? solWallets[0];
+    if (!w) { $("sol-msg").textContent = "No Solana wallet found in this browser. Install Phantom or Solflare."; return; }
+    try {
+      const { accounts } = await w.features["standard:connect"].connect();
+      const a = accounts?.[0]?.address;
+      if (!a) return;
+      localStorage.setItem("v402.solwallet", a);
+      localStorage.setItem("v402.solwallet.name", w.name);
+      load(a);
+    } catch { $("sol-msg").textContent = "The wallet did not connect. Nothing was shared."; }
+  });
   $("connect")?.addEventListener("click", async () => {
     const w = await (window.v402Wallet?.connect() ?? Promise.resolve(null)).catch(() => null);
     if (w?.address) load(w.address);
   });
   // Already connected on an earlier page, or connected from the masthead button.
   window.addEventListener("v402:wallet", (e) => { if (e.detail?.address) load(e.detail.address); });
-  const saved = localStorage.getItem("v402.wallet");
+  const saved = localStorage.getItem("v402.wallet") || localStorage.getItem("v402.solwallet");
   if (saved) load(saved);
 }
