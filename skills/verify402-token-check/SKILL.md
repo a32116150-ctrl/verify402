@@ -180,6 +180,11 @@ This is a risk reading, not advice.
 
 ## Related
 
-- `verify402-preflight` skill: checks a transaction, approval or x402 payment
-  before you sign it.
+- `verify402-safe-trade`: the full playbook from token to trade.
+- `verify402-sellability-check`: exit cost at your size ($0.02, EVM).
+- `verify402-swap-check`: fair quote, best route, depth.
+- `verify402-approval-check`: free check before signing an approval.
+- `verify402-preflight`: checks a transaction or x402 payment before you sign.
+- `verify402-x402-pay-safely`, `verify402-arbitrage-check`,
+  `verify402-contract-watch`.
 - Rules: https://vex402.online/token/rules · Site: https://vex402.online/token
