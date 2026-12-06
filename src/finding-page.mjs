@@ -78,7 +78,7 @@ export function renderFindingPage(row, { origin = FINDING_ORIGIN, measuredAt = n
   const verdict = String(row?.verdict ?? "unavailable");
   const permalink = findingPermalink(target, { origin });
   const titleText = `${target} round trip at $100k: ${verdict} · verify402`;
-  const description = `Free measurement: buying and selling ${target} against USDC at one pinned block, with gas and the flash-loan premium subtracted. Numbers below are re-derivable from the block named on this page.`;
+  const description = `Free measurement: buying and selling ${target} against USDC at one pinned block, gas and flash-loan premium included. Re-derivable from that block.`;
 
   if (verdict === "unavailable") {
     const reason = row?.reason ? String(row.reason) : "the chain or provider could not be read";
