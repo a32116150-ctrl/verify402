@@ -359,7 +359,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
           <p class="tp-ref-msg" data-ref-msg aria-live="polite">The friend who gave you the code gets a free report when you buy. Your price stays the same.</p>
         </details>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
-        <p class="tp-help">Paid but no report? Email <a href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it or refund you.</p>
+        <p class="tp-help">Paid but no report? Email <a href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it for you.</p>
         <details class="tp-sign">
           <summary>What your wallet will ask you to sign</summary>
           <dl>
@@ -664,7 +664,7 @@ export function renderTokenHome() {
         </ol>
         <button class="tp-pay" type="submit" form="top-form">Check a token free</button>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
-        <p class="tp-help">Paid but no report? Email <a href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it or refund you.</p>
+        <p class="tp-help">Paid but no report? Email <a href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it for you.</p>
         <ul class="tp-never">
           <li>No seed phrase, ever</li>
           <li>No token approvals</li>
