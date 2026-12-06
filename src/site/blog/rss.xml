@@ -6,7 +6,14 @@
     <atom:link href="https://vex402.online/blog/rss.xml" rel="self" type="application/rss+xml" />
     <description>Scope, receipts, and field notes from building a pre-signing gate for agent payments.</description>
     <language>en</language>
-    <lastBuildDate>Fri, 27 Nov 2026 17:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 17:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Testing LCX Liberty DEX swaps on 22 networks</title>
+      <link>https://vex402.online/blog/testing-lcx-liberty-dex-swaps</link>
+      <guid isPermaLink="true">https://vex402.online/blog/testing-lcx-liberty-dex-swaps</guid>
+      <pubDate>Sun, 06 Dec 2026 17:00:00 GMT</pubDate>
+      <description>What a pre-signing gate checks on a DEX swap, and what it found on LCX Liberty DEX: every swap matched its quote on 22 networks, 11 of 11 quotes fair.</description>
+    </item>
     <item>
       <title>We publish how far our prices are from an aggregator&#8217;s, every day</title>
       <link>https://vex402.online/blog/price-accuracy-vs-an-aggregator</link>
