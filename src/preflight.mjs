@@ -831,7 +831,7 @@ export function decodeCalldata(data) {
   return { action: "unknown", selector };
 }
 
-function checkDecoded(decoded, { from, policy, now, value }) {
+function checkDecoded(decoded, { from, policy, now, value, chainId }) {
   const reasons = [];
   const notChecked = [];
   const fromLc = from?.toLowerCase() ?? null;
@@ -882,6 +882,17 @@ function checkDecoded(decoded, { from, policy, now, value }) {
     }
     if (fromLc && decoded.recipient && addr(decoded.recipient) !== fromLc) {
       reasons.push(caution("swap_recipient_mismatch", "the swap output goes to a different address than the payer"));
+    }
+    // The output must not land on a router contract (same chain, or the bridge's
+    // destination chain). A swap/bridge that pays the router strands the funds:
+    // the router is not a wallet the payer controls. knownRouter matches only
+    // plug-in routers, so an ordinary Uniswap recipient=router multicall is untouched.
+    if (decoded.recipient) {
+      const landChain = decoded.bridge?.destinationChainId ?? chainId;
+      const rcptRouter = landChain != null ? knownRouter(landChain, addr(decoded.recipient)) : null;
+      if (rcptRouter) {
+        reasons.push(block("recipient_is_router", `the ${decoded.bridge ? "bridged output is delivered" : "swap output goes"} to the ${rcptRouter.name} router contract (${addr(decoded.recipient)})${decoded.bridge ? ` on chain ${landChain}` : ""}, not a wallet you control; the funds would be stranded`));
+      }
     }
     if (decoded.amountIn === "0") reasons.push(caution("zero_amount_in", "the swap amountIn is zero"));
     if (decoded.protocol === "unverified") {
@@ -2674,7 +2685,7 @@ async function transactionPreflight(body, { clientFactory, now }) {
   }
 
   if (decoded) {
-    const extra = checkDecoded(decoded, { from, policy, now, value });
+    const extra = checkDecoded(decoded, { from, policy, now, value, chainId });
     reasons.push(...extra.reasons);
     notChecked.push(...extra.notChecked);
   }
