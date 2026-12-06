@@ -180,7 +180,7 @@ export function renderTokenReport(r, { url = "" } = {}) {
   const chainName = CHAIN_NAME[r.chain] ?? r.chain;
   const wordCls = s.word === "TRUST" ? "w-trust" : s.word === "CAUTION" ? "w-caution" : "w-avoid";
   const logo = t.icon && /^https:\/\/(cdn|dd)\.dexscreener\.com\//.test(t.icon)
-    ? `<img class="tp-logo" src="${esc(t.icon)}" alt="" width="52" height="52" referrerpolicy="no-referrer">`
+    ? `<img class="tp-logo" src="${esc(t.icon)}" alt="${esc(t.symbol ? `${t.symbol} token logo` : "Token logo")}" width="52" height="52" referrerpolicy="no-referrer">`
     : `<span class="tp-logo tp-logo-empty" aria-hidden="true">${esc((t.symbol ?? "?").slice(0, 2))}</span>`;
   const links = [
     `<a href="${TOKEN_EXPLORER[r.chain](r.address)}" rel="noopener nofollow">Explorer</a>`,

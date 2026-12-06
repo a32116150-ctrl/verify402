@@ -244,7 +244,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
   const chainName = CHAIN_NAME[chain] ?? chain;
   const amount = WEB_REPORT_PRICE.replace("$", "");
   const logo = p?.icon
-    ? `<img class="tp-logo" src="${esc(p.icon)}" alt="" width="52" height="52" referrerpolicy="no-referrer">`
+    ? `<img class="tp-logo" src="${esc(p.icon)}" alt="${esc(p.symbol ? `${p.symbol} token logo` : "Token logo")}" width="52" height="52" referrerpolicy="no-referrer">`
     : `<span class="tp-logo tp-logo-empty" aria-hidden="true">${esc((p?.symbol ?? "?").slice(0, 2))}</span>`;
   const stats = p
     ? `<div class="tp-stats" id="live-facts">
