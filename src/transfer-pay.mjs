@@ -278,6 +278,76 @@ export async function quoteForUse(id, product, { now = Date.now() } = {}) {
   return { ok: true, quote: v };
 }
 
+// ── background sweep and payment watch ─────────────────────────────────────
+// The checkout page polls checkQuote while it is open. A buyer who sends the
+// coins and closes the tab, or pays after the 30-minute window, would never be
+// matched. The sweep looks for those payments on its own: open quotes every
+// minute while fresh, then every 15 minutes for 48 hours after they expire.
+export const SWEEP_LOOKBACK_MS = 48 * 3600_000;
+const sweepLast = new Map();
+export async function sweepOpenQuotes({ now = Date.now(), lookbackMs = SWEEP_LOOKBACK_MS } = {}) {
+  const rows = db().prepare("SELECT * FROM pay_quotes WHERE status = 'open' AND created_at > ?").all(now - lookbackMs);
+  const found = [];
+  for (const q of rows) {
+    const c = CHAINS[q.chain];
+    if (!c || !c.coins[q.coin]) continue;
+    const fresh = now - q.created_at <= QUOTE_TTL_MS;
+    if (now - (sweepLast.get(q.id) ?? 0) < (fresh ? 60_000 : 15 * 60_000)) continue;
+    sweepLast.set(q.id, now);
+    let r;
+    try { r = c.solana ? await solanaFind(q, c) : await evmFind(q, c); } catch { continue; }
+    if (r?.tx && markPaid(q, { tx: r.tx, payer: r.payer, now })) found.push({ id: q.id, chain: q.chain, late: !fresh });
+  }
+  for (const id of sweepLast.keys()) if (!rows.some((q) => q.id === id)) sweepLast.delete(id);
+  return found;
+}
+
+/**
+ * What an operator should look at (last 7 days): paid but never used (the
+ * buyer may not have their report), stuck mid-use, and unpaid expired quotes.
+ */
+export function paymentAttention({ now = Date.now(), lookbackMs = 7 * 24 * 3600_000 } = {}) {
+  const rows = db().prepare("SELECT id, product, price_usd, chain, coin, amount, status, created_at, tx, paid_at FROM pay_quotes WHERE created_at > ? ORDER BY created_at DESC").all(now - lookbackMs);
+  const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
+  const needsAction = rows
+    .filter((r) => (r.status === "paid" && now - (r.paid_at ?? now) > 15 * 60_000) || (r.status === "using" && now - (r.paid_at ?? r.created_at) > 10 * 60_000))
+    .map((r) => {
+      const c = CHAINS[r.chain];
+      return {
+        id: r.id, product: r.product, price: r.price_usd, chain: r.chain, coin: r.coin,
+        amount: c?.coins[r.coin] ? fmtAmount(r.amount, c.coins[r.coin][1]) : r.amount,
+        status: r.status === "using" ? "stuck_in_use" : "paid_not_used",
+        tx: r.tx, txUrl: r.tx && c ? `${c.explorer}${r.tx}` : null, createdAt: iso(r.created_at), paidAt: iso(r.paid_at),
+      };
+    });
+  const count = (s) => rows.filter((r) => r.status === s).length;
+  return {
+    lookbackDays: Math.round(lookbackMs / 86_400_000),
+    quotes: rows.length,
+    used: count("used"),
+    openFresh: rows.filter((r) => r.status === "open" && now - r.created_at <= QUOTE_TTL_MS).length,
+    unpaidExpired: rows.filter((r) => r.status === "open" && now - r.created_at > QUOTE_TTL_MS).length,
+    needsAction,
+  };
+}
+
+// Optional push for the operator: POST one short plain-text line per new
+// problem to PAYMENT_ALERT_URL (an ntfy.sh topic URL works as is). Off when unset.
+const alerted = new Set();
+export async function alertPaymentProblems(attention, { url = process.env.PAYMENT_ALERT_URL, fetchImpl = fetch } = {}) {
+  const fresh = (attention?.needsAction ?? []).filter((p) => !alerted.has(p.id));
+  if (!url || !fresh.length) return 0;
+  let sent = 0;
+  for (const p of fresh) {
+    const text = `verify402: ${p.status === "stuck_in_use" ? "payment stuck mid-use" : "paid but report not delivered"} - ${p.price} ${p.product}, ${p.amount} ${p.coin} on ${p.chain}. Quote ${p.id}. ${p.txUrl ?? ""}`.trim();
+    try {
+      const r = await fetchImpl(url, { method: "POST", headers: { "content-type": "text/plain", title: "verify402 payment needs action" }, body: text, signal: AbortSignal.timeout(10_000) });
+      if (r.ok) { alerted.add(p.id); sent++; }
+    } catch { /* try again next sweep */ }
+  }
+  return sent;
+}
+
 /** After the paid call: used up on success (HTTP 200), otherwise usable again. */
 export function finishQuote(id, success, now = Date.now()) {
   if (success) db().prepare("UPDATE pay_quotes SET status = 'used', used_at = ? WHERE id = ? AND status = 'using'").run(now, id);

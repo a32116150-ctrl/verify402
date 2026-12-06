@@ -2351,6 +2351,7 @@ async function refreshStats() {
     testnet,
     freeCalls: usageSnapshot().total,
     tokenOutcomes: (() => { try { return outcomeSummary(); } catch { return null; } })(),
+    payments: (() => { try { return transferPay.paymentAttention(); } catch { return null; } })(),
     note: "Counts are on-chain USDC transfers to the service address. A paid call is not a unique agent; operator calls are counted separately from outside payers. Testnet amounts are testnet USDC.",
   };
 }
@@ -2720,6 +2721,25 @@ app.get("/token/verdict/:chain/:address", freeCheckLimit, async (req, res) => {
 // Every hour, look up tokens whose 7- or 30-day mark has passed.
 if (!process.env.TOKEN_OUTCOMES_OFF) {
   setInterval(() => { followUp().catch((e) => logError("[outcomes] follow-up failed", e)); }, 3_600_000).unref();
+}
+
+// Every minute, look on chain for transfer payments nobody is polling for (the
+// buyer closed the tab, or paid late), and flag paid-but-unused ones.
+if (!process.env.PAYMENT_SWEEP_OFF) {
+  let sweeping = false;
+  setInterval(async () => {
+    if (sweeping) return;
+    sweeping = true;
+    try {
+      const found = await transferPay.sweepOpenQuotes();
+      for (const f of found) console.log(JSON.stringify({ event: "verify402.transfer_payment_found_by_sweep", quote: f.id, chain: f.chain, late: f.late }));
+      await transferPay.alertPaymentProblems(transferPay.paymentAttention());
+    } catch (e) {
+      logError("[pay] sweep failed", e);
+    } finally {
+      sweeping = false;
+    }
+  }, 60_000).unref();
 }
 
 // Candles for the pay page's own price chart (no third-party embed).
