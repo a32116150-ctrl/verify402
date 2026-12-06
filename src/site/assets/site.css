@@ -608,6 +608,40 @@ select.try-input-sm { max-width: 220px; }
 @media (max-width: 620px) {
   .site-head .btn.sm { display: none; }
 }
+/* Phones and tablets: the menu is a full-width sheet under the header, in two
+   columns, with the page dimmed behind it and only the sheet scrolling. */
+@media (max-width: 900px) {
+  .site-menu { position: static; }
+  .site-menu nav {
+    position: absolute;
+    left: 0; right: 0; top: 100%;
+    min-width: 0;
+    max-height: calc(100dvh - 76px);
+    display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; align-content: start;
+    padding: 8px var(--margin) calc(20px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(239, 239, 236, .14);
+    border-bottom: 2px solid var(--accent);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, .45);
+  }
+  .site-menu .menu-label {
+    grid-column: 1 / -1;
+    margin: 18px 0 6px; padding-bottom: 8px;
+    border-bottom: 1px solid rgba(239, 239, 236, .1);
+    color: var(--accent);
+  }
+  .site-menu .menu-label:first-child { margin-top: 10px; }
+  .site-menu nav a {
+    display: flex; align-items: center; min-height: 44px;
+    padding: 10px 10px 10px 0; font-size: 16px; line-height: 1.25;
+  }
+  .site-menu nav a:hover { background: transparent; color: var(--accent); }
+  .site-menu nav a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+  html:has(.site-menu[open]) { overflow: hidden; }
+  body:has(.site-menu[open])::before {
+    content: ""; position: fixed; inset: 0; z-index: 59;
+    background: rgba(10, 11, 8, .7);
+  }
+}
 
 /* ── shared footer ───────────────────────────────── */
 /* Footer: compact. Logo + disclaimer on the left, four link columns on the right. */

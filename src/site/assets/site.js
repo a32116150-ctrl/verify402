@@ -11,6 +11,19 @@
     });
   });
 
+  // A tap outside the open menu, or Escape, closes it.
+  function closeMenus(except) {
+    document.querySelectorAll(".site-menu[open]").forEach(function (m) {
+      if (m !== except) m.removeAttribute("open");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    closeMenus(e.target.closest && e.target.closest(".site-menu"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeMenus(null);
+  });
+
   // Section entrances for reading pages. The home page has its own reveal layer.
   document.documentElement.classList.add("js");
   if (!document.body.classList.contains("home")) {
