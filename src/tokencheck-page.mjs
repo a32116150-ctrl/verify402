@@ -711,10 +711,10 @@ const HOME_STYLE = `<style>
 
 const SEV_TEXT = { critical: "Danger", high: "Warning", medium: "Caution", low: "Note", info: "Info", good: "Good" };
 
-export function renderTokenResult(r, { full = false, web = false, input = "" } = {}) {
+export function renderTokenResult(r, { full = false, web = false, input = "", addressHint = true } = {}) {
   if (!r?.ok) {
     const got = String(input ?? "").slice(0, 200);
-    const seen = got ? `<p class="small" style="margin-top:14px;color:rgba(239,239,236,.7)">We received: <span class="mono" style="overflow-wrap:anywhere">${esc(got)}</span> (${got.length} characters). A Solana address is 32 to 44 letters and digits; an EVM address is 0x followed by 40.</p>` : "";
+    const seen = got && addressHint ?`<p class="small" style="margin-top:14px;color:rgba(239,239,236,.7)">We received: <span class="mono" style="overflow-wrap:anywhere">${esc(got)}</span> (${got.length} characters). A Solana address is 32 to 44 letters and digits; an EVM address is 0x followed by 40.</p>` : "";
     return `${TOKEN_STYLE}${head("We could not check that token.", esc(r?.error ?? "Unknown error."), seen + formHtml(got))}`;
   }
   const t = r.token ?? {};

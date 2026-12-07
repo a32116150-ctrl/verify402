@@ -46,6 +46,7 @@ if (box) {
       if (!a) return;
       localStorage.setItem("v402.solwallet", a);
       localStorage.setItem("v402.solwallet.name", w.name);
+      window.v402Wallet?.setSolana(a, w); // the masthead shows it, and Disconnect ends it
       load(a);
     } catch { $("sol-msg").textContent = "The wallet did not connect. Nothing was shared."; }
   });
@@ -54,7 +55,12 @@ if (box) {
     if (w?.address) load(w.address);
   });
   // Already connected on an earlier page, or connected from the masthead button.
-  window.addEventListener("v402:wallet", (e) => { if (e.detail?.address) load(e.detail.address); });
+  window.addEventListener("v402:wallet", (e) => {
+    if (e.detail?.address) return load(e.detail.address);
+    // Disconnected: hide the old wallet's link and numbers.
+    $("in").hidden = true;
+    $("out").hidden = false;
+  });
   const saved = localStorage.getItem("v402.wallet") || localStorage.getItem("v402.solwallet");
   if (saved) load(saved);
 }

@@ -75,7 +75,7 @@ import {
 import { renderTokenHome, renderTokenRules, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { cardPng } from "./token-card.mjs";
-import { TOKEN_CHAINS, CHAIN_KEYS, CHAIN_NAME, normalizeTokenAddress, resolveTokenChainDetail } from "./token-chains.mjs";
+import { TOKEN_CHAINS, CHAIN_KEYS, CHAIN_NAME, normalizeTokenAddress, resolveTokenChainDetail, tokenWhere } from "./token-chains.mjs";
 import { recordVerdict, followUp, outcomeSummary } from "./token-outcomes.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
 import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
@@ -2682,7 +2682,7 @@ app.get("/token/check", async (req, res) => {
   if (!chain) {
     // It trades only on chains we do not check: say so, never guess a chain and fail later.
     const where = elsewhere.slice(0, 3).map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(", ");
-    return tokenPage(res, renderTokenResult({ ok: false, error: `This token trades on ${where}. verify402 does not check that chain yet, so there is nothing to check and nothing to pay for.` }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
+    return tokenPage(res, renderTokenResult({ ok: false, error: `This token trades on ${where}. verify402 does not check that chain yet, so there is nothing to check and nothing to pay for.` }, { input: String(req.query.q ?? ""), addressHint: false }), "/token", { noindex: true });
   }
   const address = normalizeTokenAddress(chain, found.address) ?? found.address;
   res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(address)}`);
@@ -2760,7 +2760,20 @@ app.get("/token/candles/:chain/:pool", tokenCandleLimit, async (req, res) => {
 app.get("/token/pay/:chain/:address", async (req, res, next) => {
   let input;
   try { input = tokenReportInput(req.params); } catch { return next(); }
-  const preview = await tokenPreview(input.chain, input.address);
+  // Is the token really on this chain? Never offer a payment for a check that can only fail.
+  const [preview, where] = await Promise.all([
+    tokenPreview(input.chain, input.address),
+    tokenWhere(input.chain, input.address, { rpcUrl: transferPay.CHAINS[input.chain]?.solana ? null : transferPay.CHAINS[input.chain]?.rpc ?? null }),
+  ]);
+  if (where.status === "moved") return res.redirect(302, `/token/pay/${where.chain}/${encodeURIComponent(input.address)}`);
+  if (where.status !== "ok") {
+    const on = CHAIN_NAME[input.chain];
+    const error = where.status === "elsewhere"
+      ? `This token trades on ${where.chains.slice(0, 3).map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(", ")}, not on ${on}. verify402 does not check that chain yet, so there is nothing to check and nothing to pay for.`
+      : `There is no token contract at this address on ${on}. Check the address and the chain. Nothing was charged.`;
+    res.status(404);
+    return tokenPage(res, renderTokenResult({ ok: false, error }, { input: input.address, addressHint: false }), "/token", { noindex: true });
+  }
   const mainnetBase = NETWORKS.evm === "eip155:8453";
   const page = renderTokenPay(input.chain, input.address, {
     preview,

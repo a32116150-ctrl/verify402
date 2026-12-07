@@ -28,13 +28,18 @@ const usdc = (raw) => (Number(BigInt(raw)) / 1e6).toFixed(2);
 const hex = (bytes) => "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 // Already connected from the menu: the button only needs to say "Pay".
+// The wallet for the payment option picked (each option has its own wallet).
+const railWallet = (d) => (rail === "svm" ? d?.solana : d?.evm) ?? null;
 window.addEventListener("v402:wallet", (e) => {
   if (!btn) return;
+  const mine = railWallet(e.detail);
+  if (!mine) showRewards(null); // disconnected: nothing of the old wallet stays on screen
+  if (rail === "other") return;
   // A free report waiting keeps its own label (set by showRewards).
-  if (rewards?.credits > 0 && e.detail?.address) return step(2);
+  if (rewards?.credits > 0 && mine) return step(2);
   label = `Unlock the full report · ${price}`;
   if (!btn.disabled) btn.textContent = label;
-  step(e.detail?.address ? 2 : 1);
+  step(mine ? 2 : 1);
 });
 
 // ── live market numbers ────────────────────────────────────────────────────
@@ -315,6 +320,7 @@ async function finish(res) {
 // ── rewards: every 5th report free, a free report per friend who buys ──────
 const rewardBox = document.getElementById("tk-reward");
 let rewards = null;
+let shownFor = null; // the wallet whose rewards are on screen
 async function getRewards(address) {
   try {
     const r = await fetch(`/token/rewards/${address}`, { cache: "no-store" });
@@ -325,7 +331,8 @@ async function getRewards(address) {
 }
 function showRewards(r) {
   rewards = r;
-  if (!rewardBox || !r) return;
+  if (!rewardBox) return;
+  if (!r) { rewardBox.hidden = true; rewardBox.replaceChildren(); rewardBox.classList.remove("has"); return; }
   rewardBox.hidden = false;
   rewardBox.replaceChildren();
   const p = (html) => { const el = document.createElement("p"); el.innerHTML = html; rewardBox.append(el); };
@@ -349,8 +356,12 @@ if (rewardBox && box) {
   // The rewards shown follow the network picked (each wallet has its own count).
   const pick = (box.dataset.rail === "svm" || localStorage.getItem("v402.rail") === "svm") && box.dataset.svmTo ? "v402.solwallet" : "v402.wallet";
   const saved = localStorage.getItem(pick);
-  if (saved) getRewards(saved).then(showRewards);
-  window.addEventListener("v402:wallet", (e) => { if (e.detail?.address) getRewards(e.detail.address).then(showRewards); });
+  if (saved) { shownFor = saved; getRewards(saved).then((r) => { if (shownFor === saved) showRewards(r); }); }
+  window.addEventListener("v402:wallet", (e) => {
+    const mine = railWallet(e.detail);
+    if (mine && mine !== shownFor) { shownFor = mine; getRewards(mine).then((r) => { if (shownFor === mine) showRewards(r); }); }
+    if (!mine) shownFor = null;
+  });
 }
 
 // "Have a referral code?": for a friend who opened the link on another device.
@@ -572,10 +583,13 @@ async function sendOther() {
 box?.querySelectorAll("[data-pick-rail]").forEach((b) => b.addEventListener("click", () => {
   rail = b.dataset.pickRail;
   try { localStorage.setItem("v402.rail", rail); } catch {}
+  // Rewards and the step follow the wallet of the option picked; another option's wallet never shows here.
+  const mine = rail === "other" ? null : railWallet({ evm: localStorage.getItem("v402.wallet"), solana: localStorage.getItem("v402.solwallet") });
+  shownFor = mine;
+  showRewards(null); // never a moment with the other wallet's rewards or "free report" label
+  if (mine) getRewards(mine).then((r) => { if (shownFor === mine) showRewards(r); });
   showRail();
-  const sol = localStorage.getItem("v402.solwallet");
-  if (rail === "svm" && sol) getRewards(sol).then(showRewards);
-  else if (rail === "evm" && localStorage.getItem("v402.wallet")) getRewards(localStorage.getItem("v402.wallet")).then(showRewards);
+  if (rail !== "other") step(mine ? 2 : 1);
 }));
 showRail();
 
@@ -612,6 +626,7 @@ async function connectSol() {
   const account = accounts?.find((a) => !a.chains || a.chains.some((c) => c.startsWith("solana:"))) ?? accounts?.[0];
   if (!account) throw new Plain("The wallet did not share an account. Nothing was paid.");
   localStorage.setItem("v402.solwallet", account.address);
+  window.v402Wallet?.setSolana(account.address, w); // the masthead shows it, and Disconnect ends it
   return { wallet: w, account, address: account.address };
 }
 

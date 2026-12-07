@@ -145,6 +145,47 @@ export async function resolveTokenChainDetail(found, { chosen = "", fetchImpl = 
   return { chain: found.candidates[0], elsewhere: [] };
 }
 
+/**
+ * Before a pay page offers a report for (chain, address): is the token really
+ * there? A 0x address is valid on every EVM chain, so a link can name the
+ * wrong one (SOLVE lives on Elysium; its Ethereum page could only fail).
+ *   { status: "ok" }                          trades here, or nothing says otherwise
+ *   { status: "moved", chain }                trades only on another chain we check
+ *   { status: "elsewhere", chains }           trades only on chains we do not check
+ *   { status: "no_contract" }                 no market anywhere and no code here
+ * Any outage of the data sources answers "ok": this never blocks a real token.
+ */
+export async function tokenWhere(chain, address, { fetchImpl = fetch, rpcUrl = null } = {}) {
+  if (TOKEN_CHAINS[chain]?.kind !== "evm" || !/^0x[0-9a-fA-F]{40}$/.test(String(address))) return { status: "ok" };
+  let pairs = null;
+  try {
+    const r = await fetchImpl(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(4_000) });
+    if (r.ok) pairs = ((await r.json())?.pairs ?? []).filter((p) => String(p.baseToken?.address ?? "").toLowerCase() === address.toLowerCase());
+  } catch {}
+  if (!pairs) return { status: "ok" }; // market data unreachable: never block
+  if (pairs.some((p) => p.chainId === chain)) return { status: "ok" };
+  // No market on this chain. Where we can read the chain, a contract that
+  // exists here wins (same address on several chains is common).
+  let code = null;
+  if (rpcUrl) {
+    try {
+      const r = await fetchImpl(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getCode", params: [address, "latest"] }), signal: AbortSignal.timeout(5_000) });
+      code = r.ok ? (await r.json())?.result ?? null : null;
+    } catch {}
+    if (typeof code === "string" && code !== "0x") return { status: "ok" };
+  }
+  const liq = new Map(), other = new Set();
+  for (const p of pairs) {
+    if (TOKEN_CHAINS[p.chainId]?.kind === "evm") liq.set(p.chainId, (liq.get(p.chainId) ?? 0) + (Number(p.liquidity?.usd) || 0));
+    else if (p.chainId) other.add(String(p.chainId));
+  }
+  const best = [...liq.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (best) return { status: "moved", chain: best[0] };
+  if (other.size) return { status: "elsewhere", chains: [...other] };
+  if (code === "0x") return { status: "no_contract" };
+  return { status: "ok" };
+}
+
 export async function resolveTokenChain(found, opts = {}) {
   const { chain } = await resolveTokenChainDetail(found, opts);
   return chain ?? found.candidates[0];

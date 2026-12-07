@@ -392,6 +392,43 @@ test("the chain of a bare address comes from where it trades", async () => {
   assert.deepEqual(await resolveTokenChainDetail(solve, { fetchImpl: onlyElsewhere }), { chain: null, elsewhere: ["elysium"] });
   assert.deepEqual(await resolveTokenChainDetail(solve, { chosen: "base", fetchImpl: onlyElsewhere }), { chain: "base", elsewhere: [] });
   assert.deepEqual(await resolveTokenChainDetail(found, { fetchImpl: fakeFetch }), { chain: "ethereum", elsewhere: [] });
+});
+
+test("a pay page is offered only where the token really is", async () => {
+  const { tokenWhere, normalizeTokenAddress, explorerUrl } = await import("../src/token-chains.mjs");
+  const SOLVE = "0x649607c1d577d9c963e978cbcc7734c16b2320e7";
+  // pairs: Dexscreener answer; code: what eth_getCode returns (null = RPC down)
+  const fake = ({ pairs = [], code = "0x", dexDown = false }) => async (url, opts) => {
+    if (String(url).includes("dexscreener")) {
+      if (dexDown) throw new Error("timeout");
+      return { ok: true, json: async () => ({ pairs }) };
+    }
+    if (code === null) throw new Error("rpc down");
+    return { ok: true, json: async () => ({ result: code }) };
+  };
+  const pair = (chainId, usd = 1000, address = SOLVE) => ({ chainId, baseToken: { address }, liquidity: { usd } });
+  const rpcUrl = "https://rpc.example";
+  // The case that happened: SOLVE trades only on Elysium, nothing on Ethereum.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [pair("elysium", 52000)] }), rpcUrl }), { status: "elsewhere", chains: ["elysium"] });
+  // Same, on a chain we cannot read: still caught by the market data.
+  assert.deepEqual(await tokenWhere("sonic", SOLVE, { fetchImpl: fake({ pairs: [pair("elysium")] }) }), { status: "elsewhere", chains: ["elysium"] });
+  // Trades on another chain we check: send the visitor there.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [pair("base", 9000), pair("bsc", 10)] }), rpcUrl }), { status: "moved", chain: "base" });
+  // Trades here: fine.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [pair("ethereum"), pair("base", 9e9)] }), rpcUrl }), { status: "ok" });
+  // A contract exists here (same address on several chains): the link is respected.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [pair("elysium")], code: "0x6080" }), rpcUrl }), { status: "ok" });
+  // No market anywhere and no code here.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [] }), rpcUrl }), { status: "no_contract" });
+  // No market anywhere, brand-new token with code: fine (the page says "no market data yet").
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [], code: "0x6080" }), rpcUrl }), { status: "ok" });
+  // Outages never block a real token.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ dexDown: true }), rpcUrl }), { status: "ok" });
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [], code: null }), rpcUrl }), { status: "ok" });
+  // Pairs for a different token that only quotes ours do not count.
+  assert.deepEqual(await tokenWhere("ethereum", SOLVE, { fetchImpl: fake({ pairs: [pair("elysium", 1, "0x0000000000000000000000000000000000000001")], code: "0x6080" }), rpcUrl }), { status: "ok" });
+  // Not EVM: untouched.
+  assert.deepEqual(await tokenWhere("solana", "So11111111111111111111111111111111111111112", { fetchImpl: fake({}) }), { status: "ok" });
   assert.equal(normalizeTokenAddress("starknet", "0x10a6"), "0x00000000000000000000000000000000000000000000000000000000000010a6");
   assert.equal(normalizeTokenAddress("ethereum", "0x010a6fbba46f86e9aa2490b2f8df4715f147986fc545787657c05e1082334564"), null);
   assert.equal(explorerUrl("tron", "TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S", "token"), "https://tronscan.org/#/token20/TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S");
