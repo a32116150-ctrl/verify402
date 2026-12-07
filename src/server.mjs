@@ -75,7 +75,7 @@ import {
 import { renderTokenHome, renderTokenRules, renderTokenResult, renderInvoicePage, renderTokenPay, WEB_REPORT_PRICE } from "./tokencheck-page.mjs";
 import { renderTokenReport, shareText, freeVerdict } from "./token-report-page.mjs";
 import { cardPng } from "./token-card.mjs";
-import { TOKEN_CHAINS, CHAIN_KEYS, CHAIN_NAME, normalizeTokenAddress, resolveTokenChain } from "./token-chains.mjs";
+import { TOKEN_CHAINS, CHAIN_KEYS, CHAIN_NAME, normalizeTokenAddress, resolveTokenChainDetail } from "./token-chains.mjs";
 import { recordVerdict, followUp, outcomeSummary } from "./token-outcomes.mjs";
 import { renderReferralPage } from "./referral-page.mjs";
 import { prepareSolanaPayment, solanaTokenBalance, SOL_ADDRESS } from "./solana-checkout.mjs";
@@ -2678,7 +2678,12 @@ app.get("/token/check", async (req, res) => {
   const found = extractToken(req.query.q);
   if (!found) return tokenPage(res, renderTokenResult({ ok: false, error: "No token address found in what you pasted." }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
   // The visitor's pick, a chain named in the link, or where the token trades most.
-  const chain = await resolveTokenChain(found, { chosen: req.query.chain || (found.guessed ? "" : found.chain) });
+  const { chain, elsewhere } = await resolveTokenChainDetail(found, { chosen: req.query.chain || (found.guessed ? "" : found.chain) });
+  if (!chain) {
+    // It trades only on chains we do not check: say so, never guess a chain and fail later.
+    const where = elsewhere.slice(0, 3).map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(", ");
+    return tokenPage(res, renderTokenResult({ ok: false, error: `This token trades on ${where}. verify402 does not check that chain yet, so there is nothing to check and nothing to pay for.` }, { input: String(req.query.q ?? "") }), "/token", { noindex: true });
+  }
   const address = normalizeTokenAddress(chain, found.address) ?? found.address;
   res.redirect(302, `/token/pay/${chain}/${encodeURIComponent(address)}`);
 });

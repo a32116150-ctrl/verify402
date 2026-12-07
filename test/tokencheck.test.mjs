@@ -383,6 +383,15 @@ test("the chain of a bare address comes from where it trades", async () => {
   ] }) });
   assert.equal(await resolveTokenChain(found, { fetchImpl: fakeFetch }), "ethereum");
   assert.equal(await resolveTokenChain(found, { chosen: "base", fetchImpl: fakeFetch }), "base");
+  // Trades only on a chain we do not check (SOLVE on Elysium): no guessed chain.
+  const { resolveTokenChainDetail } = await import("../src/token-chains.mjs");
+  const onlyElsewhere = async () => ({ ok: true, json: async () => ({ pairs: [
+    { chainId: "elysium", baseToken: { address: "0x649607c1D577D9C963e978CbCc7734c16B2320e7" }, liquidity: { usd: 52000 } },
+  ] }) });
+  const solve = findTokenAddress("0x649607c1d577d9c963e978cbcc7734c16b2320e7");
+  assert.deepEqual(await resolveTokenChainDetail(solve, { fetchImpl: onlyElsewhere }), { chain: null, elsewhere: ["elysium"] });
+  assert.deepEqual(await resolveTokenChainDetail(solve, { chosen: "base", fetchImpl: onlyElsewhere }), { chain: "base", elsewhere: [] });
+  assert.deepEqual(await resolveTokenChainDetail(found, { fetchImpl: fakeFetch }), { chain: "ethereum", elsewhere: [] });
   assert.equal(normalizeTokenAddress("starknet", "0x10a6"), "0x00000000000000000000000000000000000000000000000000000000000010a6");
   assert.equal(normalizeTokenAddress("ethereum", "0x010a6fbba46f86e9aa2490b2f8df4715f147986fc545787657c05e1082334564"), null);
   assert.equal(explorerUrl("tron", "TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S", "token"), "https://tronscan.org/#/token20/TSSMHYeV2uE9qYH95DqyoCuNCzEL1NvU3S");

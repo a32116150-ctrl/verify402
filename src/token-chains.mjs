@@ -121,22 +121,31 @@ export function findTokenAddress(text) {
 /**
  * Settle the chain: the visitor's pick, else the only fitting chain, else the
  * fitting chain where Dexscreener sees the most liquidity for this address.
+ * `elsewhere` names the chains it trades on that we do not check; chain is
+ * null only when it trades on none we do (the caller says so, never guesses).
  */
-export async function resolveTokenChain(found, { chosen = "", fetchImpl = fetch } = {}) {
+export async function resolveTokenChainDetail(found, { chosen = "", fetchImpl = fetch } = {}) {
   const c = String(chosen || "").toLowerCase();
-  if (TOKEN_CHAINS[c] && found.candidates.includes(c)) return c;
-  if (found.candidates.length === 1) return found.candidates[0];
+  if (TOKEN_CHAINS[c] && found.candidates.includes(c)) return { chain: c, elsewhere: [] };
+  if (found.candidates.length === 1) return { chain: found.candidates[0], elsewhere: [] };
   try {
     const r = await fetchImpl(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(found.address)}`, { signal: AbortSignal.timeout(4_000) });
     const pairs = r.ok ? (await r.json())?.pairs ?? [] : [];
     const liq = new Map();
+    const other = new Set();
     for (const p of pairs) {
-      if (!found.candidates.includes(p.chainId)) continue;
       if (String(p.baseToken?.address ?? "").toLowerCase() !== found.address.toLowerCase()) continue;
+      if (!found.candidates.includes(p.chainId)) { if (p.chainId) other.add(String(p.chainId)); continue; }
       liq.set(p.chainId, (liq.get(p.chainId) ?? 0) + (Number(p.liquidity?.usd) || 0));
     }
     const best = [...liq.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (best) return best[0];
+    if (best) return { chain: best[0], elsewhere: [] };
+    if (other.size) return { chain: null, elsewhere: [...other] };
   } catch {}
-  return found.candidates[0];
+  return { chain: found.candidates[0], elsewhere: [] };
+}
+
+export async function resolveTokenChain(found, opts = {}) {
+  const { chain } = await resolveTokenChainDetail(found, opts);
+  return chain ?? found.candidates[0];
 }
