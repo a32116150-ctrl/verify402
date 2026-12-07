@@ -414,7 +414,7 @@ export const PAY_STYLE = `<style>
 .tp-live.stale .live-dot, .live-line.stale .live-dot { background: #8a8a84; animation: none; }
 .tp-nodata { font-size: 14px; color: var(--mut); max-width: 340px; }
 .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; margin-top: 20px; align-items: start; }
-.tp-main { display: grid; gap: 20px; min-width: 0; }
+.tp-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .pc-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 18px 4px; flex-wrap: wrap; }
 .pc-chg { margin-left: 8px; font-weight: 700; letter-spacing: 0; text-transform: none; font-size: 13px; }
 .pc-chg.up { color: #4fd17a; } .pc-chg.down { color: #ff7a6b; }

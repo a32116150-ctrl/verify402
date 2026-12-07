@@ -608,6 +608,16 @@ select.try-input-sm { max-width: 220px; }
 @media (max-width: 620px) {
   .site-head .btn.sm { display: none; }
 }
+/* Small phones (iPhone SE, 320-400 px): logo, Menu and the wallet button must
+   fit on one line, or the header pushes the whole page wider than the screen.
+   wallet.js also shortens the button's words at this width. */
+@media (max-width: 400px) {
+  .site-head { gap: 10px; }
+  .brand { font-size: 19px; }
+  .site-actions { gap: 6px; }
+  .site-menu summary { padding: 9px 10px; gap: 6px; }
+  .wallet-btn { padding: 10px; gap: 6px; font-size: 13px; }
+}
 /* Phones and tablets: the menu is a full-width sheet under the header, in two
    columns, with the page dimmed behind it and only the sheet scrolling. */
 @media (max-width: 900px) {

@@ -134,20 +134,26 @@ function current() {
   if (sol) return { address: sol, kind: "solana" };
   return { address: null, kind: null };
 }
+// Small phones: shorter words, so the header fits on one line (see site.css).
+const narrow = window.matchMedia?.("(max-width: 400px)");
 function render(busy = "") {
   if (!btn) return;
   const { address } = current();
-  if (busy) { label.textContent = busy; return; }
+  const small = !!narrow?.matches;
+  if (busy) { label.textContent = small ? "…" : busy; return; }
   if (address) {
     btn.dataset.connected = "";
-    label.textContent = short(address);
+    label.textContent = small ? `${address.slice(0, 6)}…` : short(address);
     btn.title = address;
+    btn.setAttribute("aria-label", `Wallet ${address}`);
   } else {
     delete btn.dataset.connected;
-    label.textContent = "Connect wallet";
+    label.textContent = small ? "Connect" : "Connect wallet";
     btn.removeAttribute("title");
+    btn.setAttribute("aria-label", "Connect wallet");
   }
 }
+narrow?.addEventListener?.("change", () => render());
 function announce() {
   const c = current();
   window.dispatchEvent(new CustomEvent("v402:wallet", { detail: { address: c.address, kind: c.kind, evm: store.get(KEY), solana: store.get(KEY_SOL) } }));

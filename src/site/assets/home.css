@@ -4,7 +4,11 @@
   --home-pad: clamp(16px, 2.2vw, 32px);
   background: var(--ink);
   color: var(--paper);
+  /* clip, not hidden: "hidden" makes the body its own scroller, and when the
+     phone menu locks the page scroll the sticky header and its menu jump to the
+     top of the page, off screen (the menu "does not appear" once scrolled). */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 .home .site-head { background: var(--ink); border-bottom: 1px solid rgba(255, 255, 255, .07); }
 .home .site-head .btn { background: var(--accent); border-color: var(--accent); }
