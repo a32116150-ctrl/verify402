@@ -10,7 +10,8 @@
 // account, no API key, no signup - which is the entire point, because the
 // intended caller is a program.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderSiteHtml, withAssetFingerprint, withCanonical, withSiteHeader } from "./site-mode.mjs";
@@ -146,6 +147,11 @@ const AGENT_URL = AGENT_URL_CHECK.value;
 // The configured public origin for runtime metadata. Mainnet requires an
 // explicit AGENT_URL; testnet falls back to the documented demo origin.
 const PUBLIC_BASE_URL = AGENT_URL || DEMO_BASE_URL;
+// Search-facing surfaces name the canonical apex host only. The api. alias is a
+// 301'd duplicate for crawlers; keeping llms.txt on the apex stops it and the
+// sitemap from advertising two addresses for one page. Runtime identity files
+// (.well-known, openapi) keep AGENT_URL because they describe the paid rail.
+const CANONICAL_BASE_URL = PUBLIC_BASE_URL.replace(/\/\/api\.vex402\.online(?=$|\/)/, "//vex402.online");
 const RAIL = paymentRail(MODE);
 if (MODE === "mainnet" && !AGENT_URL) {
   logError("REFUSING TO START: X402_MODE=mainnet requires AGENT_URL (e.g. https://verify402.example). The agent card must not derive its identity from the Host header.");
@@ -419,10 +425,14 @@ app.use((_req, res, next) => {
 // an agent's POST is never redirected. Hosts other than ours (local runs,
 // tests) are left alone.
 const SITE_HOST = "vex402.online";
+// www. and api. are aliases of the one canonical address. A GET/HEAD on either
+// is 301'd to the apex so the same page cannot be indexed twice; POSTs still
+// reach the paid routes untouched.
+const SITE_ALIAS_HOSTS = new Set([`www.${SITE_HOST}`, `api.${SITE_HOST}`]);
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   const host = String(req.headers.host || "").toLowerCase().split(":")[0];
-  if (host !== SITE_HOST && host !== `www.${SITE_HOST}`) return next();
+  if (host !== SITE_HOST && !SITE_ALIAS_HOSTS.has(host)) return next();
   let scheme = "";
   try { scheme = JSON.parse(String(req.headers["cf-visitor"] || "{}")).scheme || ""; } catch {}
   // Cloudflare's cf-visitor carries the visitor's own scheme. X-Forwarded-Proto
@@ -431,6 +441,8 @@ app.use((req, res, next) => {
   const qs = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
   let path = req.path;
   if (path.endsWith(".html")) path = path.slice(0, -5) || "/";
+  // /index.html and /index both point at the home page, not a 404.
+  if (path === "/index") path = "/";
   if (path.length > 1 && path.endsWith("/")) path = path.replace(/\/+$/, "") || "/";
   if (host !== SITE_HOST || isHttp || path !== req.path) {
     return res.redirect(301, `https://${SITE_HOST}${path}${qs}`);
@@ -1599,11 +1611,67 @@ app.get("/robots.txt", (_req, res) => {
   );
 });
 
+// Sitemap <lastmod>: the only hint Google still honours for recrawl (it ignores
+// changefreq and priority). Date each page from the commit that last touched its
+// file, so an unchanged page is not re-dated on every deploy; fall back to the
+// file mtime when git is unavailable (local dev, tarball installs).
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
+let sitemapLastmodCache = null;
+function sitemapLastmodMap() {
+  if (sitemapLastmodCache) return sitemapLastmodCache;
+  const fromGit = new Map();
+  try {
+    const out = execFileSync(
+      "git", ["-C", REPO_ROOT, "log", "--format=@%cs", "--name-only"],
+      { encoding: "utf8", maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    let current = null;
+    for (const line of out.split("\n")) {
+      const text = line.trim();
+      if (!text) continue;
+      if (text.startsWith("@")) { current = text.slice(1); continue; }
+      if (current && !fromGit.has(text)) fromGit.set(text, current);
+    }
+  } catch {}
+  const map = new Map();
+  const add = (route, relPath) => {
+    let date = fromGit.get(relPath);
+    if (!date) {
+      try { date = statSync(join(REPO_ROOT, relPath)).mtime.toISOString().slice(0, 10); } catch { date = null; }
+    }
+    if (date) map.set(route, date);
+  };
+  add("/", "src/landing.html");
+  const walk = (relDir) => {
+    let entries = [];
+    try { entries = readdirSync(join(REPO_ROOT, relDir), { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const childRel = `${relDir}/${entry.name}`;
+      if (entry.isDirectory()) { walk(childRel); continue; }
+      if (!entry.name.endsWith(".html")) continue;
+      add(childRel.slice("src/site".length).replace(/\.html$/, ""), childRel);
+    }
+  };
+  walk("src/site");
+  sitemapLastmodCache = map;
+  return map;
+}
+
+function withSitemapLastmod(xml) {
+  const dates = sitemapLastmodMap();
+  if (!dates.size) return xml;
+  return xml.replace(/<loc>(https:\/\/vex402\.online)(\/[^<]*)<\/loc>/g, (whole, _origin, rawPath) => {
+    const route = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : "/";
+    const date = dates.get(route);
+    return date ? `${whole}<lastmod>${date}</lastmod>` : whole;
+  });
+}
+
 // XML sitemap of all public documentation and landing pages for web crawlers.
 app.get("/sitemap.xml", (_req, res) => {
   res.set("Cache-Control", "public, max-age=3600");
   res.type("application/xml").send(
-    `<?xml version="1.0" encoding="UTF-8"?>
+    withSitemapLastmod(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://vex402.online/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://vex402.online/start</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -1657,7 +1725,7 @@ ${Object.keys(CHAINS[1].tokens)
   <url><loc>https://vex402.online/activity</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/donate</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://vex402.online/sponsor</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-</urlset>`
+</urlset>`)
   );
 });
 
@@ -1669,7 +1737,7 @@ app.get("/llms.txt", (_req, res) => {
   res.type("text/plain").send(
     buildLlmsText({
       mode: MODE,
-      baseUrl: PUBLIC_BASE_URL,
+      baseUrl: CANONICAL_BASE_URL,
       releaseVersion: RELEASE_VERSION,
     }),
   );

@@ -961,6 +961,9 @@ await check("search: www, http, .html and trailing slash 301 to one clean https 
     ["/checks.html", { host: "vex402.online" }, "https://vex402.online/checks"],
     ["/checks/", { host: "vex402.online" }, "https://vex402.online/checks"],
     ["/inspect/?url=x", { host: "vex402.online" }, "https://vex402.online/inspect?url=x"],
+    ["/checks", { host: "api.vex402.online" }, "https://vex402.online/checks"],
+    ["/index.html", { host: "vex402.online" }, "https://vex402.online/"],
+    ["/index", { host: "vex402.online" }, "https://vex402.online/"],
   ];
   for (const [path, headers, location] of cases) {
     const r = await rawGet(path, headers);
@@ -1011,6 +1014,16 @@ await check("search: pages are indexable; API answers and query-string pages are
     assert.equal(r.status, 200, p);
     assert.equal(r.headers.get("x-robots-tag"), null, p);
   }
+});
+
+await check("GET /sitemap.xml dates pages with <lastmod> and never drops a URL", async () => {
+  const res = await fetch(`${base}/sitemap.xml`);
+  assert.equal(res.status, 200);
+  const xml = await res.text();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length > 40, "the sitemap still lists every page");
+  const lastmods = [...xml.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)];
+  assert.ok(lastmods.length > 0, "static pages carry a <lastmod> date");
 });
 
 await check("GET /directory.json returns the watch shape", async () => {
