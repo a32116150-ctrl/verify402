@@ -26,14 +26,14 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "@x402/core": "2.30.0",
-    "@x402/evm": "2.30.0",
-    "@x402/express": "2.30.0",
-    "@x402/extensions": "2.30.0",
-    "@x402/svm": "2.30.0",
-    "dotenv": "^18.0.8",
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "@x402/express": "2.34.0",
+    "@x402/extensions": "2.34.0",
+    "@x402/svm": "2.34.0",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "viem": "^2.57.17"
+    "viem": "^2.58.13"
   },
   "devDependencies": {
     "@lucasmarkes/hairline": "^0.5.1"
