@@ -41,6 +41,7 @@ what it claims to be?* It never signs or sends a trade.
 | `verify_arbitrage` | $0.05 | Is this claimed arbitrage real after fees, gas and flash-loan cost? |
 | `get_assurance` | $0.10 | Bundles any of the checks above into one evidence record at one pinned block, with a recomputable hash. |
 | `watch_contract` | $0.50 | Watches one contract for 30 days; about once an hour re-reads its code, proxy implementation, upgrade admin, owner and paused state, and POSTs a signed event to your webhook when any of them changes. |
+| `preflight_gate_paid` | $0.01 | The same check as the free `preflight_gate`, once the 10 free checks of the day are used. |
 
 Paid answers read live prices on **7 networks**: Ethereum, Base, Arbitrum,
 OP Mainnet, BNB Chain, Polygon and Avalanche.
@@ -125,7 +126,7 @@ It works with **Claude Desktop**, **Cursor**, **Windsurf**, **Cline**, **OpenCod
 ### Step 1: Add the MCP Server to Your Agent
 
 #### Option A: Free Mode (Zero Config, No Wallet, No Key)
-Gives your AI agent the three free tools immediately — all nine tools are listed, but the six paid ones refuse until you add a wallet: **`preflight_gate`** (check payment challenges, token approvals, payee/amount, and transaction calldata at a fresh block before signing), **`inspect_402`** (read a 402 challenge before paying it), and **`directory_402`** (the watched list of public x402 endpoints). The paid `check_token_safety` check adds a quote-based sellability check; it does not execute a transfer and is not a honeypot guarantee.
+Gives your AI agent the three free tools immediately — all eleven tools are listed, but the eight paid ones refuse until you add a wallet: **`preflight_gate`** (check payment challenges, token approvals, payee/amount, and transaction calldata at a fresh block before signing), **`inspect_402`** (read a 402 challenge before paying it), and **`directory_402`** (the watched list of public x402 endpoints). The paid `check_token_safety` check adds a quote-based sellability check; it does not execute a transfer and is not a honeypot guarantee.
 
 Paste this into your client config file:
 - **Claude Desktop**: `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows)
@@ -148,7 +149,7 @@ Paste this into your client config file:
 ```
 
 #### Option B: Paid Mode (Unlocks 7 Paid Checks)
-Unlocks the seven paid x402 checks (`verify_arbitrage`, `check_token_safety`, `get_best_route`, `verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`). The agent pays per call via x402 in **real USDC on Base mainnet** — $0.02 to $0.05 per call for individual checks, $0.10 for the assurance bundle, or $0.50 for a 30-day contract watch (set `MAX_PAYMENT_USD=0.50` for that one), capped by `MAX_PAYMENT_USD`. The analysis reads mainnet chain data.
+Unlocks the eight paid x402 tools (`verify_arbitrage`, `check_token_safety`, `get_best_route`, `verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`, `preflight_gate_paid`). The agent pays per call via x402 in **real USDC on Base mainnet** — $0.02 to $0.05 per call for individual checks, $0.10 for the assurance bundle, or $0.50 for a 30-day contract watch (set `MAX_PAYMENT_USD=0.50` for that one), capped by `MAX_PAYMENT_USD`. The analysis reads mainnet chain data.
 
 ```json
 {
@@ -496,7 +497,7 @@ Response: `PASS` / `CAUTION` / `BLOCK`, `reasons[]`, `checked[]`,
   worked, never arguments or intents.
 
 The MCP server exposes it as `preflight_gate`. It runs with no wallet (free gate
-only); add `EVM_PRIVATE_KEY` for the six paid tools. If `sign_allowed` is
+only); add `EVM_PRIVATE_KEY` for the eight paid tools. If `sign_allowed` is
 false, do not sign; if `requires_ack` is true, surface the reasons to the
 operator. Client configs and the install command are at
 [`/mcp`](https://vex402.online/mcp).
@@ -599,13 +600,13 @@ wiring, and the distribution order.
 ## MCP: how AI agents consume this
 
 `mcp-bridge/` is packaged as **`verify402-mcp`** (stdio). It exposes the free
-pre-signing gate (`preflight_gate`), the 402 inspector and directory, and the seven paid endpoints
+pre-signing gate (`preflight_gate`), the 402 inspector and directory, and the eight paid endpoints
 (`verify_arbitrage`, `check_token_safety`, `get_best_route`,
-`verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`) to Claude Desktop, Cursor, OpenCode,
+`verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`, `preflight_gate_paid`) to Claude Desktop, Cursor, OpenCode,
 or any MCP client.
 
-- **Free gate:** omit `EVM_PRIVATE_KEY`; the server lists all ten tools, the
-  three free ones work as before, and the seven paid ones refuse with a clear error.
+- **Free gate:** omit `EVM_PRIVATE_KEY`; the server lists all eleven tools, the
+  three free ones work as before, and the eight paid ones refuse with a clear error.
   Nothing can be charged.
 - **Paid tools:** add a dedicated hot wallet with a small amount of USDC on
   Base mainnet at https://vex402.online (the public testnet demo was retired on 2026-11-19). The bridge signs the x402
@@ -627,13 +628,13 @@ or any MCP client.
   separate MCP bridge calls from generic HTTP. Labels are self-declared and
   spoofable, not identities.
 - **Install:** `npx -y verify402-mcp@latest` from the public npm registry
-  (currently `3.6.0`). For a pinned install of the published package, use
-  `npx -y verify402-mcp@3.6.0`; its npm tarball is
-  `https://registry.npmjs.org/verify402-mcp/-/verify402-mcp-3.6.0.tgz`. `1.1.6`
+  (currently `3.7.0`). For a pinned install of the published package, use
+  `npx -y verify402-mcp@3.7.0`; its npm tarball is
+  `https://registry.npmjs.org/verify402-mcp/-/verify402-mcp-3.7.0.tgz`. `1.1.6`
   moved the paid-call default to the live Base mainnet rail (`eip155:8453`,
   real USDC), with the same spend caps; the retired Base Sepolia testnet demo
   (`eip155:84532`) is an explicit opt-in via `VERIFY402_URL` and
-  `VERIFY402_NETWORKS`. `3.6.0` adds the `watch_contract` tool ($0.50 watches one contract for 30 days; set `MAX_PAYMENT_USD=0.50` to use it); `3.5.0` describes the 22 networks, upgrade control and the improved route and quote checks in its tool help; `3.1.0` adds `advice` (explanation, wallet preview, fixes) to preflight_gate; `3.0.1` adds optional quote binding to preflight_gate and ships with Solana payment recovery on the live service; `2.6.1` aligns the bridge's price defaults and public copy with the live service; `2.6.0` lists all nine tools for every install — paid tools refuse without a wallet; `2.5.0` retired the testnet demo — paid calls are mainnet-only (real USDC); `2.0.0` added the paid assurance endpoint and the hash-bound evidence bundle; `1.1.7` was a metadata-only correction so the MCP
+  `VERIFY402_NETWORKS`. `3.7.0` adds `preflight_gate_paid` ($0.01, the same gate once the 10 free checks of the day are used); `3.6.0` adds the `watch_contract` tool ($0.50 watches one contract for 30 days; set `MAX_PAYMENT_USD=0.50` to use it); `3.5.0` describes the 22 networks, upgrade control and the improved route and quote checks in its tool help; `3.1.0` adds `advice` (explanation, wallet preview, fixes) to preflight_gate; `3.0.1` adds optional quote binding to preflight_gate and ships with Solana payment recovery on the live service; `2.6.1` aligns the bridge's price defaults and public copy with the live service; `2.6.0` lists all nine tools for every install — paid tools refuse without a wallet; `2.5.0` retired the testnet demo — paid calls are mainnet-only (real USDC); `2.0.0` added the paid assurance endpoint and the hash-bound evidence bundle; `1.1.7` was a metadata-only correction so the MCP
   Registry advertises that same mainnet default. No npm account is required to
   run the published package. Client configs, the exact OpenCode V2 shape, and
   the release command are at [`/mcp`](https://vex402.online/mcp). The immutable

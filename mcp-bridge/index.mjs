@@ -3,7 +3,7 @@
 //
 // Makes verify402 consumable by any MCP client (Claude Desktop, OpenCode, any
 // agent framework) as native tools. The free preflight gate works with no
-// wallet. The six paid checks use an x402 payment handshake from the wallet in
+// wallet. The paid tools use an x402 payment handshake from the wallet in
 // EVM_PRIVATE_KEY and return the verdict.
 //
 // ARCHITECTURE (per docs.x402.org/guides/mcp-server-with-x402):
@@ -99,6 +99,7 @@ export const PAID_TOOL_ROUTES = Object.freeze({
   get_trade_depth: "/depth",
   get_assurance: "/assure",
   watch_contract: "/watch",
+  preflight_gate_paid: "/preflight/paid",
 });
 
 // Carries the current tool's expected resource from the tool handler to the
@@ -141,7 +142,7 @@ Environment:
   VERIFY402_RESOURCE_PREFIX  resource origin/prefix the 402 must match (default VERIFY402_URL)
 
 The free tools are preflight_gate, inspect_402 and directory_402. The paid tools are verify_arbitrage, check_token_safety, get_best_route, verify_quote_fairness, get_trade_depth and
-get_assurance and watch_contract. All ten tools are always listed; without EVM_PRIVATE_KEY the paid tools return a clear error and the free tools still work.
+get_assurance, watch_contract and preflight_gate_paid. All eleven tools are always listed; without EVM_PRIVATE_KEY the paid tools return a clear error and the free tools still work.
 The bridge signs x402 payments only; it never signs or sends a trade.
 `);
   process.exit(0);
@@ -241,7 +242,7 @@ const DESCRIPTIONS = {
     "the checks that did not, and a short-lived receipt bound to the exact intent + block. " +
     "If sign_allowed is false, DO NOT SIGN. If requires_ack is true, surface the reasons to the " +
     "operator before signing. The receipt expires (default 90s): call again rather than reuse it. " +
-    "Free. Pass `from` (the wallet that will sign) to enable simulation and balance checks. For " +
+    "Free for 10 checks a day per IP; after that preflight_gate_paid runs the same check for $0.01. Pass `from` (the wallet that will sign) to enable simulation and balance checks. For " +
     "kind=transaction, chainId is REQUIRED (400 missing_chain without it). For kind=sign-in, pass " +
     "signIn.message (or structured signIn fields) plus expected.host, and optionally expected.chainId " +
     "and expected.address; it checks domain, URI origin, nonce, time window, chain and address binding. " +
@@ -314,12 +315,16 @@ const DESCRIPTIONS = {
     "webhookUrl. Use it for a contract your agent depends on: a token, a vault, a router, a bridge. " +
     "Detection after the fact, not prevention; role grants, timelock queues and multisig changes are not watched. " +
     "Costs $0.50 per watch (30 days). The default per-payment cap is $0.25, so set MAX_PAYMENT_USD=0.50 to use it.",
+  preflight_gate_paid:
+    "The same pre-signing check as preflight_gate, with the same inputs, verdict and receipt, without the free daily limit. " +
+    "Use it only after preflight_gate answers free_gate_daily_limit. If sign_allowed is false, DO NOT SIGN. " +
+    "A request that gets no verdict is not charged. Costs $0.01 per call.",
 };
 
 const INSTRUCTIONS = `verify402 leads with a $0.02 token safety check for AI agents before they swap: quote-based sellability, round-trip cost, TRUST / CAUTION / AVOID. The free pre-signing gate is included; the other paid x402 checks are supporting measurements.
 
 Free tools (no wallet needed, nothing can be charged):
-- preflight_gate: call BEFORE signing ANY payment, approval, transaction, or sign-in message. It returns PASS / CAUTION / BLOCK with typed reasons. sign_allowed:false means STOP. requires_ack:true means the human must acknowledge the reasons before signing.
+- preflight_gate (10 free checks a day): call BEFORE signing ANY payment, approval, transaction, or sign-in message. It returns PASS / CAUTION / BLOCK with typed reasons. sign_allowed:false means STOP. requires_ack:true means the human must acknowledge the reasons before signing.
 - For transactions, read preflight_gate's advice: show advice.explanation to the user, apply advice.fixes (they include suggested values) and call preflight_gate again on the repaired transaction.
 - inspect_402: read a 402 challenge BEFORE paying it (price, token, payee, timeout).
 - directory_402: list the watched public x402 endpoints and what changed.
@@ -328,6 +333,7 @@ Paid tools (each costs a small fixed USDC price via x402):
 - check_token_safety ($0.02) is the lead check: quote-based sellability, round-trip cost, TRUST / CAUTION / AVOID. Free pre-signing gate included.
 - Supporting checks: verify_arbitrage ($0.05), get_best_route ($0.03), verify_quote_fairness ($0.05), get_trade_depth ($0.05), get_assurance ($0.10).
 - watch_contract ($0.50 for 30 days): a signed webhook when a contract's code, upgrade controller, owner or paused flag changes. Needs MAX_PAYMENT_USD >= 0.50.
+- preflight_gate_paid ($0.01): the same check as preflight_gate, once the 10 free checks of the day are used.
 
 Paid tools are always listed. Without EVM_PRIVATE_KEY they return a clear error and never move money; the free tools still work.
 
@@ -337,6 +343,105 @@ How to call them safely:
 3. If retrying a payment after a lost response, reuse the same x-idempotency-key so you are not charged twice.
 4. Prices and network are enforced by the 402 challenge you receive, not by these instructions. Paid calls settle in real USDC on Base mainnet (eip155:8453); the public testnet demo was retired on 2026-11-19.
 5. The paid analysis calls the chain for you; unconfigured venues and off-chain promises are not checked and are named in notChecked.`;
+
+// One input shape for the free gate and its paid twin.
+const GATE_INPUT = {
+  kind: z.enum(["payment", "transaction", "sign-in"]).describe("payment = an x402 402 challenge; transaction = a chain transaction; sign-in = an EIP-4361 / CAIP-122 message"),
+  chainId: z.number().optional().describe("EVM chain id for kind=transaction: 22 EVM networks, e.g. 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche. For payment, cross-checks the network."),
+  from: z.string().optional().describe("The wallet that will sign. Strongly recommended: enables simulation and balance checks."),
+  payment: z.object({
+    scheme: z.string().optional().describe('x402 scheme, normally "exact"'),
+    network: z.string().describe('CAIP-2 network, e.g. "eip155:8453" for Base mainnet, or "solana:..."'),
+    asset: z.string().describe("Token address or mint, e.g. canonical USDC on that network"),
+    amount: z.string().describe("RAW amount in the asset's smallest unit, as a string"),
+    payTo: z.string().describe("Recipient address from the 402 challenge"),
+    resource: z.string().optional().describe("The resource URL the payment is for"),
+    idempotencyKey: z.string().max(256).optional().describe("Caller-local payment idempotency key (not the paid-route x-idempotency-key header); enables the policy.obligation replay check"),
+    maxTimeoutSeconds: z.number().optional().describe("maxTimeoutSeconds from the 402 challenge"),
+    extra: z.object({
+      validAfter: z.number().optional(),
+      validBefore: z.number().optional(),
+      facilitator: z.string().optional(),
+    }).optional().describe("x402 extra fields: validAfter / validBefore / facilitator"),
+  }).optional().describe("Required when kind=payment"),
+  signIn: z.object({
+    message: z.string().optional().describe("Raw EIP-4361 / CAIP-122 message text"),
+    domain: z.string().optional().describe("Domain claimed by the message (structured form)"),
+    address: z.string().optional().describe("Address the message says will sign in (structured form)"),
+    statement: z.string().optional().describe("Optional human-readable statement"),
+    uri: z.string().optional().describe("URI whose host must match the message domain"),
+    version: z.string().optional().describe("SIWX version, normally 1"),
+    chainId: z.union([z.string(), z.number()]).optional().describe("Chain ID, e.g. 1 or eip155:1"),
+    nonce: z.string().optional().describe("Nonce; at least 8 alphanumeric characters"),
+    issuedAt: z.string().optional().describe("ISO-8601 time or unix timestamp when issued"),
+    expirationTime: z.string().optional().describe("ISO-8601 time or unix timestamp when it expires"),
+  }).optional().describe("Required when kind=sign-in unless top-level sign-in fields are supplied"),
+  expected: z.object({
+    host: z.string().optional().describe("Host that sent the request; binds the message domain"),
+    chainId: z.union([z.string(), z.number()]).optional().describe("Chain ID the signer expects"),
+    address: z.string().optional().describe("Address the signer expects"),
+  }).optional().describe("Caller-supplied binding for kind=sign-in"),
+  to: z.string().optional().describe("Transaction target (required when kind=transaction)"),
+  data: z.string().optional().describe("0x calldata for the transaction"),
+  value: z.string().optional().describe("Native value in wei, as a decimal string"),
+  policy: z.object({
+    maxAmountUsd: z.number().optional().describe("Reject payments above this USD value"),
+    maxValueWei: z.string().optional().describe("Reject native value above this wei amount"),
+    maxValueEth: z.number().optional().describe("Reject native value above this ETH amount"),
+    maxRiskUsd: z.number().positive().optional().describe("Owner's risk limit in USD for kind=transaction: more at risk than this (what leaves the wallet, or what an approved spender could take) is BLOCK; risk that cannot be priced is CAUTION. Ask the owner before signing either"),
+    allowedNetworks: z.array(z.string()).optional().describe("Allowlist of CAIP-2 networks"),
+    allowedPayTo: z.array(z.string()).optional().describe("Allowlist of payment recipients"),
+    allowedTo: z.array(z.string()).optional().describe("Allowlist of transaction targets"),
+    allowedSpenders: z.array(z.string()).optional().describe("Allowlist of approval spenders"),
+    allowedAssets: z.array(z.string()).optional().describe("Allowlist of payment assets"),
+    allowedFacilitators: z.array(z.string()).optional().describe("Allowlist of x402 facilitators"),
+    expectedResource: z.string().optional().describe("The exact resource URL the agent intends to pay for"),
+    allowedResourceHosts: z.array(z.string()).optional().describe("Bare hostnames allowed in payment.resource; a foreign host is BLOCK"),
+    sellerPayoutWallets: z.array(z.string()).optional().describe("Caller-supplied seller payout allowlist; a payTo mismatch is BLOCK. This is not provenance and never adds payee_payout_binding"),
+    sellerPayoutManifest: z.object({
+      url: z.string().url().describe("HTTPS URL of a seller-signed manifest outside the 402"),
+      expectedSigner: z.string().optional().describe("Optional EVM address pin for the manifest signer"),
+    }).optional().describe("Seller-signed payout manifest; the only source of payee_payout_binding"),
+    obligation: z.object({
+      settledKeys: z.array(z.string()).optional().describe("Payment idempotency keys already settled"),
+      spentUsd: z.number().nonnegative().optional().describe("Already spent under the grant, in USD"),
+      grantUsd: z.number().nonnegative().optional().describe("Total grant in USD; spentUsd and grantUsd must be supplied together"),
+    }).optional().describe("Caller-supplied local obligation state. The public gate does not persist it"),
+    forbidUnlimitedApproval: z.boolean().optional().describe("Turn an unlimited approve into a BLOCK"),
+    maxTimeoutSeconds: z.number().optional().describe("Reject challenges with a longer timeout"),
+  }).optional().describe("Operator policy. Omit for structural checks only."),
+  ttlSeconds: z.number().optional().describe("Receipt lifetime in seconds, 15-300 (default 90)"),
+  quote: z.object({
+    spender: z.string().optional().describe("The contract the quote says to approve and call (must equal `to`)"),
+    input: z.object({
+      amount: z.string().optional().describe("RAW amount in"),
+      token: z.union([z.string(), z.object({ address: z.string() }).passthrough()]).optional(),
+    }).passthrough().optional(),
+    output: z.object({
+      amount: z.string().optional().describe("RAW quoted amount out"),
+      minimumAmount: z.string().optional().describe("RAW guaranteed minimum out"),
+      token: z.union([z.string(), z.object({ address: z.string() }).passthrough()]).optional(),
+    }).passthrough().optional(),
+    expiresAt: z.number().optional().describe("Unix seconds when the quote expires"),
+  }).passthrough().optional().describe("kind=transaction: the quote the transaction was built from, passed verbatim. The gate checks the calldata matches it."),
+};
+
+function gatePayload(args) {
+  return {
+    kind: args.kind,
+    chainId: args.chainId,
+    from: args.from,
+    payment: args.payment,
+    signIn: args.signIn,
+    expected: args.expected,
+    to: args.to,
+    data: args.data,
+    value: args.value,
+    policy: args.policy,
+    ttlSeconds: args.ttlSeconds,
+    quote: args.quote,
+  };
+}
 
 async function main() {
   let paidApi = null;
@@ -357,101 +462,9 @@ async function main() {
   server.tool(
     "preflight_gate",
     DESCRIPTIONS.preflight_gate,
-    {
-      kind: z.enum(["payment", "transaction", "sign-in"]).describe("payment = an x402 402 challenge; transaction = a chain transaction; sign-in = an EIP-4361 / CAIP-122 message"),
-      chainId: z.number().optional().describe("EVM chain id for kind=transaction: 22 EVM networks, e.g. 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche. For payment, cross-checks the network."),
-      from: z.string().optional().describe("The wallet that will sign. Strongly recommended: enables simulation and balance checks."),
-      payment: z.object({
-        scheme: z.string().optional().describe('x402 scheme, normally "exact"'),
-        network: z.string().describe('CAIP-2 network, e.g. "eip155:8453" for Base mainnet, or "solana:..."'),
-        asset: z.string().describe("Token address or mint, e.g. canonical USDC on that network"),
-        amount: z.string().describe("RAW amount in the asset's smallest unit, as a string"),
-        payTo: z.string().describe("Recipient address from the 402 challenge"),
-        resource: z.string().optional().describe("The resource URL the payment is for"),
-        idempotencyKey: z.string().max(256).optional().describe("Caller-local payment idempotency key (not the paid-route x-idempotency-key header); enables the policy.obligation replay check"),
-        maxTimeoutSeconds: z.number().optional().describe("maxTimeoutSeconds from the 402 challenge"),
-        extra: z.object({
-          validAfter: z.number().optional(),
-          validBefore: z.number().optional(),
-          facilitator: z.string().optional(),
-        }).optional().describe("x402 extra fields: validAfter / validBefore / facilitator"),
-      }).optional().describe("Required when kind=payment"),
-      signIn: z.object({
-        message: z.string().optional().describe("Raw EIP-4361 / CAIP-122 message text"),
-        domain: z.string().optional().describe("Domain claimed by the message (structured form)"),
-        address: z.string().optional().describe("Address the message says will sign in (structured form)"),
-        statement: z.string().optional().describe("Optional human-readable statement"),
-        uri: z.string().optional().describe("URI whose host must match the message domain"),
-        version: z.string().optional().describe("SIWX version, normally 1"),
-        chainId: z.union([z.string(), z.number()]).optional().describe("Chain ID, e.g. 1 or eip155:1"),
-        nonce: z.string().optional().describe("Nonce; at least 8 alphanumeric characters"),
-        issuedAt: z.string().optional().describe("ISO-8601 time or unix timestamp when issued"),
-        expirationTime: z.string().optional().describe("ISO-8601 time or unix timestamp when it expires"),
-      }).optional().describe("Required when kind=sign-in unless top-level sign-in fields are supplied"),
-      expected: z.object({
-        host: z.string().optional().describe("Host that sent the request; binds the message domain"),
-        chainId: z.union([z.string(), z.number()]).optional().describe("Chain ID the signer expects"),
-        address: z.string().optional().describe("Address the signer expects"),
-      }).optional().describe("Caller-supplied binding for kind=sign-in"),
-      to: z.string().optional().describe("Transaction target (required when kind=transaction)"),
-      data: z.string().optional().describe("0x calldata for the transaction"),
-      value: z.string().optional().describe("Native value in wei, as a decimal string"),
-      policy: z.object({
-        maxAmountUsd: z.number().optional().describe("Reject payments above this USD value"),
-        maxValueWei: z.string().optional().describe("Reject native value above this wei amount"),
-        maxValueEth: z.number().optional().describe("Reject native value above this ETH amount"),
-        maxRiskUsd: z.number().positive().optional().describe("Owner's risk limit in USD for kind=transaction: more at risk than this (what leaves the wallet, or what an approved spender could take) is BLOCK; risk that cannot be priced is CAUTION. Ask the owner before signing either"),
-        allowedNetworks: z.array(z.string()).optional().describe("Allowlist of CAIP-2 networks"),
-        allowedPayTo: z.array(z.string()).optional().describe("Allowlist of payment recipients"),
-        allowedTo: z.array(z.string()).optional().describe("Allowlist of transaction targets"),
-        allowedSpenders: z.array(z.string()).optional().describe("Allowlist of approval spenders"),
-        allowedAssets: z.array(z.string()).optional().describe("Allowlist of payment assets"),
-        allowedFacilitators: z.array(z.string()).optional().describe("Allowlist of x402 facilitators"),
-        expectedResource: z.string().optional().describe("The exact resource URL the agent intends to pay for"),
-        allowedResourceHosts: z.array(z.string()).optional().describe("Bare hostnames allowed in payment.resource; a foreign host is BLOCK"),
-        sellerPayoutWallets: z.array(z.string()).optional().describe("Caller-supplied seller payout allowlist; a payTo mismatch is BLOCK. This is not provenance and never adds payee_payout_binding"),
-        sellerPayoutManifest: z.object({
-          url: z.string().url().describe("HTTPS URL of a seller-signed manifest outside the 402"),
-          expectedSigner: z.string().optional().describe("Optional EVM address pin for the manifest signer"),
-        }).optional().describe("Seller-signed payout manifest; the only source of payee_payout_binding"),
-        obligation: z.object({
-          settledKeys: z.array(z.string()).optional().describe("Payment idempotency keys already settled"),
-          spentUsd: z.number().nonnegative().optional().describe("Already spent under the grant, in USD"),
-          grantUsd: z.number().nonnegative().optional().describe("Total grant in USD; spentUsd and grantUsd must be supplied together"),
-        }).optional().describe("Caller-supplied local obligation state. The public gate does not persist it"),
-        forbidUnlimitedApproval: z.boolean().optional().describe("Turn an unlimited approve into a BLOCK"),
-        maxTimeoutSeconds: z.number().optional().describe("Reject challenges with a longer timeout"),
-      }).optional().describe("Operator policy. Omit for structural checks only."),
-      ttlSeconds: z.number().optional().describe("Receipt lifetime in seconds, 15-300 (default 90)"),
-      quote: z.object({
-        spender: z.string().optional().describe("The contract the quote says to approve and call (must equal `to`)"),
-        input: z.object({
-          amount: z.string().optional().describe("RAW amount in"),
-          token: z.union([z.string(), z.object({ address: z.string() }).passthrough()]).optional(),
-        }).passthrough().optional(),
-        output: z.object({
-          amount: z.string().optional().describe("RAW quoted amount out"),
-          minimumAmount: z.string().optional().describe("RAW guaranteed minimum out"),
-          token: z.union([z.string(), z.object({ address: z.string() }).passthrough()]).optional(),
-        }).passthrough().optional(),
-        expiresAt: z.number().optional().describe("Unix seconds when the quote expires"),
-      }).passthrough().optional().describe("kind=transaction: the quote the transaction was built from, passed verbatim. The gate checks the calldata matches it."),
-    },
+    GATE_INPUT,
     async (args) => {
-      const payload = {
-        kind: args.kind,
-        chainId: args.chainId,
-        from: args.from,
-        payment: args.payment,
-        signIn: args.signIn,
-        expected: args.expected,
-        to: args.to,
-        data: args.data,
-        value: args.value,
-        policy: args.policy,
-        ttlSeconds: args.ttlSeconds,
-        quote: args.quote,
-      };
+      const payload = gatePayload(args);
       try {
         const res = await freeApi.post("/preflight", payload);
         pingUsage("preflight_gate", true);
@@ -467,7 +480,9 @@ async function main() {
             text: `preflight failed${status ? ` (${status})` : ""}: ${JSON.stringify(body ?? e.message)}. ${
               status === 503
                 ? "No receipt was issued; stop and retry later."
-                : "Do not sign without a verifiable receipt."
+                : body?.code === "free_gate_daily_limit"
+                  ? "Do not sign yet. The free checks for today are used up: preflight_gate_paid runs the same check for $0.01."
+                  : "Do not sign without a verifiable receipt."
             }`,
           }],
         };
@@ -788,12 +803,36 @@ async function main() {
     },
   );
 
+  server.tool(
+    "preflight_gate_paid",
+    DESCRIPTIONS.preflight_gate_paid,
+    GATE_INPUT,
+    async (args) => {
+      let res;
+      try {
+        res = await runPaidTool({
+          tool: "preflight_gate_paid",
+          client: await ensurePaidApi(),
+          body: gatePayload(args),
+        });
+        pingUsage("preflight_gate_paid", true);
+      } catch (err) {
+        pingUsage("preflight_gate_paid", false);
+        return {
+          isError: true,
+          content: [{ type: "text", text: `paid preflight failed: ${JSON.stringify(err.response?.data ?? err.message)}. Do not sign without a verifiable receipt.` }],
+        };
+      }
+      return { content: [{ type: "text", text: JSON.stringify(res.data, null, 2) }] };
+    },
+  );
+
   const transport = new StdioServerTransport();
   await server.connect(transport);
   logInfo(
     EVM_PRIVATE_KEY
       ? `verify402 MCP bridge connected -> ${SERVER_URL} (paid tools on, max payment $${MAX_PAYMENT_USD})`
-      : `verify402 MCP bridge connected -> ${SERVER_URL} (all nine tools listed; paid tools need EVM_PRIVATE_KEY to run)`,
+      : `verify402 MCP bridge connected -> ${SERVER_URL} (all eleven tools listed; paid tools need EVM_PRIVATE_KEY to run)`,
   );
 }
 

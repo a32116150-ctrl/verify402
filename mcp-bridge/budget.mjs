@@ -26,6 +26,7 @@ export const DEFAULT_PRICES = {
   "/depth": 0.05,
   "/assure": 0.10,
   "/watch": 0.50,
+  "/preflight/paid": 0.01,
 };
 
 const dayKey = () => new Date().toISOString().slice(0, 10);

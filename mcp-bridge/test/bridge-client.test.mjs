@@ -330,6 +330,7 @@ const TOOL_ROUTE_IDS = {
   get_trade_depth: "/depth",
   get_assurance: "/assure",
   watch_contract: "/watch",
+  preflight_gate_paid: "/preflight/paid",
 };
 
 test("every paid tool is bound to exactly one paid route", () => {

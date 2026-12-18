@@ -1,4 +1,4 @@
-# The seven paid checks
+# The eight paid tools
 
 These are the paid verify402 tools exposed by the MCP bridge. They use x402:
 the bridge pays per call from its configured wallet. They are not a
@@ -21,6 +21,9 @@ with a clear error; the free tools still work. Do not promise paid results when 
 5. `get_trade_depth` — before choosing a position size.
 6. `verify_arbitrage` — only when someone claims an arbitrage opportunity.
 7. `watch_contract` — once, for a contract your agent keeps depending on.
+
+`preflight_gate_paid` ($0.01) takes the same input as `preflight_gate` and gives
+the same answer. Use it only after the free gate answers `free_gate_daily_limit`.
 
 `get_assurance` ($0.10) bundles any of checks 2–5 into one evidence record.
 

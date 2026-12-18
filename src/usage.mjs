@@ -34,6 +34,7 @@ export const PINGABLE_TOOLS = Object.freeze([
   "get_trade_depth",
   "get_assurance",
   "watch_contract",
+  "preflight_gate_paid",
 ]);
 
 const SPEC = "verify402/usage@1";

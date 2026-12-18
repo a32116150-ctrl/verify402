@@ -3472,9 +3472,9 @@ app.get("/info", (_req, res) => {
       transport: "stdio",
       install: `${PUBLIC_BASE_URL}/mcp`,
       freeTool: "preflight_gate",
-      paidTools: ["verify_arbitrage", "check_token_safety", "get_best_route", "verify_quote_fairness", "get_trade_depth", "get_assurance", "watch_contract"],
+      paidTools: ["verify_arbitrage", "check_token_safety", "get_best_route", "verify_quote_fairness", "get_trade_depth", "get_assurance", "watch_contract", "preflight_gate_paid"],
       freeOnlyWithoutWallet: false,
-      note: "All nine tools are listed for every install. The three free tools work with no wallet; the six paid tools refuse with a clear error unless EVM_PRIVATE_KEY is configured. The bridge caps each payment at MAX_PAYMENT_USD and only pays an allowlisted network, payee and resource. It signs x402 payments only, never a trade.",
+      note: "All eleven tools are listed for every install. The three free tools work with no wallet; the eight paid tools refuse with a clear error unless EVM_PRIVATE_KEY is configured. The bridge caps each payment at MAX_PAYMENT_USD and only pays an allowlisted network, payee and resource. It signs x402 payments only, never a trade.",
     },
     recovery: {
       header: "x-idempotency-key",

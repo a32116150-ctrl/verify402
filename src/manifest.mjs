@@ -190,6 +190,12 @@ export function buildServiceManifest({
             priceUsd: numPrice(prices.watch ?? PRICE_DEFAULTS.watch),
             description: "Watch one contract for 30 days: code, proxy implementation, upgrade controller, owner() and paused() re-read about hourly; any change is POSTed to your https webhook as a signed event. Needs MAX_PAYMENT_USD >= 0.50 in the bridge.",
           },
+          {
+            name: "preflight_gate_paid",
+            type: "paid",
+            priceUsd: numPrice(PRICE_DEFAULTS.preflightPaid),
+            description: "The same pre-signing check as preflight_gate, for callers past the 10 free checks a day.",
+          },
         ],
         environmentVariables: [
           {

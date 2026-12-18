@@ -68,7 +68,7 @@ test("discovery: canonical service manifest matches implemented tools and runtim
   assert.equal(manifest.canonicalUrl, "https://vex402.online");
 
   const tools = manifest.integrations.mcp.tools;
-  assert.equal(tools.length, 10, "Must advertise exactly 10 MCP tools");
+  assert.equal(tools.length, 11, "Must advertise exactly 11 MCP tools");
 
   const freeTools = tools.filter((t) => t.type === "free");
   assert.equal(freeTools.length, 3);
@@ -79,7 +79,7 @@ test("discovery: canonical service manifest matches implemented tools and runtim
   );
 
   const paidTools = tools.filter((t) => t.type === "paid");
-  assert.equal(paidTools.length, 7);
+  assert.equal(paidTools.length, 8);
 
   const toolNames = new Set(tools.map((t) => t.name));
   const expectedTools = [
@@ -93,6 +93,7 @@ test("discovery: canonical service manifest matches implemented tools and runtim
     "get_trade_depth",
     "get_assurance",
     "watch_contract",
+    "preflight_gate_paid",
   ];
   for (const expected of expectedTools) {
     assert.ok(toolNames.has(expected), `Manifest must include tool ${expected}`);
@@ -127,8 +128,7 @@ test("discovery: canonical service manifest matches implemented tools and runtim
 
   for (const [key, expectedUsd] of Object.entries(expectedPrices)) {
     assert.equal(manifest.paymentRequirements.pricing[key].priceUsd, expectedUsd);
-    // The published bridge has no tool for the paid gate yet.
-    if (key !== "preflightPaid") assert.equal(DEFAULT_PRICES[`/${key}`], expectedUsd);
+    assert.equal(DEFAULT_PRICES[key === "preflightPaid" ? "/preflight/paid" : `/${key}`], expectedUsd);
   }
 });
 

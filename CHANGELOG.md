@@ -3,6 +3,22 @@
 All notable changes to verify402. This file records repository changes; it does
 not imply a deploy or an npm publish.
 
+## 3.7.0 — 2026-12-18
+
+The free gate has a daily limit, and a paid version past it.
+
+- `POST /preflight` is free for 10 checks a day per IP (it was 100). A request
+  that gets no verdict does not count. Receipt checks and advisories have their
+  own limits.
+- `POST /preflight/paid` ($0.01) runs the same gate, with the same verdict and
+  receipt, without the daily limit. A request that gets no verdict is not
+  charged.
+- MCP bridge: new `preflight_gate_paid` tool. The free `preflight_gate` never
+  pays; when the free checks are used up it names the paid tool and stops.
+- Payment recovery: a lost settlement answer is looked up on the payment
+  network instead of the analysed chain, and a failed chain read is retried, so
+  a retry ends in the settled verdict or a 503 instead of 409 forever.
+
 ## 3.6.0 — 2026-11-27
 
 Contract watch, a public price-accuracy page, and better large-trade quotes.

@@ -21,8 +21,8 @@ npx -y verify402-mcp --help
 | **Requires Wallet?** | ❌ No | ✅ Yes (Dedicated hot wallet) |
 | **Requires Private Key?** | ❌ No | ✅ Yes (`EVM_PRIVATE_KEY`) |
 | **Requires Crypto / Gas?** | ❌ No | ✅ Yes (a little USDC + ETH on Base mainnet) |
-| **Tools Included** | All ten listed; the three free ones work (`preflight_gate`, `inspect_402`, `directory_402`); paid tools refuse clearly | All ten (`preflight_gate`, `inspect_402`, `directory_402`, `verify_arbitrage`, `check_token_safety`, `get_best_route`, `verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`) |
-| **Cost** | **$0.00** | $0.02 – $0.10 per call via x402 (individual checks $0.02-$0.05); `watch_contract` $0.50 for 30 days |
+| **Tools Included** | All eleven listed; the three free ones work (`preflight_gate`, `inspect_402`, `directory_402`); paid tools refuse clearly | All eleven (`preflight_gate`, `inspect_402`, `directory_402`, `verify_arbitrage`, `check_token_safety`, `get_best_route`, `verify_quote_fairness`, `get_trade_depth`, `get_assurance`, `watch_contract`, `preflight_gate_paid`) |
+| **Cost** | **$0.00** | $0.01 – $0.10 per call via x402 (individual checks $0.02-$0.05); `watch_contract` $0.50 for 30 days |
 
 ### What verify402 can do
 
@@ -48,6 +48,7 @@ what it claims to be?* It never signs or sends a trade.
 | `verify_arbitrage` | $0.05 | Is this claimed arbitrage real after fees, gas and flash-loan cost? |
 | `get_assurance` | $0.10 | Bundles any of the checks above into one evidence record at one pinned block, with a recomputable hash. |
 | `watch_contract` | $0.50 | Watches one contract for 30 days; about once an hour re-reads its code, proxy implementation, upgrade admin, owner and paused state, and POSTs a signed event to your webhook when any of them changes. |
+| `preflight_gate_paid` | $0.01 | The same check as the free `preflight_gate`, once the 10 free checks of the day are used. |
 
 Paid answers read live prices on **7 networks**: Ethereum, Base, Arbitrum,
 OP Mainnet, BNB Chain, Polygon and Avalanche.
