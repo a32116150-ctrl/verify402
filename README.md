@@ -723,7 +723,7 @@ or any MCP client.
   carries `evidence_bundle: { requestHash, responseHash, pinnedBlock, mode, createdAt,
   payment.in }`. Both hashes are sha256 over canonical JSON (keys sorted recursively, no
   whitespace). `requestHash` covers `{ route, body }`; `responseHash` covers the response
-  body excluding `evidence_bundle`, `recovery`, `cache`, `elapsedMs`, and `operationId`. Reference
+  body excluding `evidence_bundle`, `recovery`, `cache`, `elapsedMs`, `operationId`, and `signature`. Reference
   implementation of the canonical form: `src/recovery.mjs` (`canonicalStable`), tests in
   `test/recovery.test.mjs`.
 - **Payment caps (bridge/client):** `MAX_PAYMENT_USD` caps one payment at signature time;
@@ -772,7 +772,7 @@ or any MCP client.
 5. Build an x402 payment for ≤ the stated price (Node example: `mcp-bridge/first-payment.mjs`; MCP users: `mcp-bridge/`). The live challenge is Base mainnet (`eip155:8453`).
 6. Re-send the same request with the proof in the `PAYMENT-SIGNATURE` header (x402 v2; the legacy `x-payment` header is also accepted). The verdict arrives with the settlement response.
 7. On a retry/restart, add `x-idempotency-key: <crypto.randomUUID()>` to step 3 so lost responses replay free instead of paying twice. The key is a secret; a leaked key allows replay until the TTL/cap.
-8. Verify the receipt: `evidence_bundle.responseHash` must equal sha256(canonical JSON of the body minus `evidence_bundle`, `recovery`, `cache`, `elapsedMs`).
+8. Verify the receipt: `evidence_bundle.responseHash` must equal sha256(canonical JSON of the body minus `evidence_bundle`, `recovery`, `cache`, `elapsedMs`, `operationId`, `signature`).
 9. Cap your own wallet: `MAX_PAYMENT_USD` (per call) and `MAX_DAILY_USD` (per day) in the bridge `.env`.
 10. Repeat the call in the same block and compare `evidence_bundle.responseHash` — determinism of the measurement. An `edge` verdict should be raced, not trusted.
 

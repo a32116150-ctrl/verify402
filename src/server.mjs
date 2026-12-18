@@ -890,7 +890,10 @@ function emitPaid(req, res, core) {
   const body = req.body || {};
   // `_detail` is provider detail retained for server-side logging only. It must
   // never cross the public boundary (H-6).
-  const clean = { ...core };
+  // Work on the JSON the caller will receive: a field set to undefined is not
+  // sent, so hashing it here would never match the sent answer and the settled
+  // payment could not be tied back to its record.
+  const clean = JSON.parse(JSON.stringify(core));
   delete clean._detail;
   const honesty = paidHonesty(req.path, {
     checked: Array.isArray(clean.checked) ? clean.checked : [],
@@ -3498,7 +3501,7 @@ app.get("/info", (_req, res) => {
       spec: "verify402/evidence-bundle@1",
       included: "evidence_bundle: { requestHash, responseHash, pinnedBlock, mode, createdAt, payment.in }",
       requestHash: "sha256 of the canonical JSON { route, body } (keys sorted recursively, no whitespace)",
-      responseHash: "sha256 of the canonical JSON of the response body excluding evidence_bundle, recovery, cache, elapsedMs, and operationId",
+      responseHash: "sha256 of the canonical JSON of the response body excluding evidence_bundle, recovery, cache, elapsedMs, operationId, and signature",
       verifier: "use src/recovery.mjs canonicalStable() as reference, or key-sort and stringify with no whitespace, then sha256",
     },
     honesty: [

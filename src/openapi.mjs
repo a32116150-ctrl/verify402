@@ -38,7 +38,7 @@ const OUTPUT_SCHEMA = {
       required: ["requestHash", "responseHash", "pinnedBlock"],
       properties: {
         requestHash: { type: "string", description: "SHA-256 of canonical sorted JSON { route, body }." },
-        responseHash: { type: "string", description: "SHA-256 of canonical sorted JSON of the response body excluding evidence_bundle, recovery, cache, elapsedMs, and operationId." },
+        responseHash: { type: "string", description: "SHA-256 of canonical sorted JSON of the response body excluding evidence_bundle, recovery, cache, elapsedMs, operationId, and signature." },
         pinnedBlock: { type: "integer", description: "Pinned block number for deterministic reproduction." },
         timestamp: { type: "string", format: "date-time", description: "ISO UTC timestamp of measurement." },
       },

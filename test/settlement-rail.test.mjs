@@ -65,6 +65,7 @@ const rpc = (chainId, used) => listen((_req, res, body) => {
 });
 
 let settles = 0;
+let loseTheAnswer = true;
 const facilitator = await listen((req, res) => {
   if (req.url.endsWith("/supported")) {
     return json(res, { kinds: [
@@ -74,6 +75,7 @@ const facilitator = await listen((req, res) => {
   }
   if (req.url.endsWith("/verify")) return json(res, { isValid: true, payer: PAYER });
   settles += 1;
+  if (!loseTheAnswer) return json(res, { success: true, transaction: "0x" + "77".repeat(32), network: EVM, payer: PAYER });
   req.socket.destroy(); // the answer is lost
 });
 const engine = await listen((_req, res) => json(res, { ok: true, verdict: "no_edge", chainId: 1, blockNumber: 1 }));
@@ -97,8 +99,8 @@ const { _setNow, IDEMPOTENCY_STAGE_TTL_MS } = await import("../src/recovery.mjs"
 const server = await new Promise((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
 const url = `http://127.0.0.1:${server.address().port}/verify`;
 const body = JSON.stringify({ chainId: 1, target: "WETH", base: "USDC", size: 100000 });
-const post = async (headers = {}) => {
-  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
+const post = async (headers = {}, path = "/verify", payload = body) => {
+  const r = await fetch(url.replace("/verify", path), { method: "POST", headers: { "content-type": "application/json", ...headers }, body: payload });
   const text = await r.text();
   let parsed = {};
   try { parsed = JSON.parse(text); } catch { /* not JSON */ }
@@ -112,9 +114,9 @@ const gateOffers = JSON.parse(Buffer.from(gate.headers.get("payment-required"), 
 assert.deepEqual(gateOffers.map((o) => [o.network, o.amount]), [[EVM, "10000"], [SVM, "10000"]]);
 
 const start = Date.now();
-async function payAndLoseTheAnswer(nonceByte) {
+async function paymentHeaders(nonceByte, ...target) {
   const key = randomUUID();
-  const challenge = await post();
+  const challenge = await post({}, ...target);
   assert.equal(challenge.status, 402, challenge.text);
   const accepted = JSON.parse(Buffer.from(challenge.headers.get("payment-required"), "base64").toString("utf8"))
     .accepts.find((a) => a.network === EVM);
@@ -128,7 +130,11 @@ async function payAndLoseTheAnswer(nonceByte) {
       },
     },
   })).toString("base64");
-  const headers = { "x-idempotency-key": key, "payment-signature": proof };
+  return { "x-idempotency-key": key, "payment-signature": proof };
+}
+async function payAndLoseTheAnswer(nonceByte) {
+  const headers = await paymentHeaders(nonceByte);
+  const key = headers["x-idempotency-key"];
   const lost = await post(headers);
   assert.ok(lost.status >= 500, `the caller gets an error, not a verdict: ${lost.status} ${lost.text}`);
   assert.equal((await post(headers)).status, 409, "inside the stage window the key is in flight");
@@ -144,6 +150,28 @@ async function retryUntilResolved(key) {
   return r;
 }
 const pastStageWindow = () => _setNow(() => Date.now() + IDEMPOTENCY_STAGE_TTL_MS + 1000);
+
+// 0. Nothing is lost: a retry gets the paid answer at once, with no second
+// settlement and no chain read. The sent answer is signed and has empty fields
+// removed; it must still match the saved record.
+loseTheAnswer = false;
+const signIn = JSON.stringify({
+  kind: "sign-in",
+  message: `example.com wants you to sign in with your Ethereum account:\n0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b\n\nURI: https://example.com\nVersion: 1\nChain ID: 1\nNonce: abcdef123456\nIssued At: 2026-12-18T00:00:00Z`,
+});
+const misses = [];
+for (const [nonceByte, path, payload] of [["11", "/verify", body], ["12", "/preflight/paid", signIn]]) {
+  const headers = await paymentHeaders(nonceByte, path, payload);
+  const paid = await post(headers, path, payload);
+  assert.equal(paid.status, 200, paid.text);
+  const again = await post({ "x-idempotency-key": headers["x-idempotency-key"] }, path, payload);
+  if (again.status !== 200 || again.body.recovery?.replayed !== true || again.body.verdict !== paid.body.verdict) misses.push(`${path}: ${again.status}`);
+}
+assert.deepEqual(misses, [], "a retry right after a settled payment returns the paid answer");
+assert.equal(settles, 2);
+assert.deepEqual(reads, []);
+settles = 0;
+loseTheAnswer = true;
 
 // 1. The payment moved: the stored verdict must come back, never a new 402.
 const paidKey = await payAndLoseTheAnswer("33");

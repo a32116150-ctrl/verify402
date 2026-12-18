@@ -205,7 +205,8 @@ const inFlight = new Map();   // key -> { token, requestHash, at }
 // become replayable: fail closed, not free. Feedback: SameDayDesk trace against
 // cd59b105 (recovery recorded before settlement success), Oct 2026.
 export const IDEMPOTENCY_STAGE_TTL_MS = 5 * 60 * 1000;
-const PROJECTED_KEYS = ["evidence_bundle", "recovery", "elapsedMs", "cache", "operationId"];
+// `signature` is added to the answer after it is staged (server.mjs sendSigned).
+const PROJECTED_KEYS = ["evidence_bundle", "recovery", "elapsedMs", "cache", "operationId", "signature"];
 
 // ONE projection. Every hash verify402 advertises or stores comes from this
 // function: the evidence bundle a receiver recomputes, the record used for
@@ -938,6 +939,6 @@ export function evidenceBundle({ route, body, pinnedBlock, payload }) {
     mode: process.env.X402_MODE === "mainnet" ? "mainnet" : "testnet",
     createdAt: new Date().toISOString(),
     payment: { protocol: "x402", scheme: "exact", answerIn: "settlement response body" },
-    recompute: "sha256 of sha256-canonical JSON (keys sorted, no whitespace) of the response body excluding evidence_bundle, recovery, cache, elapsedMs, and operationId; requestHash covers { route, body }",
+    recompute: "sha256 of sha256-canonical JSON (keys sorted, no whitespace) of the response body excluding evidence_bundle, recovery, cache, elapsedMs, operationId, and signature; requestHash covers { route, body }",
   };
 }
