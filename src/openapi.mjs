@@ -941,6 +941,19 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
           exampleRequest: { chainId: 1, tokenIn: "USDC", tokenOut: "WETH", amountIn: "1000000000" },
         }),
       },
+      "/preflight/paid": {
+        post: paidOperation({
+          rail,
+          price: usd(prices.preflightPaid ?? "0.01"),
+          operationId: "preflightPaid",
+          summary: "The pre-signing gate without the free daily limit",
+          tag: "Truth",
+          guidance:
+            "Same request body, checks and receipt as the free POST /preflight. Use it after the free gate answers 429 free_gate_daily_limit. A request that gets no verdict (400 or 503) is not charged.",
+          inputSchema: { type: "object", required: ["kind"], properties: { kind: { type: "string", enum: ["payment", "transaction", "sign-in"] } }, additionalProperties: true },
+          exampleRequest: { kind: "transaction", chainId: 8453, from: "0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b", to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", data: "0x", value: "0" },
+        }),
+      },
       "/quotecheck": {
         post: paidOperation({
           rail,

@@ -476,8 +476,9 @@ Response: `PASS` / `CAUTION` / `BLOCK`, `reasons[]`, `checked[]`,
   facilitator settlement, counterparty identity/tool metadata, and prompt
   injection or hidden Unicode in tool output. They are named in every response
   instead of being implied. A PASS is not a counterparty audit.
-- Free is rate-limited (60/min per IP, 8 concurrent) so it cannot become a
-  public RPC proxy.
+- Free means 10 checks per day per IP (and 60 requests/min, 8 concurrent).
+  A request that gets no verdict does not count. Past the limit,
+  `POST /preflight/paid` runs the same gate for $0.01.
 - `GET /usage` is an anonymous call counter, readable only by the operator:
   it needs `Authorization: Bearer <STATS_TOKEN>` and answers 404 without the
   key (the old `?key=` URL option was removed). `GET /stats` and

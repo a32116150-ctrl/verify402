@@ -12,12 +12,14 @@ export const PRICE_DEFAULTS = Object.freeze({
   depth: "$0.05",
   assure: "$0.10",
   watch: "$0.50",
+  preflightPaid: "$0.01",
 });
 
 export const PREFLIGHT_RATE_PER_MIN = 60;
 // Anonymous free-gate calls are capped per IP per UTC day. The cap is a cost
 // control, not a security boundary; a determined caller can rotate IPs.
-export const FREE_GATE_DAILY_LIMIT = Number(process.env.FREE_GATE_DAILY_LIMIT || 100);
+// Past it, POST /preflight/paid runs the same gate for PRICE_DEFAULTS.preflightPaid.
+export const FREE_GATE_DAILY_LIMIT = Number(process.env.FREE_GATE_DAILY_LIMIT || 10);
 // Optional operator-issued free keys get a higher daily cap. Keys are supplied
 // through FREE_API_KEYS and presented as X-Verify402-Key; this is not an
 // account system and keys are not issued by the service itself.

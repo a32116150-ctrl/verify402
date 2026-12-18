@@ -391,6 +391,12 @@ await check("409: a staged settlement blocks a duplicate request", async () => {
   honesty(r.body);
 });
 
+await check("info: the free daily limit and the paid twin are published", async () => {
+  const info = await fetch(`${base}/info`).then((r) => r.json());
+  assert.equal(info.preflight.limits.perDayPerIp, 10);
+  assert.deepEqual(info.preflight.afterFreeLimit, { path: "/preflight/paid", price: "$0.01" });
+});
+
 await check("429: preflight rate limit is typed and carries a request id", async () => {
   let last;
   for (let i = 0; i < 62; i++) {

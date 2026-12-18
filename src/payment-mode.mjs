@@ -237,6 +237,8 @@ export function buildLlmsText({
     "  restrictions and unconfigured venues stay in notChecked.",
     `- POST /route — 0.03 ${rail.usdcLabel}. Every configured venue quoting tokenIn to`,
     "  tokenOut at one pinned block, best first.",
+    `- POST /preflight/paid — 0.01 ${rail.usdcLabel}. The same gate as the free`,
+    "  /preflight, for callers past the free daily limit.",
     `- POST /quotecheck — 0.05 ${rail.usdcLabel}. Audit someone else's quote: fair /`,
     "  overpaying / too_good_to_be_true / unknown.",
     `- POST /depth — 0.05 ${rail.usdcLabel}. Supporting sizing check: largest size that`,

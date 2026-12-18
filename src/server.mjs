@@ -1444,6 +1444,13 @@ const X402_WALL = BYPASS_PAYMENT ? null : (
           }),
         },
       },
+      "POST /preflight/paid": {
+        accepts: accepts(PRICE_DEFAULTS.preflightPaid),
+        iconUrl: "https://vex402.online/logo-400.png",
+        description:
+          "Pre-signing gate for a payment, transaction or sign-in: PASS / CAUTION / BLOCK with typed reasons, what was not checked, and a short-lived receipt. Same check as the free POST /preflight, without its daily limit.",
+        mimeType: "application/json",
+      },
       "POST /quotecheck": {
         accepts: accepts(QUOTECHECK_PRICE),
         iconUrl: "https://vex402.online/logo-400.png",
@@ -2261,7 +2268,8 @@ function freeGateRateLimit() {
         code: "free_gate_daily_limit",
         message: keyed
           ? `max ${dailyMax} free gate calls per day for this API key`
-          : `max ${dailyMax} free gate calls per day per IP`,
+          : `max ${dailyMax} free gate calls per day per IP; POST /preflight/paid runs the same check for ${PRICE_DEFAULTS.preflightPaid}`,
+        paid: { method: "POST", path: "/preflight/paid", price: PRICE_DEFAULTS.preflightPaid },
         requestId: req.requestId,
       });
     }
@@ -2279,6 +2287,9 @@ function freeGateRateLimit() {
       });
     }
     bucket.dayN += 1;
+    // Only a delivered check uses up the day: a typo or our own outage does not.
+    const counted = bucket;
+    res.once("finish", () => { if (res.statusCode >= 400) counted.dayN -= 1; });
 
     if (now - sweptAt >= 60_000) {
       sweptAt = now;
@@ -2291,6 +2302,10 @@ function freeGateRateLimit() {
 }
 
 const preflightRateLimit = freeGateRateLimit();
+// Receipt checks and emergency-stop writes are not free checks: they must keep
+// working for a caller whose free checks are used up.
+const receiptRateLimit = perIpRateLimit({ max: PREFLIGHT_RATE_PER_MIN, label: "receipt checks" });
+const advisoryRateLimit = perIpRateLimit({ max: PREFLIGHT_RATE_PER_MIN, label: "advisory calls" });
 
 const inspectRateLimit = perIpRateLimit({ max: INSPECT_RATE_PER_MIN, label: "inspections" });
 const pingRateLimit = perIpRateLimit({ max: 120, label: "pings" });
@@ -2553,7 +2568,7 @@ app.get("/usage/site", (req, res) => {
   res.json(siteAnalyticsSnapshot());
 });
 
-app.post("/preflight/verify", preflightRateLimit, (req, res) => {
+app.post("/preflight/verify", receiptRateLimit, (req, res) => {
   res.set("Cache-Control", "no-store");
   const receipt = req.body?.receipt ?? req.body;
   const options = {};
@@ -3412,7 +3427,8 @@ app.get("/info", (_req, res) => {
       receiptSpec: RECEIPT_SPEC,
       price: "free",
       defaultTtlSeconds: DEFAULT_TTL_SECONDS,
-      limits: { perMinutePerIp: PREFLIGHT_RATE_PER_MIN, maxInFlight: PREFLIGHT_MAX_IN_FLIGHT },
+      limits: { perDayPerIp: FREE_GATE_DAILY_LIMIT, perMinutePerIp: PREFLIGHT_RATE_PER_MIN, maxInFlight: PREFLIGHT_MAX_IN_FLIGHT },
+      afterFreeLimit: { path: "/preflight/paid", price: PRICE_DEFAULTS.preflightPaid },
       intents: ["payment", "transaction"],
       paymentNetworks: buildPreflightPaymentNetworks(MODE),
       transactionChains: Object.keys(CHAINS).map(Number),
@@ -3505,6 +3521,23 @@ const cachePut = (key, value) => {
   if (cache.size > 500) cache.delete(cache.keys().next().value);
   cache.set(key, value);
 };
+
+// The free gate's paid twin: same engine and receipt, no daily limit. Any
+// response >= 400 cancels the settlement, so only a verdict is charged.
+app.post("/preflight/paid", preflightConcurrency, async (req, res) => {
+  const started = Date.now();
+  try {
+    const result = await preflight(req.body || {});
+    recordPreflight({ req, result, status: 200, ms: Date.now() - started });
+    return emitPaid(req, res, { ...result, elapsedMs: Date.now() - started });
+  } catch (e) {
+    const status = e instanceof PreflightError ? e.status : 503;
+    const code = e instanceof PreflightError ? e.code : "preflight_unavailable";
+    recordPreflight({ req, result: null, status, ms: Date.now() - started, code });
+    if (status < 500) return paidFail(req, res, status, code, e.message);
+    return paidFail(req, res, 503, "preflight_unavailable", "the chain could not be read, so no receipt was issued; the gate must fail closed", { log: e });
+  }
+});
 
 app.post("/verify", async (req, res) => {
   const started = Date.now();
@@ -3947,8 +3980,8 @@ app.get("/advisories", (req, res) => {
     ...advisoryStore.list(),
   });
 });
-app.post("/advisories", preflightRateLimit, advisoryWrite("flag"));
-app.post("/advisories/lift", preflightRateLimit, advisoryWrite("lift"));
+app.post("/advisories", advisoryRateLimit, advisoryWrite("flag"));
+app.post("/advisories/lift", advisoryRateLimit, advisoryWrite("lift"));
 
 app.post("/assure", async (req, res) => {
   const started = Date.now();

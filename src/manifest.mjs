@@ -19,6 +19,7 @@ import {
   PRICE_DEFAULTS,
   PREFLIGHT_RATE_PER_MIN,
   PREFLIGHT_MAX_IN_FLIGHT,
+  FREE_GATE_DAILY_LIMIT,
   HEALTH_OK_KEYS,
   READY_OK_KEYS,
   READY_FAILURE_KEYS,
@@ -266,6 +267,7 @@ export function buildServiceManifest({
         depth: { route: "/depth", priceUsd: numPrice(prices.depth), atomicAmountUsdc: atomicUsdc(prices.depth) },
         assure: { route: "/assure", priceUsd: numPrice(prices.assure ?? PRICE_DEFAULTS.assure), atomicAmountUsdc: atomicUsdc(prices.assure ?? PRICE_DEFAULTS.assure) },
         watch: { route: "/watch", priceUsd: numPrice(prices.watch ?? PRICE_DEFAULTS.watch), atomicAmountUsdc: atomicUsdc(prices.watch ?? PRICE_DEFAULTS.watch), coversDays: 30 },
+        preflightPaid: { route: "/preflight/paid", priceUsd: numPrice(PRICE_DEFAULTS.preflightPaid), atomicAmountUsdc: atomicUsdc(PRICE_DEFAULTS.preflightPaid) },
       },
       settlementHeaders: {
         paymentRequired: "WWW-Authenticate: x402",
@@ -288,7 +290,7 @@ export function buildServiceManifest({
     ],
     operationalPolicies: {
       rateLimits: {
-        preflight: `${PREFLIGHT_RATE_PER_MIN} requests/minute per IP, max concurrency ${PREFLIGHT_MAX_IN_FLIGHT}`,
+        preflight: `${FREE_GATE_DAILY_LIMIT} free checks/day and ${PREFLIGHT_RATE_PER_MIN} requests/minute per IP, max concurrency ${PREFLIGHT_MAX_IN_FLIGHT}`,
         paidEndpoints: "Guarded by x402 payment requirements",
       },
       idempotency: {

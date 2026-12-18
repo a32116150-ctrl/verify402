@@ -105,6 +105,12 @@ const post = async (headers = {}) => {
   return { status: r.status, headers: r.headers, body: parsed, text };
 };
 
+// The paid twin of the free gate sits behind the same paywall, at $0.01.
+const gate = await fetch(url.replace("/verify", "/preflight/paid"), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+assert.equal(gate.status, 402);
+const gateOffers = JSON.parse(Buffer.from(gate.headers.get("payment-required"), "base64").toString("utf8")).accepts;
+assert.deepEqual(gateOffers.map((o) => [o.network, o.amount]), [[EVM, "10000"], [SVM, "10000"]]);
+
 const start = Date.now();
 async function payAndLoseTheAnswer(nonceByte) {
   const key = randomUUID();

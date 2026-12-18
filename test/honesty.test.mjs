@@ -20,8 +20,12 @@ const nonEmpty = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every((s) 
 
 console.log("\nhonesty contract");
 
+// Every route that quotes must name the venues it does not read. The pre-signing
+// gate quotes nothing, so it has its own limits.
+const quotes = (route) => route !== "/preflight/paid";
+
 check("all six paid routes are declared", () => {
-  assert.deepEqual(PAID_ROUTES.sort(), ["/depth", "/quotecheck", "/route", "/safety", "/verify"]);
+  assert.deepEqual(PAID_ROUTES.sort(), ["/depth", "/preflight/paid", "/quotecheck", "/route", "/safety", "/verify"]);
 });
 
 check("success honesty is non-empty and names real limits on every paid route", () => {
@@ -29,7 +33,7 @@ check("success honesty is non-empty and names real limits on every paid route", 
     const h = paidHonesty(route, { checked: [], notChecked: [] });
     assert.ok(nonEmpty(h.checked), `${route} checked[]`);
     assert.ok(nonEmpty(h.notChecked), `${route} notChecked[]`);
-    assert.ok(h.notChecked.some((s) => /venues not in config|unconfigured|Aerodrome|Curve/i.test(s)),
+    assert.ok(!quotes(route) || h.notChecked.some((s) => /venues not in config|unconfigured|Aerodrome|Curve/i.test(s)),
       `${route} must name unconfigured venues`);
   }
 });
@@ -40,7 +44,7 @@ check("typed failure is non-empty but only claims request validation", () => {
     assert.ok(nonEmpty(h.checked) && nonEmpty(h.notChecked), `${route} arrays`);
     assert.deepEqual(h.checked, ["request validation"], `${route} must not claim work that did not run`);
     assert.ok(h.notChecked.some((s) => /could not be read/i.test(s)), `${route} names the transport gap`);
-    assert.ok(h.notChecked.some((s) => /venues not in config|unconfigured|Aerodrome|Curve/i.test(s)),
+    assert.ok(!quotes(route) || h.notChecked.some((s) => /venues not in config|unconfigured|Aerodrome|Curve/i.test(s)),
       `${route} keeps its static limits`);
   }
 });

@@ -12,7 +12,7 @@ correct action is **do not sign**.
 | `400 unsupported_chain` | Not in the measurement registry | Use Ethereum `1`, Arbitrum `42161`, or Base `8453`; stop otherwise |
 | `400 invalid_kind` | `kind` is not `payment` or `transaction` | Fix the intent |
 | `400 invalid_policy` | A policy field has the wrong type or shape | Fix the field; do not drop the policy silently |
-| `429` | Rate limit (about 60/min per IP, 8 concurrent) | Back off and retry |
+| `429` | Rate limit: 10 free checks/day per IP (`free_gate_daily_limit`), 60/min, 8 concurrent | Do not sign. Daily limit: wait for `Retry-After`, or use `POST /preflight/paid` ($0.01) if your payment policy allows it. Otherwise back off and retry |
 | `503 preflight_unavailable` | Chain could not be read or an internal error occurred | No receipt was issued. Do not sign. Retry later |
 | `503 chain_unavailable` | No readable client for that chain | Use a supported chain or stop |
 | Network timeout | No response | Do not sign. Warm the free instance once, then retry |

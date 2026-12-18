@@ -108,6 +108,7 @@ test("discovery: canonical service manifest matches implemented tools and runtim
     depth: 0.05,
     assure: 0.10,
     watch: 0.50,
+    preflightPaid: 0.01,
   };
   assert.equal(PRICE_DEFAULTS.verify, "$0.05");
   assert.equal(PRICE_DEFAULTS.safety, "$0.02");
@@ -126,7 +127,8 @@ test("discovery: canonical service manifest matches implemented tools and runtim
 
   for (const [key, expectedUsd] of Object.entries(expectedPrices)) {
     assert.equal(manifest.paymentRequirements.pricing[key].priceUsd, expectedUsd);
-    assert.equal(DEFAULT_PRICES[`/${key}`], expectedUsd);
+    // The published bridge has no tool for the paid gate yet.
+    if (key !== "preflightPaid") assert.equal(DEFAULT_PRICES[`/${key}`], expectedUsd);
   }
 });
 

@@ -96,6 +96,13 @@ export const PAID_ROUTE_LIMITS = {
   },
 };
 
+// The paid twin of the free gate. Its result already lists what it examined;
+// these are the limits that hold for every intent.
+PAID_ROUTE_LIMITS["/preflight/paid"] = {
+  checked: ["intent shape and supplied policy"],
+  notChecked: ["counterparty identity and reputation", "what the signer changes after this check"],
+};
+
 export const PAID_ROUTES = Object.keys(PAID_ROUTE_LIMITS);
 
 export function isPaidRoute(path) {
