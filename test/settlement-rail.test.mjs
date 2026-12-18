@@ -28,7 +28,7 @@ if (!MODE) {
       env: { PATH: process.env.PATH, HOME: dir, NODE_OPTIONS: "--no-warnings", RAIL_TEST_DIR: dir },
     });
     rmSync(dir, { recursive: true, force: true });
-    if (r.status === 0) console.log(`  ok - ${mode}: lost settlement is looked up on the payment chain`);
+    if (r.status === 0) console.log(`  ok - ${mode}: a lost settlement is resolved on the payment chain, or answered 503`);
     else { failed += 1; console.error(`  FAIL - ${mode}\n${r.stdout}\n${r.stderr}`); }
   }
   console.log(`\nsettlement rail: ${2 - failed} passed, ${failed} failed`);
@@ -52,7 +52,9 @@ const json = (res, value) => { res.writeHead(200, { "content-type": "application
 
 const reads = [];
 let consumed = true;
+let railDown = false;
 const rpc = (chainId, used) => listen((_req, res, body) => {
+  if (railDown && chainId === RAIL_CHAIN) { reads.push(chainId); res.writeHead(503); return res.end(); }
   const answer = (m) => {
     let result = "0x1";
     if (m.method === "eth_chainId") result = `0x${chainId.toString(16)}`;
@@ -153,4 +155,40 @@ const unpaidKey = await payAndLoseTheAnswer("44");
 pastStageWindow();
 assert.equal((await retryUntilResolved(unpaidKey)).status, 402, "an authorization that expired unused is payable again");
 assert.equal(settles, 2, "retries never reach the facilitator");
+
+// Wait for one more chain read to finish, retrying the same key meanwhile.
+async function retryThroughOneRead(key) {
+  const before = reads.length;
+  for (let i = 0; i < 100; i += 1) {
+    const r = await post({ "x-idempotency-key": key });
+    if (r.status !== 409) return r;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (reads.length > before) return r;
+  }
+  assert.fail("a failed chain read was never retried: the key would answer 409 forever");
+}
+
+// 3. The chain cannot be read at first, then recovers: the verdict comes back.
+_setNow(() => Date.now());
+consumed = true;
+railDown = true;
+const flakyKey = await payAndLoseTheAnswer("55");
+pastStageWindow();
+assert.equal((await retryThroughOneRead(flakyKey)).status, 409, "one failed read is still resolvable");
+railDown = false;
+assert.equal((await retryUntilResolved(flakyKey)).status, 200, "a recovered chain read must release the verdict");
+
+// 4. The chain stays unreadable: 503, no Retry-After, and the key stays blocked.
+_setNow(() => Date.now());
+railDown = true;
+const stuckKey = await payAndLoseTheAnswer("66");
+pastStageWindow();
+assert.equal((await retryThroughOneRead(stuckKey)).status, 409);
+assert.equal((await retryThroughOneRead(stuckKey)).status, 409);
+_setNow(() => Date.now() + 2 * IDEMPOTENCY_STAGE_TTL_MS + 5000);
+const stuck = await retryUntilResolved(stuckKey);
+assert.equal(stuck.status, 503, stuck.text);
+assert.equal(stuck.body.code, "payment_unresolved");
+assert.equal(stuck.headers.get("retry-after"), null, "the block is not time-based");
+assert.equal(settles, 4, "one settlement per purchase, never one for a retry");
 process.exit(0);

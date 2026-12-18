@@ -660,7 +660,10 @@ app.use((req, res, next) => {
         // it resolves answer 409 (still resolvable); once it is unprovable the
         // entry becomes `stuck` and the next request gets 503 payment_unresolved.
         const state = reconciliationState(found.operationId);
-        if (state === "unknown") {
+        // "failed" is retried too: one unreadable moment must neither block the
+        // key for good nor stop a lasting outage from escalating to `stuck`.
+        // Attempts for one operation never overlap (reconcileStagedEntry).
+        if (state === "unknown" || state === "failed") {
           void reconcileStagedEntry(found.operationId).catch(() => {});
         }
         const h = honestFailure(req.path, null);
