@@ -40,7 +40,7 @@ const {
   bannedClaimHits,
 } = await import("../src/contract.mjs");
 const { PAID_ROUTES } = await import("../src/honesty.mjs");
-const { DEFAULT_PAID_ROUTES } = await import("../mcp-bridge/payment-policy.mjs");
+const { DEFAULT_PRICES: BRIDGE_PRICES } = await import("../mcp-bridge/budget.mjs");
 const { PAID_TOOL_ROUTES } = await import("../mcp-bridge/index.mjs");
 const {
   recordSettlement, requestHash, lookupRecovery, reserveRecovery, releaseRecovery,
@@ -661,7 +661,7 @@ await check("discovery: OpenAPI, manifest, /info, and runtime agree on TTL, limi
   assert.deepEqual(bannedClaimHits(llms), []);
 });
 
-await check("discovery: all six paid routes appear in x402, OpenAPI prices, and bridge policy", async () => {
+await check("discovery: every paid agent route appears in x402, OpenAPI prices, and bridge policy", async () => {
   const [x402Res, openapiRes] = await Promise.all([
     fetch(`${base}/.well-known/x402`),
     fetch(`${base}/openapi.json`),
@@ -670,14 +670,14 @@ await check("discovery: all six paid routes appear in x402, OpenAPI prices, and 
   assert.equal(openapiRes.status, 200);
   const x402 = await x402Res.json();
   const openapi = await openapiRes.json();
-  const x402Routes = new Set(x402.resources.map((r) => r.url.slice(r.url.lastIndexOf("/") + 1)));
+  const x402Routes = new Set(x402.resources.map((r) => new URL(r.url).pathname.slice(1)));
   const toolRoutes = new Set(Object.values(PAID_TOOL_ROUTES));
 
-  for (const route of ["/verify", "/safety", "/route", "/quotecheck", "/depth", "/assure"]) {
+  for (const route of ["/verify", "/safety", "/route", "/quotecheck", "/depth", "/assure", "/preflight/paid", "/watch"]) {
     assert.ok(x402Routes.has(route.slice(1)), `${route} missing from /.well-known/x402`);
     assert.ok(openapi.paths[route], `${route} missing from OpenAPI`);
     assert.ok(openapi.paths[route].post["x-payment-info"]?.price?.amount, `${route} missing OpenAPI price`);
-    assert.ok(DEFAULT_PAID_ROUTES.includes(route), `${route} missing from bridge paid routes`);
+    assert.ok(Object.hasOwn(BRIDGE_PRICES, route), `${route} missing from the routes the bridge may pay`);
     assert.ok(toolRoutes.has(route), `${route} missing from bridge tool map`);
   }
 });

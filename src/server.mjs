@@ -1098,6 +1098,15 @@ const LISTING_EXAMPLES = Object.freeze({
     quotedOut: "999000000",
     venueClaimed: "some-router.example",
   },
+  // An unlimited USDC approval to Permit2 on Base.
+  "/preflight/paid": {
+    kind: "transaction",
+    chainId: 8453,
+    from: "0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b",
+    to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    data: `0x095ea7b3${"000000000022d473030f116ddee9f6b43ac78ba3".padStart(64, "0")}${"f".repeat(64)}`,
+    value: "0",
+  },
 });
 
 // Known-answer tests for third-party paid testers (Lumière PayCheck format):
@@ -1111,6 +1120,7 @@ const PAYCHECK_TESTS = Object.freeze(Object.fromEntries(Object.entries({
   "/depth": [["$.ok", true], ["$.token.chainId", 1]],
   "/assure": [["$.ok", true], ["$.chainId", 1], ["$.spec", "verify402/assurance@1"]],
   "/quotecheck": [["$.ok", true], ["$.verdict", "fair"]],
+  "/preflight/paid": [["$.ok", true], ["$.spec", "verify402/preflight@1"]],
 }).map(([path, checks]) => [path, [{
   name: `listing example for ${path}`,
   method: "POST",
@@ -1453,6 +1463,39 @@ const X402_WALL = BYPASS_PAYMENT ? null : (
         description:
           "Pre-signing gate for a payment, transaction or sign-in: PASS / CAUTION / BLOCK with typed reasons, what was not checked, and a short-lived receipt. Same check as the free POST /preflight, without its daily limit.",
         mimeType: "application/json",
+        extensions: {
+          ...declareDiscoveryExtension({
+            method: "POST",
+            bodyType: "json",
+            input: LISTING_EXAMPLES["/preflight/paid"],
+            output: {
+              example: {
+                ok: true,
+                spec: "verify402/preflight@1",
+                kind: "transaction",
+                verdict: "CAUTION",
+                sign_allowed: true,
+                requires_ack: true,
+                reasons: [{ code: "unlimited_approval", severity: "caution", message: "approve grants an unlimited allowance; the spender can move the full balance" }],
+                checked: ["chain", "recipient", "value", "calldata", "contract_code", "simulation"],
+                notChecked: ["recipient reputation", "sanctions screening"],
+                receipt: { spec: "verify402/preflight-receipt@1", id: "pf_0123456789abcdef", verdict: "CAUTION", ttlSeconds: 90 },
+              },
+            },
+            inputSchema: {
+              properties: {
+                kind: { type: "string", enum: ["payment", "transaction", "sign-in"], description: "What you are about to sign" },
+                chainId: { type: "integer", description: "transaction: 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche" },
+                from: { type: "string", description: "transaction: the signing wallet (0x address)" },
+                to: { type: "string", description: "transaction: the contract or recipient (0x address)" },
+                data: { type: "string", description: "transaction: calldata hex, 0x for a plain transfer" },
+                value: { type: "string", description: "transaction: native amount in wei" },
+                message: { type: "string", description: "sign-in: the full message text" },
+              },
+              required: ["kind"],
+            },
+          }),
+        },
       },
       "POST /quotecheck": {
         accepts: accepts(QUOTECHECK_PRICE),
@@ -1856,11 +1899,23 @@ app.get("/.well-known/x402", (_req, res) => {
         description:
           "One pinned-block assurance bundle from the paid checks you supply, with a recomputable sha256 evidence hash. Supplied checks must total at least the bundle price.",
       },
+      {
+        url: `${PUBLIC_BASE_URL}/preflight/paid`,
+        method: "POST",
+        description:
+          "Check a transaction, payment or sign-in before you sign it: PASS / CAUTION / BLOCK with typed reasons and a short-lived receipt. Same check as the free gate, without its daily limit.",
+      },
+      {
+        url: `${PUBLIC_BASE_URL}/watch`,
+        method: "POST",
+        description:
+          "Watch one contract for 30 days and get a signed webhook when its code, implementation, upgrade controller, owner or paused flag changes.",
+      },
     ],
     attestation: { type: "none" },
     docs: `${PUBLIC_BASE_URL}/start`,
     contact: "a32116150@gmail.com",
-    updated: "2026-10-19T00:00:00Z",
+    updated: "2026-12-18T00:00:00Z",
   });
 });
 

@@ -14,7 +14,7 @@ const server = await new Promise((resolve) => { const s = app.listen(0, "127.0.0
 const base = `http://127.0.0.1:${server.address().port}`;
 after(() => server.close());
 
-const PAID = ["/verify", "/safety", "/route", "/depth", "/assure", "/quotecheck"];
+const PAID = ["/verify", "/safety", "/route", "/depth", "/assure", "/quotecheck", "/preflight/paid"];
 
 async function listingExample(path) {
   const r = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
