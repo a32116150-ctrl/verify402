@@ -215,9 +215,9 @@
           <p>I built a harness that kills a service at 29 points and compares the state that comes back out. The full result table is published in the repository, <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/blob/master/docs/control-12-conformance.md" rel="noopener">docs/control-12-conformance.md</a> — <b>including the vectors where my own implementation diverges, with the reason for each</b>. Most of those are deliberate design differences, and saying which is which is the whole point. A review that only shows you its passes is not a review.</p>
         </div>
         <div class="pcard2">
-          <p class="tag"><span class="dot gray"></span>Evidence first</p>
-          <h3>Evidence before logos.</h3>
-          <p>Two outside automated payers have settled, 0.03 USDC each. What it has is a reviewed specification, a public conformance record, and a reference implementation you can read line by line. Every claim can be checked before you commit to it.</p>
+          <p class="tag"><span class="dot"></span>Worked example · our own service</p>
+          <h3>Three payment failures we protect against</h3>
+          <p>A lost reply, a payment made on another network, a blockchain that can't be read. <a class="textlink" href="/blog/three-ways-a-paid-x402-call-goes-wrong">See how verify402 handles each one</a>, with the public test and a real payment you can look up. Your review looks for the same failures in your service.</p>
         </div>
       </div>
     </div>

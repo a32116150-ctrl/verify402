@@ -6,7 +6,14 @@
     <atom:link href="https://vex402.online/blog/rss.xml" rel="self" type="application/rss+xml" />
     <description>Scope, receipts, and field notes from building a pre-signing gate for agent payments.</description>
     <language>en</language>
-    <lastBuildDate>Sun, 06 Dec 2026 17:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 18:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Three ways a paid x402 call can fail the buyer, and how we protect against them</title>
+      <link>https://vex402.online/blog/three-ways-a-paid-x402-call-goes-wrong</link>
+      <guid isPermaLink="true">https://vex402.online/blog/three-ways-a-paid-x402-call-goes-wrong</guid>
+      <pubDate>Fri, 18 Dec 2026 18:00:00 GMT</pubDate>
+      <description>Three ways a paid x402 call can fail its buyer, how verify402 handles each one, and the public tests and real payments that show it.</description>
+    </item>
     <item>
       <title>Testing LCX Liberty DEX swaps on 22 networks</title>
       <link>https://vex402.online/blog/testing-lcx-liberty-dex-swaps</link>
