@@ -75,11 +75,11 @@ assert(manifest.version === RELEASE_VERSION, `manifest version is ${RELEASE_VERS
 assert(openapi.info.version === RELEASE_VERSION, `openapi version is ${RELEASE_VERSION} (current: ${openapi.info.version})`);
 
 const EXPECTED_PRICES = Object.fromEntries(
-  Object.entries(PRICE_DEFAULTS).map(([key, value]) => [`/${key}`, Number(value.replace(/^\$/, ""))])
+  Object.entries(PRICE_DEFAULTS).map(([key, value]) => [key, Number(value.replace(/^\$/, ""))])
 );
 
-for (const [route, price] of Object.entries(EXPECTED_PRICES)) {
-  const shortName = route.replace("/", "");
+for (const [shortName, price] of Object.entries(EXPECTED_PRICES)) {
+  const route = manifest.paymentRequirements.pricing[shortName].route;
   assert(DEFAULT_PRICES[route] === price, `budget.mjs price for ${route} is $${price}`);
   assert(manifest.paymentRequirements.pricing[shortName].priceUsd === price, `manifest price for ${shortName} is $${price}`);
   const openapiPrice = Number(openapi.paths[route].post["x-payment-info"].price.amount);
