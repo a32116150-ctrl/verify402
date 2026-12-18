@@ -38,11 +38,13 @@ curl -sS -X POST https://vex402.online/preflight \
       "payTo": "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb",
       "resource": "https://vex402.online/verify"
     },
-    "policy": { "maxAmountUsd": 0.25 }
+    "policy": { "maxAmountUsd": 0.25, "allowedResourceHosts": ["vex402.online"] }
   }'
 ```
 
-`amount` is raw units: `10000` = 0.01 testnet USDC (6 decimals). The analysis routes read mainnet data; this payment rail is Base Sepolia.
+`amount` is raw units: `10000` = 0.01 testnet USDC (6 decimals). This sample describes a Base Sepolia payment; nothing is signed or paid.
+
+Expected: `PASS`, marked `structural_only` because no payer or signature is supplied. Remove `allowedResourceHosts` and the same intent returns `CAUTION` (`resource_identity_unverified`): the gate will not pass a host you did not name.
 
 Expect JSON with `verdict`, `checked`, `notChecked`, `block`, and `receipt`. A first call after idle can take ~30 seconds on the free host.
 
