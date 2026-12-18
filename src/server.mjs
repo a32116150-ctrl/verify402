@@ -227,6 +227,7 @@ if (!SITE_ANALYTICS.enabled) {
 }
 
 const NETWORKS = { evm: RAIL.evmNetwork, svm: RAIL.svmNetwork, label: RAIL.label };
+const EVM_RAIL_CHAIN_ID = Number(RAIL.evmNetwork.split(":")[1]);
 
 const PAY_TO_EVM = process.env.PAY_TO_EVM || "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb";
 const PAY_TO_SVM = process.env.PAY_TO_SVM || "BdcsYodhwWUhLTuL5FJ3m8D4u4wVy8KMw7vAvPVucAbJ";
@@ -769,12 +770,10 @@ app.use((req, res, next) => {
 export function paymentRefFromRequest(req, core) {
   try {
     const chainId = Number(core?.chainId);
-    const token = CHAINS[chainId]?.tokens?.USDC?.address ?? null;
     const raw = req.get("payment-signature") || req.get("x-payment");
     if (!raw) return null;
     const env = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
     const auth = env?.payload?.authorization ?? env?.authorization ?? null;
-    const network = env?.x402?.network ?? env?.network ?? (Number.isFinite(chainId) ? `eip155:${chainId}` : null);
     // Identity for the settlement-attempt boundary. `proofHash` is the hash
     // of the exact header bytes (what the onBeforeSettle hook can see without
     // re-serializing), `envHash` of the decoded envelope. Used only to match a
@@ -821,16 +820,18 @@ export function paymentRefFromRequest(req, core) {
 
     const nonce = auth?.nonce;
     const payer = auth?.from;
-    if (!token || typeof payer !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(payer)) return null;
+    if (typeof payer !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(payer)) return null;
     if (typeof nonce !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(nonce)) return null;
     const validBefore = Number(auth?.validBefore);
+    // The payment chain is the server's own EVM rail, the only one the paywall
+    // accepts. core.chainId is the chain being ANALYSED and is often another.
     return {
-      chainId,
-      token,
+      chainId: EVM_RAIL_CHAIN_ID,
+      token: RAIL.evmAsset,
       payer,
       nonce,
       validBefore: Number.isFinite(validBefore) ? validBefore : null,
-      network,
+      network: NETWORKS.evm,
       proofHash,
       envHash,
     };
@@ -859,11 +860,12 @@ setRecoveryPaymentChecker(async (ref) => {
   if (ref?.rail === "svm") {
     return checkSolanaPayment(ref, { rpcUrl: solanaRpcUrl(NETWORKS.svm) });
   }
-  const { chainId, token, payer, nonce } = ref;
-  readinessChain(chainId);
-  const client = readinessClientFor(chainId);
+  // EVM: likewise always the server's own rail. Records written before this
+  // rule carry the analysed chain in ref.chainId, which must not be asked.
+  const { payer, nonce } = ref;
+  const client = readinessClientFor(EVM_RAIL_CHAIN_ID);
   const used = await client.readContract({
-    address: token,
+    address: RAIL.evmAsset,
     abi: EIP3009_AUTHORIZATION_STATE_ABI,
     functionName: "authorizationState",
     args: [payer, nonce],

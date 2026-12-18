@@ -1,0 +1,156 @@
+// A lost settlement must be looked up on the chain the caller PAID on.
+//
+// The request's chainId is the chain being analysed, and it is often not the
+// payment chain: the published /verify example asks about Ethereum and is paid
+// on Base. Reading the analysed chain finds no such authorization, concludes
+// "not settled", and lets the same operation be charged again.
+//
+// Real server app and real x402 middleware. Local stubs: a facilitator that
+// settles and then hangs up, one RPC per chain, and the paid engine.
+
+import assert from "node:assert/strict";
+import http from "node:http";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+
+const MODE = process.argv[2];
+
+if (!MODE) {
+  let failed = 0;
+  for (const mode of ["testnet", "mainnet"]) {
+    const dir = mkdtempSync(join(tmpdir(), "verify402-rail-"));
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), mode], {
+      cwd: dir, encoding: "utf8", timeout: 60_000,
+      env: { PATH: process.env.PATH, HOME: dir, NODE_OPTIONS: "--no-warnings", RAIL_TEST_DIR: dir },
+    });
+    rmSync(dir, { recursive: true, force: true });
+    if (r.status === 0) console.log(`  ok - ${mode}: lost settlement is looked up on the payment chain`);
+    else { failed += 1; console.error(`  FAIL - ${mode}\n${r.stdout}\n${r.stderr}`); }
+  }
+  console.log(`\nsettlement rail: ${2 - failed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}
+
+const PAYER = "0x" + "22".repeat(20);
+const [EVM, SVM, RAIL_ENV, RAIL_CHAIN] = MODE === "mainnet"
+  ? ["eip155:8453", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "BASE_RPC_URL", 8453]
+  : ["eip155:84532", "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "BASE_SEPOLIA_RPC_URL", 84532];
+
+const listen = (handler) => new Promise((resolve) => {
+  const s = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => { body += d; });
+    req.on("end", () => handler(req, res, body ? JSON.parse(body) : {}));
+  });
+  s.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${s.address().port}`));
+});
+const json = (res, value) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(value)); };
+
+const reads = [];
+let consumed = true;
+const rpc = (chainId, used) => listen((_req, res, body) => {
+  const answer = (m) => {
+    let result = "0x1";
+    if (m.method === "eth_chainId") result = `0x${chainId.toString(16)}`;
+    if (m.method === "eth_call") { reads.push(chainId); result = `0x${(used() ? "1" : "0").padStart(64, "0")}`; }
+    return { jsonrpc: "2.0", id: m.id, result };
+  };
+  json(res, Array.isArray(body) ? body.map(answer) : answer(body));
+});
+
+let settles = 0;
+const facilitator = await listen((req, res) => {
+  if (req.url.endsWith("/supported")) {
+    return json(res, { kinds: [
+      { x402Version: 2, scheme: "exact", network: EVM },
+      { x402Version: 2, scheme: "exact", network: SVM, extra: { feePayer: "11111111111111111111111111111111" } },
+    ], extensions: [], signers: {} });
+  }
+  if (req.url.endsWith("/verify")) return json(res, { isValid: true, payer: PAYER });
+  settles += 1;
+  req.socket.destroy(); // the answer is lost
+});
+const engine = await listen((_req, res) => json(res, { ok: true, verdict: "no_edge", chainId: 1, blockNumber: 1 }));
+
+Object.assign(process.env, {
+  X402_MODE: MODE,
+  TESTNET_DEMO_ENABLED: "1",
+  AGENT_URL: "https://verify402.example",
+  PREFLIGHT_SECRET: "test-only-secret-test-only-secret",
+  MAINNET_ALWAYS_ON_CONFIRMED: "yes",
+  RECOVERY_DB_PATH: join(process.env.RAIL_TEST_DIR, "recovery.sqlite"),
+  FACILITATOR_URL: facilitator,
+  VERIFY402_ENGINE_URL: engine,
+  VERIFY402_ENGINE_TOKEN: "test-only",
+  ETH_RPC_URL: await rpc(1, () => false), // Ethereum never saw this payment
+  [RAIL_ENV]: await rpc(RAIL_CHAIN, () => consumed),
+});
+
+const { app } = await import("../src/server.mjs");
+const { _setNow, IDEMPOTENCY_STAGE_TTL_MS } = await import("../src/recovery.mjs");
+const server = await new Promise((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
+const url = `http://127.0.0.1:${server.address().port}/verify`;
+const body = JSON.stringify({ chainId: 1, target: "WETH", base: "USDC", size: 100000 });
+const post = async (headers = {}) => {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
+  const text = await r.text();
+  let parsed = {};
+  try { parsed = JSON.parse(text); } catch { /* not JSON */ }
+  return { status: r.status, headers: r.headers, body: parsed, text };
+};
+
+const start = Date.now();
+async function payAndLoseTheAnswer(nonceByte) {
+  const key = randomUUID();
+  const challenge = await post();
+  assert.equal(challenge.status, 402, challenge.text);
+  const accepted = JSON.parse(Buffer.from(challenge.headers.get("payment-required"), "base64").toString("utf8"))
+    .accepts.find((a) => a.network === EVM);
+  const proof = Buffer.from(JSON.stringify({
+    x402Version: 2, accepted,
+    payload: {
+      signature: "0x" + "22".repeat(65),
+      authorization: {
+        from: PAYER, to: accepted.payTo, value: accepted.amount, validAfter: "0",
+        validBefore: String(Math.floor(start / 1000) + 60), nonce: "0x" + nonceByte.repeat(32),
+      },
+    },
+  })).toString("base64");
+  const headers = { "x-idempotency-key": key, "payment-signature": proof };
+  const lost = await post(headers);
+  assert.ok(lost.status >= 500, `the caller gets an error, not a verdict: ${lost.status} ${lost.text}`);
+  assert.equal((await post(headers)).status, 409, "inside the stage window the key is in flight");
+  return key;
+}
+async function retryUntilResolved(key) {
+  let r;
+  for (let i = 0; i < 50; i += 1) {
+    r = await post({ "x-idempotency-key": key });
+    if (r.status !== 409) return r;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  return r;
+}
+const pastStageWindow = () => _setNow(() => Date.now() + IDEMPOTENCY_STAGE_TTL_MS + 1000);
+
+// 1. The payment moved: the stored verdict must come back, never a new 402.
+const paidKey = await payAndLoseTheAnswer("33");
+assert.equal(settles, 1);
+pastStageWindow();
+const recovered = await retryUntilResolved(paidKey);
+assert.equal(recovered.status, 200, `a settled payment was answered ${recovered.status}: the caller would pay twice (chains read: ${reads})`);
+assert.equal(recovered.body.recovery?.replayed, true);
+assert.deepEqual([...new Set(reads)], [RAIL_CHAIN], "only the payment chain is asked");
+
+// 2. The payment never moved and can no longer move: a new 402 is correct.
+_setNow(() => Date.now());
+consumed = false;
+const unpaidKey = await payAndLoseTheAnswer("44");
+pastStageWindow();
+assert.equal((await retryUntilResolved(unpaidKey)).status, 402, "an authorization that expired unused is payable again");
+assert.equal(settles, 2, "retries never reach the facilitator");
+process.exit(0);
