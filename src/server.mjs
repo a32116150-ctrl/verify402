@@ -432,10 +432,11 @@ const SITE_HOST = "vex402.online";
 const SITE_ALIAS_HOSTS = new Set([`www.${SITE_HOST}`, `api.${SITE_HOST}`]);
 // Ownership files must answer at the exact ".html" address they were issued
 // for, byte for byte, so they are served before the clean-URL redirect.
+// no-transform stops Cloudflare from adding its analytics script to the body.
 app.get(/^\/openai-business-profile-[0-9a-f]{64}\.html$/, (req, res, next) => {
   let body;
   try { body = readFileSync(SITE_DIR + req.path); } catch { return next(); }
-  res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+  res.set({ "Cache-Control": "no-store, no-transform", "X-Robots-Tag": "noindex" });
   res.type("text/html").send(body);
 });
 app.use((req, res, next) => {

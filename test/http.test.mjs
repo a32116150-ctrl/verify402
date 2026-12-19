@@ -969,6 +969,7 @@ await check("ownership file answers at its exact .html address, byte for byte", 
     const r = await fetch(`${base}/${name}`);
     assert.equal(r.status, 200);
     assert.equal(await r.text(), body);
+    assert.match(r.headers.get("cache-control") || "", /no-transform/, "the CDN must not edit the body");
     const live = await rawGet(`/${name}`, { host: "vex402.online", "cf-visitor": '{"scheme":"https"}' });
     assert.equal(live.status, 200, "no clean-URL redirect");
   } finally {
