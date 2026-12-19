@@ -83,5 +83,23 @@ await check("the server publishes the key and signs a replayed paid answer with 
   }
 });
 
+await check("a re-signed answer still matches its record; one changed verdict field does not", async () => {
+  const { recordSettlement, promoteSettlement } = await import("../src/recovery.mjs");
+  const settled = { ok: true, transaction: "0x" + "77".repeat(32) };
+  const stage = () => {
+    const payload = { ok: true, verdict: "no_edge", net: { bps: 12 } };
+    recordSettlement(randomUUID(), payload);
+    return payload;
+  };
+  const first = stage();
+  const signed = createSigner({}).sign(first);
+  const resigned = createSigner({}).sign(first);
+  assert.notEqual(signed.signature.value, resigned.signature.value, "two different signatures over one answer");
+  assert.equal(promoteSettlement(JSON.stringify(resigned), settled), 1, "same answer, re-signed: must match");
+
+  const changed = createSigner({}).sign({ ...stage(), verdict: "edge" });
+  assert.equal(promoteSettlement(JSON.stringify(changed), settled), 0, "changed verdict, validly signed: must not match");
+});
+
 console.log(`\nsigning: ${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

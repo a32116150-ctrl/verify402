@@ -53,6 +53,7 @@ const json = (res, value) => { res.writeHead(200, { "content-type": "application
 const reads = [];
 let consumed = true;
 let railDown = false;
+let seenOnEthereum = false;
 const rpc = (chainId, used) => listen((_req, res, body) => {
   if (railDown && chainId === RAIL_CHAIN) { reads.push(chainId); res.writeHead(503); return res.end(); }
   const answer = (m) => {
@@ -90,7 +91,7 @@ Object.assign(process.env, {
   FACILITATOR_URL: facilitator,
   VERIFY402_ENGINE_URL: engine,
   VERIFY402_ENGINE_TOKEN: "test-only",
-  ETH_RPC_URL: await rpc(1, () => false), // Ethereum never saw this payment
+  ETH_RPC_URL: await rpc(1, () => seenOnEthereum), // the analysed chain, never the payment chain
   [RAIL_ENV]: await rpc(RAIL_CHAIN, () => consumed),
 });
 
@@ -183,12 +184,17 @@ assert.equal(recovered.body.recovery?.replayed, true);
 assert.deepEqual([...new Set(reads)], [RAIL_CHAIN], "only the payment chain is asked");
 
 // 2. The payment never moved and can no longer move: a new 402 is correct.
+// The mirror row: the analysed chain reports the same authorization as used.
+// That is not evidence for a purchase paid on another chain.
 _setNow(() => Date.now());
 consumed = false;
+seenOnEthereum = true;
 const unpaidKey = await payAndLoseTheAnswer("44");
 pastStageWindow();
 assert.equal((await retryUntilResolved(unpaidKey)).status, 402, "an authorization that expired unused is payable again");
 assert.equal(settles, 2, "retries never reach the facilitator");
+assert.deepEqual([...new Set(reads)], [RAIL_CHAIN], "a record on the analysed chain is never consulted");
+seenOnEthereum = false;
 
 // Wait for one more chain read to finish, retrying the same key meanwhile.
 async function retryThroughOneRead(key) {
