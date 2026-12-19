@@ -430,6 +430,14 @@ const SITE_HOST = "vex402.online";
 // is 301'd to the apex so the same page cannot be indexed twice; POSTs still
 // reach the paid routes untouched.
 const SITE_ALIAS_HOSTS = new Set([`www.${SITE_HOST}`, `api.${SITE_HOST}`]);
+// Ownership files must answer at the exact ".html" address they were issued
+// for, byte for byte, so they are served before the clean-URL redirect.
+app.get(/^\/openai-business-profile-[0-9a-f]{64}\.html$/, (req, res, next) => {
+  let body;
+  try { body = readFileSync(SITE_DIR + req.path); } catch { return next(); }
+  res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+  res.type("text/html").send(body);
+});
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   const host = String(req.headers.host || "").toLowerCase().split(":")[0];

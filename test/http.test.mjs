@@ -10,7 +10,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import http from "node:http";
 import express from "express";
@@ -958,6 +958,24 @@ const rawGet = (path, headers = {}) => new Promise((resolve, reject) => {
   });
   req.on("error", reject);
   req.end();
+});
+
+await check("ownership file answers at its exact .html address, byte for byte", async () => {
+  const name = `openai-business-profile-${"0".repeat(64)}.html`;
+  const file = new URL(`../src/site/${name}`, import.meta.url);
+  const body = "ownership-test-value";
+  try {
+    writeFileSync(file, body, { flag: "wx" });
+    const r = await fetch(`${base}/${name}`);
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), body);
+    const live = await rawGet(`/${name}`, { host: "vex402.online", "cf-visitor": '{"scheme":"https"}' });
+    assert.equal(live.status, 200, "no clean-URL redirect");
+  } finally {
+    rmSync(file, { force: true });
+  }
+  const missing = await fetch(`${base}/openai-business-profile-${"1".repeat(64)}.html`);
+  assert.equal(missing.status, 404);
 });
 
 await check("search: www, http, .html and trailing slash 301 to one clean https address", async () => {
