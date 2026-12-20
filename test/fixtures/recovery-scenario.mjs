@@ -113,7 +113,7 @@ try {
       if (mode === "consumed") {
         setRecoveryPaymentChecker(async () => true);
       } else if (mode === "unconsumed") {
-        setRecoveryPaymentChecker(async () => false);
+        setRecoveryPaymentChecker(async () => "expired"); // unused at a block past validBefore
       } else if (mode === "error") {
         setRecoveryPaymentChecker(async () => { throw new Error("rpc down"); });
       } else if (mode === "absent") {

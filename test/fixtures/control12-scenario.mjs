@@ -191,7 +191,7 @@ async function run() {
     // operation definitively, then read what happened.
     _setNow(() => Date.now() + Number(restartAfterStr) * 1000 + 400_000);
     if (railMode === "landed") setRecoveryPaymentChecker(async () => true);
-    else if (railMode === "not_landed") setRecoveryPaymentChecker(async () => false);
+    else if (railMode === "not_landed") setRecoveryPaymentChecker(async () => "expired"); // the chain is past the deadline too
     else if (railMode === "unreachable") setRecoveryPaymentChecker(async () => { throw new Error("rail down"); });
     for (let i = 0; i < 4; i++) await reconcileStagedOnStartup();
 

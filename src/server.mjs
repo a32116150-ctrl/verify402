@@ -876,13 +876,20 @@ setRecoveryPaymentChecker(async (ref) => {
   // rule carry the analysed chain in ref.chainId, which must not be asked.
   const { payer, nonce } = ref;
   const client = readinessClientFor(EVM_RAIL_CHAIN_ID);
+  // Both facts come from one block. The token refuses the authorization once
+  // block.timestamp reaches validBefore, so "unused" at such a block is proof it
+  // can never settle. Our own clock, or an older block, proves nothing.
+  const block = await client.getBlock({ blockTag: "latest" });
   const used = await client.readContract({
     address: RAIL.evmAsset,
     abi: EIP3009_AUTHORIZATION_STATE_ABI,
     functionName: "authorizationState",
     args: [payer, nonce],
+    blockNumber: block.number,
   });
-  return Boolean(used);
+  if (used) return true;
+  const validBefore = Number(ref.validBefore);
+  return validBefore > 0 && Number(block.timestamp) >= validBefore ? "expired" : false;
 });
 
 // Ed25519 signer for paid answers (VERIFY402_SIGNING_KEY, else an ephemeral key).

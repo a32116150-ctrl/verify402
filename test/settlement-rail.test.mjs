@@ -54,12 +54,15 @@ const reads = [];
 let consumed = true;
 let railDown = false;
 let seenOnEthereum = false;
+let chainTime = Math.floor(Date.now() / 1000); // the payment chain's own clock
+const stateReadAt = [];
 const rpc = (chainId, used) => listen((_req, res, body) => {
   if (railDown && chainId === RAIL_CHAIN) { reads.push(chainId); res.writeHead(503); return res.end(); }
   const answer = (m) => {
     let result = "0x1";
     if (m.method === "eth_chainId") result = `0x${chainId.toString(16)}`;
-    if (m.method === "eth_call") { reads.push(chainId); result = `0x${(used() ? "1" : "0").padStart(64, "0")}`; }
+    if (m.method === "eth_call") { reads.push(chainId); stateReadAt.push(m.params[1]); result = `0x${(used() ? "1" : "0").padStart(64, "0")}`; }
+    if (m.method === "eth_getBlockByNumber") result = { number: "0x10", hash: "0x" + "ab".repeat(32), timestamp: `0x${chainTime.toString(16)}`, transactions: [] };
     return { jsonrpc: "2.0", id: m.id, result };
   };
   json(res, Array.isArray(body) ? body.map(answer) : answer(body));
@@ -191,10 +194,22 @@ consumed = false;
 seenOnEthereum = true;
 const unpaidKey = await payAndLoseTheAnswer("44");
 pastStageWindow();
+// Our clock is past the deadline, the chain's is not: a late block, a lagging
+// RPC node or a fast server clock. The payment can still land, so the key must
+// stay blocked. Only a block at or past validBefore proves it never will.
+chainTime = Math.floor(start / 1000) + 59;
+for (let i = 0; i < 3; i += 1) {
+  const early = await retryThroughOneRead(unpaidKey);
+  assert.equal(early.status, 409, `the payment can still land, but the caller was answered ${early.status}`);
+}
+await new Promise((resolve) => setTimeout(resolve, 100));
+assert.equal((await post({ "x-idempotency-key": unpaidKey })).status, 409, "a payment that can still land must not be asked for twice");
+chainTime += 1; // the first second at which the token contract refuses it
 assert.equal((await retryUntilResolved(unpaidKey)).status, 402, "an authorization that expired unused is payable again");
 assert.equal(settles, 2, "retries never reach the facilitator");
 assert.deepEqual([...new Set(reads)], [RAIL_CHAIN], "a record on the analysed chain is never consulted");
 seenOnEthereum = false;
+assert.ok(stateReadAt.at(-1) === "0x10", "the authorization is read at the same block that proves the deadline");
 
 // Wait for one more chain read to finish, retrying the same key meanwhile.
 async function retryThroughOneRead(key) {

@@ -627,16 +627,18 @@ export function expiredRecoveryInfo(key) {
 // itself: x402 v2 "exact" on EVM settles via EIP-3009 transferWithAuthorization,
 // and the USDC contract exposes `authorizationState(authorizer, nonce)` — a
 // free view call. Consumed => the payment moved (promote to settled); not
-// consumed AFTER validBefore => the authorization can never settle now
-// (definitively safe to expire). Before validBefore the outcome is genuinely
-// unknown and the record stays pending. Solana staged records are re-checked
+// consumed at a block whose own timestamp has reached validBefore => the
+// authorization can never settle now (definitively safe to expire). Otherwise
+// the outcome is genuinely unknown and the record stays pending. This server's
+// clock is never evidence: it can run ahead of the chain. Solana staged records are re-checked
 // by the payer's signature and the transaction's blockhash expiry
 // (solana-payment.mjs); a Solana record without those fields (older records,
 // undecodable transactions) still fails closed (stays pending).
 //
 // The checker is injected (server.mjs wires the viem public client); tests
 // inject a stub. It receives the paymentRef recorded at stage time and
-// resolves true/false, or rejects when the check cannot be made.
+// resolves true (settled), "expired" (the rail proved it can never settle) or
+// false (not settled yet), or rejects when the check cannot be made.
 let paymentChecker = null;
 export function setRecoveryPaymentChecker(fn) {
   paymentChecker = fn;
@@ -829,8 +831,8 @@ function promoteReconciled(entry, ref) {
 
 // Re-check one staged operation against the chain. Returns:
 //   "settled"       payment found on-chain; promoted, replayable
-//   "expired_safe"  past validBefore and not consumed; record expired
-//   "pending"       still inside the validBefore window; outcome unknown
+//   "expired_safe"  the rail proved it can never settle; record expired
+//   "pending"       not settled, not proven dead; outcome unknown
 //   "failed"        the check errored — fail closed
 //   "unavailable"   no checker / no paymentRef (e.g. Solana) — fail closed
 export async function reconcileStagedEntry(operationId) {
@@ -851,22 +853,12 @@ export async function reconcileStagedEntry(operationId) {
   reconciling.add(operationId);
   try {
     const t = nowFn();
-    const deadlineMs = Number.isFinite(ref.validBefore) && ref.validBefore > 0
-      ? ref.validBefore * 1000
-      : null;
-    let pastDeadline = deadlineMs !== null && t >= deadlineMs;
-    let consumed;
+    let answer;
     try {
-      // true = settled; "expired" = the rail proved it can never settle
-      // (Solana: blockhash dead at finalized and not found); anything else
-      // falsy = unknown, still pending.
-      const answer = await paymentChecker(ref);
-      if (answer === "expired") {
-        consumed = false;
-        pastDeadline = true;
-      } else {
-        consumed = Boolean(answer);
-      }
+      // true = settled; "expired" = the rail proved it can never settle (EVM:
+      // unused at a block past validBefore; Solana: blockhash dead at finalized
+      // and not found); anything else = unknown, still pending.
+      answer = await paymentChecker(ref);
     } catch (e) {
       const reason = e?.message ?? String(e);
       reconcileFailures.set(operationId, reason);
@@ -887,11 +879,11 @@ export async function reconcileStagedEntry(operationId) {
     reconcileFailures.delete(operationId);
     reconcileAttempts.delete(operationId);
     reconcileFirstFailure.delete(operationId);
-    if (consumed) {
+    if (answer === true) {
       promoteReconciled(entry, ref);
       return "settled";
     }
-    if (pastDeadline) {
+    if (answer === "expired") {
       entry.reconciled = "not_settled";
       dropEntryFromMemory(entry);
       evictEntry(entry.operationId);
