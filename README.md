@@ -685,6 +685,14 @@ or any MCP client.
     `DEPLOY.md` §3.1). If the store cannot journal a payment, the paid route answers
     `503 recovery_unavailable` instead of settling unrecorded; `/health` reports the store as
     `ok`, `unavailable`, or `memory-only`.
+  - **Unresolved payments:** the 402 states the waiting terms before payment
+    (`extensions.recovery.info`). If the payment chain still cannot be read after that,
+    a retry gets `503 payment_unresolved` with `unresolved: { operationId, resource,
+    stagedAt, unresolvedAt, contact }`: which operation, which charged path, and when it
+    became unresolved. The key stays blocked, and each later retry of the same payment asks
+    the chain again, so the paid answer is still returned once the chain can be read.
+  - **Every charged route honours the key**, including `/watch` and `/token/report`, in any
+    path spelling, and for calls paid by stablecoin transfer (`X-Payment-Quote`).
   - **Settlement-gated (fail-closed):** a verdict record only becomes replayable
     **after the facilitator confirms the settlement** (official x402 `onAfterSettle`
     hook). Promotion is keyed on a server-generated `operationId` carried in the

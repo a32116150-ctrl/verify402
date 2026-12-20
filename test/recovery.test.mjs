@@ -628,10 +628,12 @@ await checkAsync("a stuck operation answers payment_unresolved and stays counted
 
   _setNow(() => 43_000_000);
   const payload = { ok: true, verdict: "PASS", n: 3 };
-  // No paymentRef: this rail's outcome can never be re-checked, so once the
-  // stage TTL has passed the record is `stuck`, not expirable.
+  // No paymentRef: this rail's outcome can never be re-checked, so the
+  // record ends `stuck`, not expirable, but never before the wait the 402 states.
   const staged = recordSettlement("stuck-key", payload, null, { settledNow: false });
   _setNow(() => 43_000_000 + IDEMPOTENCY_STAGE_TTL_MS + 1);
+  assert(await reconcileStagedEntry(staged.operationId) === "unavailable", "not called stuck before the declared wait");
+  _setNow(() => 43_000_000 + 2 * IDEMPOTENCY_STAGE_TTL_MS);
   const outcome = await reconcileStagedEntry(staged.operationId);
   assert(outcome === "stuck", `reconciliation escalates to stuck (got ${outcome})`);
   assert(reconciliationState(staged.operationId) === "stuck", "typed state");

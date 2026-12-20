@@ -382,6 +382,35 @@ async function main() {
     eq("B was asked", w.reads.includes(1), false); eq("settle calls", w.settleCalls, 1);
   });
 
+  await row("unresolved: the 503 says since when and for what; the chain comes back and the paid answer returns", async (eq) => {
+    const p = await pay(); const opts = { path: "/Verify/" };
+    w.facilitator = "lose_landed"; w.chainDown = true;
+    await post(p.headers, BODY, opts);
+    let r;
+    for (let t = 5.5; t <= 12; t += 0.5) {
+      await clock(t * MIN); r = await post(p.headers, BODY, opts);
+      if (r.status === 503) break;
+      await new Promise((res) => setTimeout(res, 40));
+    }
+    eq("status", r.status, 503);
+    const u = r.b.unresolved ?? {};
+    const waited = (Date.parse(u.unresolvedAt) - Date.parse(u.stagedAt)) / 1000;
+    eq("crossed no earlier than the declared bound", waited >= 600, true);
+    eq("resource", u.resource, "/verify"); eq("operationId", typeof u.operationId, "string");
+    await restart(13 * MIN);
+    eq("the crossing time survives a restart", (await post(p.headers)).b.unresolved?.unresolvedAt, u.unresolvedAt);
+    w.chainDown = false;
+    await clock(14 * MIN);
+    for (let i = 0; i < 100 && (r = await post(p.headers)).status === 503; i += 1) await new Promise((res) => setTimeout(res, 10));
+    eq("after the chain answers", r.status, 200); eq("handler runs", w.handlerRuns, 1); eq("settle calls", w.settleCalls, 1);
+  });
+
+  await row("the record names the canonical resource, whatever spelling was paid", async (eq) => {
+    const challenge = JSON.parse(Buffer.from((await post({}, BODY, { path: "/Verify/" })).required, "base64"));
+    eq("402 resource", new URL(challenge.resource.url).pathname, "/verify");
+    eq("paid record", (await post((await pay()).headers, BODY, { path: "/Verify/" })).b.evidence_bundle?.route, "/verify");
+  });
+
   await row("one failed chain read, then the chain is back: the paid answer returns", async (eq) => {
     const p = await pay();
     w.facilitator = "lose_landed"; w.chainDown = true;
@@ -497,6 +526,8 @@ async function main() {
     "/quotecheck": (n) => ({ chainId: 1, tokenIn: "USDC", tokenOut: "USDT", amountIn: `${n}000000`, quotedOut: `${n - 1}000000` }),
     "/assure": (n) => ({ chainId: 1, safety: { tokenAddress: SHIB, intendedUsd: n }, route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: `${n}000000` }, quotecheck: { tokenIn: "USDC", tokenOut: "USDT", amountIn: `${n}000000`, quotedOut: `${n - 1}000000` }, depth: { tokenAddress: SHIB, sizesUsd: [100, n] } }),
     "/preflight/paid": (n) => ({ kind: "transaction", chainId: 8453, from: PAYER, to: USDC, data: `0x095ea7b3${"0".repeat(24)}000000000022d473030f116ddee9f6b43ac78ba3${n.toString(16).padStart(64, "0")}`, value: "0" }),
+    "/watch": (n) => ({ chainId: 1, address: SHIB, webhookUrl: "https://8.8.8.8/hook", label: `row ${n}` }),
+    "/token/report": (n) => ({ chain: "base", address: `0x${n.toString(16).padStart(40, "a")}` }),
   };
   for (const [path, make] of Object.entries(bodies)) {
     await row(`${path}: replay, dropped connection with a new signature, and a lost answer`, async (eq) => {
@@ -513,7 +544,7 @@ async function main() {
       const q = await pay(randomUUID(), 300, path, two);
       const landedBefore = w.landed.size; const runs = w.handlerRuns;
       let go; const hold = new Promise((r) => { go = r; });
-      if (path === "/preflight/paid") w.holdSettle = hold; else w.holdHandler = hold;
+      if (["/preflight/paid", "/watch"].includes(path)) w.holdSettle = hold; else w.holdHandler = hold;
       const cut = new AbortController();
       const dropped = post(q.headers, two, { ...opts, signal: cut.signal }).catch(() => "dropped");
       await until(() => w.handlerRuns > runs || w.settleCalls > 1, "work start");
@@ -531,6 +562,16 @@ async function main() {
       eq("lost answer", (await follow(l.headers, 100, three, opts)).status, 200);
     });
   }
+  await row("/watch: the answer is lost but the payment landed: the recovered watch is switched on", async (eq) => {
+    const opts = { path: "/watch" }; const body = bodies["/watch"](size += 1);
+    const p = await pay(randomUUID(), 300, "/watch", body);
+    w.facilitator = "lose_landed";
+    await post(p.headers, body, opts);
+    await restart(3 * MIN);
+    const r = await follow(p.headers, 100, body, opts);
+    const status = await (await fetch(`${base}/watch/${r.b.watchId}`)).json();
+    eq("watch status", status.status ?? status.watch?.status, "active");
+  });
   for (const path of ["/verify/", "/Verify", "/VERIFY", "//verify", "/verify?x=1"]) {
     await row(`the same paid call spelled ${path}: the key still protects it`, async (eq) => {
       const opts = { path };
@@ -673,6 +714,26 @@ async function main() {
     const last = await post(h);
     eq("undelivered answer can still be collected", last.status, 200);
     eq("then it is used up", (await post(h)).b.error, "quote_used");
+  });
+
+  await row("transfer payment with a key: the answer replays, is never stuck, and buys one answer", async (eq) => {
+    const h = { "x-payment-quote": await paidQuote("POST /verify"), "x-idempotency-key": randomUUID() };
+    eq("paid call", (await post(h)).status, 200);
+    eq("retry", (await post(h)).b.recovery?.replayed, true);
+    await clock(6 * MIN);
+    eq("retry at minute 6", (await post(h)).status, 200);
+    eq("handler runs", w.handlerRuns, 1);
+
+    const two = { "x-payment-quote": await paidQuote("POST /verify"), "x-idempotency-key": randomUUID() };
+    const body = { ...BODY, size: size += 1 };
+    let go; w.holdHandler = new Promise((r) => { go = r; });
+    const cut = new AbortController();
+    const dropped = post(two, body, { signal: cut.signal }).catch(() => "dropped");
+    await until(() => w.handlerRuns === 2, "handler start");
+    cut.abort(); await dropped; await new Promise((r) => setTimeout(r, 50)); go();
+    eq("dropped: the answer is collected", (await follow(two, 100, body)).status, 200);
+    eq("dropped: the payment buys no second answer", (await post({ "x-payment-quote": two["x-payment-quote"] }, { ...body, size: size += 1 })).b.error, "quote_used");
+    eq("dropped: handler runs", w.handlerRuns, 2);
   });
 
   await kill();

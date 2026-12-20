@@ -207,6 +207,9 @@ const inFlight = new Map();   // key -> { token, requestHash, at }
 export const IDEMPOTENCY_STAGE_TTL_MS = 5 * 60 * 1000;
 // How long the chain must stay unreadable before an operation is called stuck.
 export const UNREADABLE_LIMIT_MS = 5 * 60 * 1000;
+// Declared in the 402, so it holds on every path, restarts included: no
+// operation is called unresolved sooner than this after it was staged.
+export const UNRESOLVED_NOT_BEFORE_MS = IDEMPOTENCY_STAGE_TTL_MS + UNREADABLE_LIMIT_MS;
 
 // The waiting terms, stated in the 402 so a buyer reads them BEFORE signing
 // (x402 #4293). Built from the same constants the server runs on, so the terms
@@ -223,7 +226,7 @@ export function recoveryTerms() {
       firstChainReadAfterSeconds: IDEMPOTENCY_STAGE_TTL_MS / 1000,
       // If the chain cannot be read, the 503 comes no earlier than this, and
       // only while the caller keeps retrying.
-      unprovable: { status: 503, code: "payment_unresolved", notBeforeSeconds: (IDEMPOTENCY_STAGE_TTL_MS + UNREADABLE_LIMIT_MS) / 1000 },
+      unprovable: { status: 503, code: "payment_unresolved", notBeforeSeconds: UNRESOLVED_NOT_BEFORE_MS / 1000 },
     },
     schema: {
       $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -562,6 +565,13 @@ export function lookupRecovery({
         pending: "payment_unresolved",
         operationId: entry.operationId,
         reason: entry.stuckReason || "settlement outcome could not be proven",
+        // The 402 states the earliest this can happen; this is when it did.
+        unresolved: {
+          operationId: entry.operationId,
+          resource: entry.payload?.evidence_bundle?.route ?? null,
+          stagedAt: new Date(entry.stagedAt).toISOString(),
+          unresolvedAt: entry.stuckAt ? new Date(entry.stuckAt).toISOString() : null,
+        },
       };
     }
     // A durable `settling` marker with outcome "unknown" means the settlement
@@ -588,6 +598,7 @@ export function lookupRecovery({
         note: "promoted after restart: settlement was dispatched before the crash and the rail could not be re-read; stored response replayed once, no second settlement attempted",
       };
       promoteEntry(entry.operationId, entry);
+      notifyRecovered(entry);
       const promotedHit = replayFor(key);
       if (promotedHit) return { hit: promotedHit };
     }
@@ -873,6 +884,29 @@ function promoteReconciled(entry, ref) {
   };
   for (const a of entry.aliases) tombstones.delete(a);
   promoteEntry(entry.operationId, entry);
+  notifyRecovered(entry);
+}
+
+// Told about every answer released without the facilitator's settle result, so
+// work that normally starts at settlement (switching on a watch) still starts.
+let onRecovered = null;
+export function setRecoveredListener(fn) { onRecovered = fn; }
+function notifyRecovered(entry) {
+  try { onRecovered?.(entry.payload, entry.settlement); } catch (e) { logError("[recovery] recovered-answer listener failed", e); }
+}
+
+// An unresolved operation is not a verdict on the payment: the chain may become
+// readable later. Each retry may ask it again, at most once per interval. Only
+// the chain's answer moves the record; until then it stays blocked.
+const RECHECK_INTERVAL_MS = 30 * 1000;
+const lastRecheck = new Map(); // operationId -> time
+export async function recheckUnresolved(operationId) {
+  const t = nowFn();
+  if (!operationId || t - (lastRecheck.get(operationId) ?? -Infinity) < RECHECK_INTERVAL_MS) return null;
+  lastRecheck.set(operationId, t);
+  const outcome = await reconcileStagedEntry(operationId);
+  if (!findStagedEntry(operationId)) lastRecheck.delete(operationId);
+  return outcome;
 }
 
 // Re-check one staged operation against the chain. Returns:
@@ -885,11 +919,11 @@ export async function reconcileStagedEntry(operationId) {
   const entry = findStagedEntry(operationId);
   if (!entry) return "settled_or_gone";
   const ref = entry.paymentRef;
-  const pastTtl = nowFn() - entry.stagedAt > IDEMPOTENCY_STAGE_TTL_MS;
+  const mayGiveUp = nowFn() - entry.stagedAt >= UNRESOLVED_NOT_BEFORE_MS;
   if (!isCheckablePaymentRef(ref) || !paymentChecker) {
     const reason = "this rail's payment cannot be re-checked (no reconciliable reference for the operation)";
     reconcileFailures.set(operationId, reason);
-    if (pastTtl) {
+    if (mayGiveUp) {
       markStuck(entry, reason);
       return "stuck";
     }
@@ -916,7 +950,7 @@ export async function reconcileStagedEntry(operationId) {
       // escalated to `stuck` (neither side provable, record retained, alarmed).
       const attempts = reconcileAttempts.get(operationId) || 0;
       const sinceFirst = t - (reconcileFirstFailure.get(operationId) || t);
-      if (pastTtl && attempts >= 3 && sinceFirst >= UNREADABLE_LIMIT_MS) {
+      if (mayGiveUp && attempts >= 3 && sinceFirst >= UNREADABLE_LIMIT_MS) {
         markStuck(entry, `on-chain reconciliation failed ${attempts} times: ${reason}`);
         return "stuck";
       }

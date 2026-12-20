@@ -3,6 +3,21 @@
 All notable changes to verify402. This file records repository changes; it does
 not imply a deploy or an npm publish.
 
+## Unreleased
+
+Payment recovery:
+
+- `/watch` and `/token/report` honour `x-idempotency-key` and state the waiting
+  terms in their 402, like the other paid routes. Before, a retry with a new
+  payment was charged again. A watch whose settle answer was lost is switched on
+  when the payment is found.
+- A call paid by stablecoin transfer and sent with a key now replays its answer.
+  Before, its record was never marked paid and ended as `payment_unresolved`.
+- `503 payment_unresolved` carries `unresolved` (operation, charged resource,
+  `stagedAt`, `unresolvedAt`, contact), never comes before the wait stated in the
+  402, and is no longer final: a later retry asks the chain again.
+- The 402 names the canonical resource for any accepted spelling of a path.
+
 ## 3.7.0 — 2026-12-18
 
 The free gate has a daily limit, and a paid version past it.

@@ -46,7 +46,7 @@ import {
 import {
   IDEMPOTENCY_TTL_MS, IDEMPOTENCY_MAX_REPLAYS,
   recordSettlement, lookupRecovery,
-  reserveRecovery, releaseRecovery, paymentInUse, recoveryTerms,
+  reserveRecovery, releaseRecovery, paymentInUse, recoveryTerms, recheckUnresolved, setRecoveredListener,
   evidenceBundle, requestHash, expiredRecoveryInfo,
   validateIdempotencyKey,
   reconciliationState, reconcileStagedEntry, reconcileStagedOnStartup,
@@ -595,13 +595,15 @@ enableHostedMode();
 // The paywall and the router accept /Verify, /verify/ and //verify as /verify,
 // and charge for them. Every check below compares exact paths, so settle the
 // spelling first: otherwise such a call is charged with its key ignored.
-const CHARGED_PATHS = new Set([...PAID_ROUTES, "/assure", "/watch", "/token/report"]);
+// originalUrl too: the 402 names its resource from it, and a buyer must not sign
+// for one spelling while the record names another.
 app.use((req, res, next) => {
   if (req.method === "POST") {
     const path = req.path.replace(/\/{2,}/g, "/").replace(/(.)\/$/, "$1").toLowerCase();
-    if (path !== req.path && CHARGED_PATHS.has(path)) {
+    if (path !== req.path && isPaidRoute(path)) {
       const query = req.url.indexOf("?");
       req.url = path + (query < 0 ? "" : req.url.slice(query));
+      req.originalUrl = req.url;
     }
   }
   next();
@@ -664,6 +666,9 @@ app.use((req, res, next) => {
       // The record resolved to `stuck`: the outcome can be proven on neither
       // side. 503 is deliberate and does NOT carry Retry-After — the block is
       // per-operation, not time-based, and must not be read as service health.
+      // The chain is asked again in the background, so a later retry can still
+      // get the paid answer.
+      void recheckUnresolved(found.operationId).catch(() => {});
       const h = honestFailure(req.path, null);
       res.set("Cache-Control", "no-store");
       return res.status(503).json({
@@ -673,6 +678,7 @@ app.use((req, res, next) => {
         retry: "same_payment",
         reason: found.reason || "settlement outcome could not be proven",
         message: "this operation's settlement outcome cannot be proven; the record is retained and this key stays blocked. Do not pay again with a new key: this is one stuck operation, not an unhealthy service.",
+        ...(found.unresolved ? { unresolved: { ...found.unresolved, contact: `${PUBLIC_BASE_URL}/contact` } } : {}),
         requestId: req.requestId,
         ...h,
       });
@@ -979,10 +985,12 @@ function emitPaid(req, res, core) {
     }
     try {
       recordSettlement(req.idempotencyKey, full, null, {
-        settledNow: BYPASS_PAYMENT,
+        // A transfer was found on chain before this call ran: already settled.
+        settledNow: BYPASS_PAYMENT || Boolean(req.paidByQuote),
         requestHash: bundle.requestHash,
         paymentRef,
       });
+      req.answerStored = true;
     } catch (e) {
       if (e instanceof RecoveryStoreError) {
         return paidFail(req, res, 503, "recovery_unavailable",
@@ -1096,6 +1104,12 @@ app.use((req, res, next) => {
 const WATCH_DB_PATH = process.env.WATCH_DB_PATH
   || (process.env.RECOVERY_DB_PATH ? `${process.env.RECOVERY_DB_PATH.replace(/[^/]*$/, "")}watch.sqlite` : ":memory:");
 const watchStore = openWatchStore(WATCH_DB_PATH);
+// A watch whose settle answer was lost is switched on when recovery releases it.
+setRecoveredListener((payload, settlement) => {
+  if (payload?.spec === WATCH_SPEC && watchStore.activate(payload.watchId, settlement?.transaction ?? null)) {
+    logInfo("watch: payment recovered, watch activated");
+  }
+});
 if (WATCH_DB_PATH === ":memory:") logWarn("contract watches are process-local (no WATCH_DB_PATH or RECOVERY_DB_PATH): they reset on restart");
 
 // Emergency stop (advisories). Same placement rule as the watch store. Keys:
@@ -1251,9 +1265,14 @@ app.use((req, res, next) => {
     req.paidByQuote = r.quote;
     // Held while the call runs, even if the caller hangs up: otherwise a retry
     // starts a second run on the same payment. Used up only when a 200 really
-    // went out; an answer nobody received leaves the payment usable.
+    // went out; an answer nobody received leaves the payment usable, unless it
+    // is stored under the caller's key and can be collected with that.
     let done = false;
-    const finish = (used) => { if (!done) { done = true; transferPay.finishQuote(id, used); } };
+    const finish = (sent) => {
+      if (done) return;
+      done = true;
+      transferPay.finishQuote(id, sent || Boolean(req.answerStored && res.statusCode === 200));
+    };
     let ended = false;
     res.on("finish", () => finish(res.statusCode === 200));
     res.on("close", () => { if (ended) finish(false); });
@@ -3090,7 +3109,11 @@ app.post("/token/report", async (req, res) => {
     if (payer) res.on("finish", () => { if (res.statusCode === 200) { try { recordPaid({ wallet: payer, chain, address, ref }); } catch {} } });
     const before = payer ? rewardsFor(payer) : null;
     const rewards = before ? { code: before.code, paid: before.paid + 1, credits: before.credits + ((before.paid + 1) % PAID_PER_FREE === 0 ? 1 : 0), untilFree: PAID_PER_FREE - ((before.paid + 1) % PAID_PER_FREE) } : null;
-    return res.json({ ok: true, verdict: r.verdict?.level ?? null, url: reportUrl(chain, address, { web: true }), rewards });
+    return emitPaid(req, res, {
+      ok: true, verdict: r.verdict?.level ?? null, url: reportUrl(chain, address, { web: true }), rewards,
+      checked: ["the token checks listed in the linked report"],
+      notChecked: ["what the linked report lists as not checked", "anything that changes after the report was made"],
+    });
   } catch (e) {
     return paidCatch(req, res, e);
   }
@@ -3576,7 +3599,7 @@ app.get("/info", (_req, res) => {
       internal_error: "500; no provider detail is returned",
       requestId: "Every error carries requestId and the same value in the x-request-id header; server logs use it.",
       settlement: "x402 settlement is cancelled for any response >=400 (the installed @x402/express middleware checks res.statusCode). A 503 means no charge.",
-      payment_unresolved: "503; this ONE operation's settlement outcome cannot be proven. No Retry-After, `retry: same_payment`, reason named. It is not a service-health signal: do not fail over or open a circuit breaker.",
+      payment_unresolved: "503; this ONE operation's settlement outcome cannot be proven. No Retry-After, `retry: same_payment`, reason named. `unresolved` gives the operation, the charged resource, when it was staged and when it became unresolved. A later retry of the SAME payment asks the chain again and can still return the paid answer. It is not a service-health signal: do not fail over or open a circuit breaker.",
       operation_in_flight: "409; the same idempotency key is still resolving. Retry the SAME payment after Retry-After.",
     },
     readiness: {

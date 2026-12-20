@@ -1198,7 +1198,7 @@ await check("503: a stuck operation answers payment_unresolved with no Retry-Aft
   const key = "6f1c2f7e-3b5a-4c9d-8e21-2a7b4c6d8e10";
   const staged = recordSettlement(key, { ok: true, verdict: "PASS", stuckProbe: true }, null, { settledNow: false });
   const realNow = Date.now();
-  _setNow(() => realNow + IDEMPOTENCY_STAGE_TTL_MS + 1);
+  _setNow(() => realNow + 2 * IDEMPOTENCY_STAGE_TTL_MS + 1);
   let outcome;
   try {
     outcome = await reconcileStagedEntry(staged.operationId);
