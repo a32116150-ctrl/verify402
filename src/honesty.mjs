@@ -106,7 +106,9 @@ PAID_ROUTE_LIMITS["/preflight/paid"] = {
 export const PAID_ROUTES = Object.keys(PAID_ROUTE_LIMITS);
 
 export function isPaidRoute(path) {
-  return PAID_ROUTES.includes(path);
+  // /assure has no table entry: its answer lists its limits per section. It is
+  // still charged, so its idempotency key must be honoured.
+  return path === "/assure" || PAID_ROUTES.includes(path);
 }
 
 function uniqueNonEmpty(list) {

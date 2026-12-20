@@ -13,7 +13,15 @@
 
 import { HTTPFacilitatorClient, FacilitatorResponseError } from "@x402/core/server";
 
+// The SDK settles once more when the first answer is "pending". If that second
+// answer is a refusal without a transaction ("already used", "duplicate"), the
+// pending transaction would be forgotten and the refusal would read as "never
+// charged". Keep the transaction on it: the payment may have landed.
+const isPending = (r) => r?.errorReason === "settlement_pending" && Boolean(r.transaction);
+
 export class FacilitatorClient extends HTTPFacilitatorClient {
+  #pending = new WeakMap(); // payment payload -> broadcast transaction
+
   async #call(operation, fn) {
     try {
       return await fn();
@@ -35,7 +43,22 @@ export class FacilitatorClient extends HTTPFacilitatorClient {
     return this.#call("verify", () => super.verify(...args));
   }
 
-  async settle(...args) {
-    return this.#call("settle", () => super.settle(...args));
+  async settle(payload, ...rest) {
+    const keep = (outcome) => {
+      if (isPending(outcome)) this.#pending.set(payload, outcome.transaction);
+      else if (outcome && outcome.success !== true && !outcome.transaction && this.#pending.has(payload)) {
+        outcome.transaction = this.#pending.get(payload);
+      }
+    };
+    return this.#call("settle", async () => {
+      try {
+        const result = await super.settle(payload, ...rest);
+        keep(result);
+        return result;
+      } catch (error) {
+        if (error?.name === "SettleError") keep(error);
+        throw error;
+      }
+    });
   }
 }

@@ -336,6 +336,17 @@ export function recordSettlement(key, payload, _companionKey = null, {
   return { responseHash, operationId };
 }
 
+// Is this payment already behind another operation? One payment buys one
+// answer: without this, the same proof sent at once under two keys leaves a
+// second record that the chain would later report as paid.
+export function paymentInUse(ref) {
+  if (!ref) return false;
+  return uniqueEntries().some(({ paymentRef: r }) => r && (
+    (ref.nonce && r.nonce && String(r.nonce).toLowerCase() === String(ref.nonce).toLowerCase()
+      && String(r.payer).toLowerCase() === String(ref.payer).toLowerCase())
+    || (ref.txHash && r.txHash === ref.txHash)));
+}
+
 // Promote a staged record to settled. Called from the x402 `onAfterSettle`
 // hook with the final response body and the facilitator's settle result.
 // Promotion requires ALL of:

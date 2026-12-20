@@ -8,17 +8,26 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID, generateKeyPairSync, sign as edSign } from "node:crypto";
 
 const SELF = fileURLToPath(import.meta.url);
+const { base58 } = await import("../src/solana-payment.mjs");
 
 if (process.argv[2] === "server") {
+  let skew = Number(process.env.ROW_SKEW_MS || 0);
+  const realNow = Date.now;
+  Date.now = () => realNow() + skew; // the whole server clock, both rails
   const { app } = await import("../src/server.mjs");
   const recovery = await import("../src/recovery.mjs");
-  let skew = Number(process.env.ROW_SKEW_MS || 0);
-  recovery._setNow(() => Date.now() + skew);
+  const transfer = await import("../src/transfer-pay.mjs");
+  const { tokenDb } = await import("../src/tokencheck.mjs");
   await recovery.reconcileStagedOnStartup();
-  process.on("message", (m) => { skew = m.skew; process.send({ ack: m.skew }); });
+  process.on("message", async (m) => {
+    if (!m.quote) { skew = m.skew; return process.send({ ack: m.skew }); }
+    const q = await transfer.createQuote({ product: m.quote, priceUsd: "$0.05", chain: "solana", coin: "USDC" });
+    tokenDb().prepare("UPDATE pay_quotes SET status = 'paid', paid_at = ? WHERE id = ?").run(Date.now(), q.id);
+    return process.send({ quote: q.id });
+  });
   const s = app.listen(0, "127.0.0.1", () => process.send({ port: s.address().port }));
 } else {
   await main();
@@ -44,33 +53,53 @@ async function main() {
     landed: new Set(), settleCalls: 0, handlerRuns: 0, chainTime: Math.floor(Date.now() / 1000),
     facilitator: "ok", // ok | refuse | down | settle_fails | lose_landed | lose_pending
     chainDown: false, reads: [], holdHandler: null, holdSettle: null,
+    modeOf: null, // per payment, for the crowd row
+    sol: { sig: null, landed: null, blockhashValid: true, down: false },
   });
   w = fresh();
 
   const facilitator = await listen(async (req, res, body) => {
-    const { nonce, validBefore } = body.paymentPayload?.payload?.authorization ?? {};
+    const payload = body.paymentPayload?.payload ?? {};
+    const network = body.paymentRequirements?.network;
+    const nonce = payload.authorization?.nonce ?? payload.transaction;
+    const validBefore = payload.authorization?.validBefore ?? Infinity;
+    const mode = w.modeOf?.(nonce) ?? w.facilitator;
     if (req.url.endsWith("/supported")) return json(res, { kinds: [
       { x402Version: 2, scheme: "exact", network: `eip155:${A}` },
       { x402Version: 2, scheme: "exact", network: "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", extra: { feePayer: "11111111111111111111111111111111" } },
     ], extensions: [], signers: {} });
-    if (w.facilitator === "down") return req.socket.destroy();
+    if (mode === "down") return req.socket.destroy();
     if (req.url.endsWith("/verify")) {
-      if (w.facilitator === "refuse") return json(res, { isValid: false, invalidReason: "insufficient_funds", payer: PAYER });
-      if (w.landed.has(nonce)) return json(res, { isValid: false, invalidReason: "nonce_already_used", payer: PAYER });
+      if (mode === "verify_garbage") { res.writeHead(200, { "content-type": "text/html" }); return res.end("<html>gateway</html>"); }
+      if (mode === "refuse") return json(res, { isValid: false, invalidReason: "insufficient_funds", payer: PAYER });
+      if (w.landed.has(nonce) || (payload.transaction && (w.sol.landed || !w.sol.blockhashValid))) return json(res, { isValid: false, invalidReason: "nonce_already_used", payer: PAYER });
       if (w.chainTime >= Number(validBefore)) return json(res, { isValid: false, invalidReason: "invalid_exact_evm_payload_authorization_valid_before", payer: PAYER });
       return json(res, { isValid: true, payer: PAYER });
     }
     w.settleCalls += 1;
     if (w.holdSettle) await w.holdSettle;
-    if (w.facilitator === "settle_fails" || w.landed.has(nonce)) return json(res, { success: false, errorReason: "transaction_failed", transaction: "", network: `eip155:${A}`, payer: PAYER });
-    if (w.facilitator !== "lose_pending") w.landed.add(nonce);
-    if (w.facilitator.startsWith("lose")) return req.socket.destroy();
-    return json(res, { success: true, transaction: "0x" + "77".repeat(32), network: `eip155:${A}`, payer: PAYER });
+    if (mode === "settle_fails" || w.landed.has(nonce)) return json(res, { success: false, errorReason: "transaction_failed", transaction: "", network: network, payer: PAYER });
+    const failedOnChain = mode === "reverted";
+    if (mode !== "lose_pending" && !failedOnChain) { w.landed.add(nonce); if (payload.transaction) w.sol.landed = "ok"; }
+    if (mode === "garbage_landed") { res.writeHead(200, { "content-type": "text/html" }); return res.end("<html>gateway</html>"); }
+    if (mode === "error_landed") return json(res, { error: "internal" }, 500);
+    if (mode === "pending_landed") return json(res, { success: false, errorReason: "settlement_pending", transaction: "0x" + "77".repeat(32), network, payer: PAYER });
+    if (failedOnChain) return json(res, { success: false, errorReason: "transaction_failed", transaction: "0x" + "77".repeat(32), network, payer: PAYER });
+    if (mode.startsWith("lose")) return req.socket.destroy();
+    return json(res, { success: true, transaction: "0x" + "77".repeat(32), network: network, payer: PAYER });
   });
   const engine = await listen(async (_req, res) => {
     w.handlerRuns += 1;
     if (w.holdHandler) await w.holdHandler;
-    json(res, { ok: true, verdict: "no_edge", chainId: 1, blockNumber: 1, run: w.handlerRuns });
+    json(res, { ok: true, verdict: "no_edge", chainId: 1, blockNumber: 1, run: w.handlerRuns, quoted: [{ venue: "uniswap-v3", kind: "v3", amountOut: "123" }], unavailable: [], impactPct: 0 });
+  });
+  const solanaRpc = await listen((_req, res, m) => {
+    if (w.sol.down) return json(res, {}, 503);
+    let result = null;
+    if (m.method === "isBlockhashValid") result = { value: w.sol.blockhashValid };
+    if (m.method === "getSignaturesForAddress") result = w.sol.landed ? [{ signature: "txid", blockTime: Math.floor(Date.now() / 1000) }] : [];
+    if (m.method === "getTransaction") result = { transaction: { signatures: ["feePayer", w.sol.sig] }, meta: { err: w.sol.landed === "err" ? { InstructionError: [0, "x"] } : null } };
+    return json(res, { jsonrpc: "2.0", id: m.id, result });
   });
   const rpc = (chain) => listen((_req, res, body) => {
     if (chain === A && w.chainDown) { w.reads.push(chain); return json(res, {}, 503); }
@@ -92,7 +121,8 @@ async function main() {
     X402_MODE: "testnet", TESTNET_DEMO_ENABLED: "1", PREFLIGHT_SECRET: "test-only-secret-test-only-secret",
     RECOVERY_DB_PATH: join(dir, "recovery.sqlite"), FACILITATOR_URL: facilitator,
     VERIFY402_ENGINE_URL: engine, VERIFY402_ENGINE_TOKEN: "test-only",
-    BASE_SEPOLIA_RPC_URL: await rpc(A), ETH_RPC_URL: await rpc(1),
+    BASE_SEPOLIA_RPC_URL: await rpc(A), ETH_RPC_URL: await rpc(1), BASE_RPC_URL: await rpc(8453),
+    SOLANA_RPC_URL: solanaRpc, TOKENCHECK_DB: join(dir, "token.sqlite"),
   };
 
   let child; let base; let log = "";
@@ -109,35 +139,50 @@ async function main() {
   const kill = () => new Promise((resolve) => { child.removeAllListeners("exit"); child.once("exit", resolve); child.kill("SIGKILL"); });
   const restart = async (skew = 0) => { await kill(); await start(skew); };
   const clock = (skew) => new Promise((resolve) => { child.once("message", resolve); child.send({ skew }); });
+  const paidQuote = (product) => new Promise((resolve) => { child.once("message", (m) => resolve(m.quote)); child.send({ quote: product }); });
 
   let BODY; // a new size per row, so no row is served from the measurement cache
   let size = 100000;
-  async function post(headers = {}, body = BODY, opts = {}) {
-    const r = await fetch(`${base}/verify`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), ...opts });
+  async function post(headers = {}, body = BODY, { path = "/verify", ...opts } = {}) {
+    const r = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), ...opts });
     const text = await r.text();
     let b = {};
     try { b = JSON.parse(text); } catch { /* not JSON */ }
     return { status: r.status, b, text, ra: r.headers.get("retry-after"), required: r.headers.get("payment-required") };
   }
-  let offer;
-  async function pay(key = randomUUID(), validFor = 300) {
-    offer ??= JSON.parse(Buffer.from((await post()).required, "base64")).accepts.find((a) => a.network === `eip155:${A}`);
+  const offers = {};
+  async function offerFor(path, network, body = BODY) {
+    return offers[path + network] ??= JSON.parse(Buffer.from((await post({}, body, { path })).required, "base64")).accepts.find((a) => a.network.startsWith(network));
+  }
+  const envelope = (accepted, payload, key) => ({
+    "payment-signature": Buffer.from(JSON.stringify({ x402Version: 2, accepted, payload })).toString("base64"),
+    ...(key ? { "x-idempotency-key": key } : {}),
+  });
+  async function pay(key = randomUUID(), validFor = 300, path = "/verify", body = BODY) {
+    const offer = await offerFor(path, "eip155:", body);
     const validBefore = Math.floor(Date.now() / 1000) + validFor;
     const authorization = { from: PAYER, to: offer.payTo, value: offer.amount, validAfter: "0", validBefore: String(validBefore), nonce: "0x" + randomBytes(32).toString("hex") };
-    const proof = Buffer.from(JSON.stringify({ x402Version: 2, accepted: offer, payload: { signature: "0x" + "22".repeat(65), authorization } })).toString("base64");
-    const headers = { "payment-signature": proof };
-    if (key) headers["x-idempotency-key"] = key;
-    return { headers, key, validBefore, nonce: authorization.nonce };
+    return { headers: envelope(offer, { signature: "0x" + "22".repeat(65), authorization }, key), key, validBefore, nonce: authorization.nonce };
+  }
+  // x402 exact on Solana: fee payer unsigned in slot 0, the payer signed in slot 1.
+  async function paySolana(key = randomUUID()) {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const payer = publicKey.export({ format: "der", type: "spki" }).subarray(-32);
+    const message = Buffer.concat([Buffer.from([0x80, 2, 0, 1, 3]), randomBytes(32), payer, randomBytes(32), randomBytes(32), Buffer.from([1, 2, 2, 0, 1, 4, 3, 1, 2, 3, 0])]);
+    const signature = edSign(null, message, privateKey);
+    const transaction = Buffer.concat([Buffer.from([2]), Buffer.alloc(64), signature, message]).toString("base64");
+    w.sol.sig = base58(signature);
+    return { headers: envelope(await offerFor("/verify", "solana:"), { transaction }, key), key };
   }
   const until = async (ok, what) => {
     for (let i = 0; i < 400; i += 1) { if (await ok()) return; await new Promise((r) => setTimeout(r, 10)); }
     throw new Error(`timed out: ${what}`);
   };
   // Follow 409 + Retry-After until the answer changes (test time, not real seconds).
-  async function follow(headers, rounds = 100) {
+  async function follow(headers, rounds = 100, body = BODY, opts = {}) {
     let r;
     for (let i = 0; i < rounds; i += 1) {
-      r = await post(headers);
+      r = await post(headers, body, opts);
       if (r.status !== 409) return r;
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
@@ -394,6 +439,226 @@ async function main() {
     const seen = new Set();
     for (let i = 0; i < 600; i += 1) seen.add((await post(p.headers)).status);
     eq("answers", [...seen].join(), "409");
+  });
+
+  // ---- Solana, end to end ----------------------------------------------------
+  await row("Solana: paid answer replays, then a fresh 402", async (eq) => {
+    const p = await paySolana();
+    eq("paid call", (await post(p.headers)).status, 200);
+    for (let i = 1; i <= 3; i += 1) eq(`replay ${i}`, (await post(p.headers)).b.recovery?.replayed, true);
+    eq("replay 4", (await post(p.headers)).status, 402); eq("settle calls", w.settleCalls, 1);
+  });
+  for (const [name, landed, want] of [["landed", "ok", 200], ["landed but failed on chain", "err", 402], ["never landed, blockhash expired", null, 402]]) {
+    await row(`Solana: answer lost, ${name}, restart: ${want}`, async (eq) => {
+      const p = await paySolana();
+      w.facilitator = "lose_pending";
+      await post(p.headers);
+      inFlight(eq, "before the restart", await post(p.headers));
+      w.sol.landed = landed; w.sol.blockhashValid = false;
+      await restart(4 * MIN);
+      eq("after restart", (await follow(p.headers)).status, want);
+      eq("settle calls", w.settleCalls, 1); eq("handler runs", w.handlerRuns, 1);
+      if (want === 402) {
+        w.facilitator = "ok"; w.sol.landed = null; w.sol.blockhashValid = true;
+        eq("new payment, same key", (await post((await paySolana(p.key)).headers)).status, 200);
+      }
+    });
+  }
+  await row("Solana: blockhash still valid: 409 and never 402; a late landing returns the answer", async (eq) => {
+    const p = await paySolana();
+    w.facilitator = "lose_pending";
+    await post(p.headers);
+    await restart(4 * MIN);
+    for (let i = 0; i < 5; i += 1) { inFlight(eq, `retry ${i + 1}`, await post(p.headers)); await new Promise((r) => setTimeout(r, 40)); }
+    w.sol.landed = "ok"; await clock(5.1 * MIN);
+    eq("after it landed", (await follow(p.headers)).status, 200);
+  });
+  await row("Solana: chain unreadable: 409, then 503 with no Retry-After", async (eq) => {
+    const p = await paySolana();
+    w.facilitator = "lose_pending"; w.sol.down = true;
+    await post(p.headers);
+    await restart(3 * MIN);
+    let r;
+    for (let t = 3; t <= 12; t += 0.5) {
+      await clock(t * MIN); r = await post(p.headers);
+      if (r.status === 503) break;
+      eq(`minute ${t}`, r.status, 409); await new Promise((res) => setTimeout(res, 40));
+    }
+    eq("status", r.status, 503); eq("code", r.b.code, "payment_unresolved"); eq("Retry-After", r.ra, null);
+  });
+
+  // ---- every paid tool --------------------------------------------------------
+  const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+  const SHIB = "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE";
+  const bodies = {
+    "/safety": (n) => ({ chainId: 1, tokenAddress: SHIB, intendedUsd: n }),
+    "/route": (n) => ({ chainId: 1, tokenIn: "USDC", tokenOut: "WETH", amountIn: `${n}000000` }),
+    "/depth": (n) => ({ chainId: 1, tokenAddress: "WETH", baseSymbol: "USDC", sizesUsd: [100, n] }),
+    "/quotecheck": (n) => ({ chainId: 1, tokenIn: "USDC", tokenOut: "USDT", amountIn: `${n}000000`, quotedOut: `${n - 1}000000` }),
+    "/assure": (n) => ({ chainId: 1, safety: { tokenAddress: SHIB, intendedUsd: n }, route: { tokenIn: "USDC", tokenOut: "WETH", amountIn: `${n}000000` }, quotecheck: { tokenIn: "USDC", tokenOut: "USDT", amountIn: `${n}000000`, quotedOut: `${n - 1}000000` }, depth: { tokenAddress: SHIB, sizesUsd: [100, n] } }),
+    "/preflight/paid": (n) => ({ kind: "transaction", chainId: 8453, from: PAYER, to: USDC, data: `0x095ea7b3${"0".repeat(24)}000000000022d473030f116ddee9f6b43ac78ba3${n.toString(16).padStart(64, "0")}`, value: "0" }),
+  };
+  for (const [path, make] of Object.entries(bodies)) {
+    await row(`${path}: replay, dropped connection with a new signature, and a lost answer`, async (eq) => {
+      const opts = { path };
+      const one = make(size += 1);
+      const p = await pay(randomUUID(), 300, path, one);
+      const first = await post(p.headers, one, opts);
+      eq("paid call", first.status, 200);
+      if (first.status !== 200) eq("why", first.text.slice(0, 200), "");
+      eq("replay", (await post(p.headers, one, opts)).b.recovery?.replayed, true);
+      eq("settle calls", w.settleCalls, 1);
+
+      const two = make(size += 1);
+      const q = await pay(randomUUID(), 300, path, two);
+      const landedBefore = w.landed.size; const runs = w.handlerRuns;
+      let go; const hold = new Promise((r) => { go = r; });
+      if (path === "/preflight/paid") w.holdSettle = hold; else w.holdHandler = hold;
+      const cut = new AbortController();
+      const dropped = post(q.headers, two, { ...opts, signal: cut.signal }).catch(() => "dropped");
+      await until(() => w.handlerRuns > runs || w.settleCalls > 1, "work start");
+      cut.abort(); await dropped; await new Promise((r) => setTimeout(r, 50));
+      const retry = post((await pay(q.key, 300, path, two)).headers, two, opts);
+      await new Promise((r) => setTimeout(r, 100)); go(); await retry;
+      eq("dropped: final answer", (await follow(q.headers, 200, two, opts)).status, 200);
+      eq("dropped: payments landed", w.landed.size - landedBefore, 1);
+
+      w.holdHandler = null; w.holdSettle = null; w.facilitator = "lose_landed";
+      const three = make(size += 1);
+      const l = await pay(randomUUID(), 300, path, three);
+      await post(l.headers, three, opts);
+      await restart(3 * MIN);
+      eq("lost answer", (await follow(l.headers, 100, three, opts)).status, 200);
+    });
+  }
+  for (const path of ["/verify/", "/Verify", "/VERIFY", "//verify", "/verify?x=1"]) {
+    await row(`the same paid call spelled ${path}: the key still protects it`, async (eq) => {
+      const opts = { path };
+      const p = await pay();
+      eq("paid call", (await post(p.headers, BODY, opts)).status, 200);
+      eq("retry, same spelling", (await post(p.headers, BODY, opts)).b.recovery?.replayed, true);
+      eq("retry, plain spelling", (await post(p.headers)).b.recovery?.replayed, true);
+      await post((await pay(p.key)).headers, BODY, opts);
+      eq("payments landed", w.landed.size, 1);
+    });
+  }
+
+  await row("/Assure/ is protected like /assure", async (eq) => {
+    const body = bodies["/assure"](size += 1); const opts = { path: "/Assure/" };
+    const p = await pay(randomUUID(), 300, "/assure", body);
+    eq("paid call", (await post(p.headers, body, opts)).status, 200);
+    eq("retry", (await post(p.headers, body, opts)).b.recovery?.replayed, true);
+    eq("payments landed", w.landed.size, 1);
+  });
+
+  await row("one payment sent under two keys at once: one answer, one charge", async (eq) => {
+    const p = await pay();
+    let go; w.holdHandler = new Promise((r) => { go = r; });
+    const other = { ...p.headers, "x-idempotency-key": randomUUID() };
+    const both = [post(p.headers), post(other)];
+    await until(() => w.handlerRuns === 2, "both started"); go();
+    const got = (await Promise.all(both)).map((r) => r.status).sort().join();
+    eq("answers", got, "200,409"); eq("payments landed", w.landed.size, 1);
+    await clock(5.1 * MIN);
+    const later = [await follow(p.headers), await follow(other)].map((r) => r.status).sort().join();
+    eq("later: the other key still has no answer", later, "200,402");
+  });
+
+  // ---- killed at the worst moments ---------------------------------------------
+  for (const [name, lands, want] of [["and it never lands", false, 402], ["and it lands after the kill", true, 200]]) {
+    await row(`killed while the payment is being sent, ${name}: ${want}, one charge at most`, async (eq) => {
+      const p = await pay();
+      w.holdSettle = new Promise(() => {});
+      const lost = post(p.headers).catch(() => "lost");
+      await until(() => w.settleCalls === 1, "settle start");
+      await restart(); await lost;
+      inFlight(eq, "right after the restart", await post(p.headers));
+      if (lands) w.landed.add(p.nonce); else w.chainTime = p.validBefore;
+      await clock(5.1 * MIN);
+      eq("final answer", (await follow(p.headers)).status, want); eq("settle calls", w.settleCalls, 1);
+    });
+  }
+  await row("killed right after the paid answer was sent: it still replays", async (eq) => {
+    const p = await pay();
+    const first = await post(p.headers);
+    await restart();
+    const r = await post(p.headers);
+    eq("replayed", r.b.recovery?.replayed, true); eq("same answer", r.b.run, first.b.run); eq("settle calls", w.settleCalls, 1);
+  });
+
+  // ---- unclear answers from the payment service ----------------------------------
+  for (const mode of ["garbage_landed", "error_landed", "pending_landed"]) {
+    await row(`payment service ${mode.replace("_", ", but it ")}: 409, then the paid answer, one charge`, async (eq) => {
+      const p = await pay();
+      w.facilitator = mode;
+      const r = await post(p.headers);
+      eq("no verdict before proof", r.b.verdict, undefined);
+      inFlight(eq, "retry", await post(p.headers));
+      inFlight(eq, "new signature", await post((await pay(p.key)).headers));
+      await clock(5.1 * MIN);
+      eq("final answer", (await follow(p.headers)).status, 200); eq("payments landed", w.landed.size, 1);
+    });
+  }
+  await row("Base transaction reverted: 409 while the signature can still be used, then 402", async (eq) => {
+    const p = await pay();
+    w.facilitator = "reverted";
+    await post(p.headers);
+    inFlight(eq, "retry", await post(p.headers));
+    w.chainTime = p.validBefore; await clock(5.1 * MIN);
+    eq("after the window", (await follow(p.headers)).status, 402); eq("payments landed", w.landed.size, 0);
+  });
+  await row("payment check returns garbage: 503 with Retry-After, nothing run", async (eq) => {
+    const p = await pay();
+    w.facilitator = "verify_garbage";
+    const r = await post(p.headers);
+    eq("status", r.status, 503); eq("Retry-After present", r.ra !== null, true); eq("handler runs", w.handlerRuns, 0);
+    w.facilitator = "ok"; eq("same payment later", (await post(p.headers)).status, 200);
+  });
+
+  // ---- a crowd ---------------------------------------------------------------------
+  await row("40 buyers, 5 calls each at once, dropped connections and lost answers: nobody pays twice", async (eq) => {
+    const modes = ["ok", "ok", "lose_landed", "garbage_landed", "settle_fails"];
+    const modeOf = new Map(); w.modeOf = (n) => modeOf.get(n);
+    let tick; w.holdHandler = new Promise((r) => { tick = r; });
+    const buyers = [];
+    for (let i = 0; i < 40; i += 1) {
+      const body = { ...BODY, size: size += 1 }; const key = randomUUID(); const proofs = [];
+      for (let j = 0; j < 3; j += 1) { const p = await pay(key); proofs.push(p); modeOf.set(p.nonce, modes[i % modes.length]); }
+      buyers.push({ body, proofs });
+    }
+    const calls = buyers.flatMap(({ body, proofs }, i) => [0, 1, 2, 0, 1].map((j, n) => {
+      const cut = new AbortController();
+      if ((i + n) % 3 === 0) setTimeout(() => cut.abort(), 30 + n * 15);
+      return post(proofs[j].headers, body, { signal: cut.signal }).catch(() => null);
+    }));
+    setTimeout(tick, 250);
+    const answers = (await Promise.all(calls)).filter(Boolean);
+    eq("unexpected answers", answers.filter((a) => ![200, 402, 409, 502].includes(a.status)).map((a) => `${a.status} ${a.b.code ?? a.b.error}`).slice(0, 3).join(), "");
+    await clock(5.1 * MIN);
+    for (const [i, { body, proofs }] of buyers.entries()) {
+      const charged = proofs.filter((p) => w.landed.has(p.nonce)).length;
+      const failing = modes[i % modes.length] === "settle_fails";
+      const r = await follow(proofs[0].headers, 100, body);
+      const now = proofs.filter((p) => w.landed.has(p.nonce)).length;
+      if (charged > 1 || now > 1 || (!failing && r.status !== 200 && !(charged === 0 && r.status === 402))) eq(`buyer ${i} (${modes[i % modes.length]})`, `${now} charges, answer ${r.status}`, "1 charge, answer 200");
+    }
+  });
+
+  // ---- paid by stablecoin transfer ------------------------------------------------
+  await row("transfer payment, connection dropped: one run at a time, and the payment is not lost", async (eq) => {
+    const h = { "x-payment-quote": await paidQuote("POST /verify") };
+    let go; w.holdHandler = new Promise((r) => { go = r; });
+    const cut = new AbortController();
+    const dropped = post(h, BODY, { signal: cut.signal }).catch(() => "dropped");
+    await until(() => w.handlerRuns === 1, "handler start");
+    cut.abort(); await dropped; await new Promise((r) => setTimeout(r, 100));
+    const retry = post(h, { ...BODY, size: size += 1 });
+    const early = await Promise.race([retry, new Promise((r) => setTimeout(() => r(null), 300))]);
+    go(); await retry;
+    eq("retry during the run", early?.b.error ?? "started a second run", "quote_in_use");
+    const last = await post(h);
+    eq("undelivered answer can still be collected", last.status, 200);
+    eq("then it is used up", (await post(h)).b.error, "quote_used");
   });
 
   await kill();

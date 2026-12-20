@@ -46,7 +46,7 @@ import {
 import {
   IDEMPOTENCY_TTL_MS, IDEMPOTENCY_MAX_REPLAYS,
   recordSettlement, lookupRecovery,
-  reserveRecovery, releaseRecovery,
+  reserveRecovery, releaseRecovery, paymentInUse,
   evidenceBundle, requestHash, expiredRecoveryInfo,
   validateIdempotencyKey,
   reconciliationState, reconcileStagedEntry, reconcileStagedOnStartup,
@@ -114,7 +114,7 @@ import { recordPreflight, recordInspectHost, recordInspectOutcome, recordToolPin
 import {
   HttpError, requestIdMiddleware, sendPublicError, sendClassifiedError, classifyError,
 } from "./errors.mjs";
-import { paidHonesty, honestFailure, unconfiguredVenues, isPaidRoute } from "./honesty.mjs";
+import { paidHonesty, honestFailure, unconfiguredVenues, isPaidRoute, PAID_ROUTES } from "./honesty.mjs";
 import { installConsoleRedaction, logInfo, logWarn, logError } from "./log.mjs";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { rateLimitSubject } from "./rate-limit.mjs";
@@ -590,6 +590,21 @@ enableHostedMode();
 // C-1: the key is the only credential. No payer scope is derived from
 // `x-payment` / `payment-signature`; those headers are unverified at this
 // layer. The settled record's verified payer comes only from the facilitator.
+//
+// The paywall and the router accept /Verify, /verify/ and //verify as /verify,
+// and charge for them. Every check below compares exact paths, so settle the
+// spelling first: otherwise such a call is charged with its key ignored.
+const CHARGED_PATHS = new Set([...PAID_ROUTES, "/assure", "/watch", "/token/report"]);
+app.use((req, res, next) => {
+  if (req.method === "POST") {
+    const path = req.path.replace(/\/{2,}/g, "/").replace(/(.)\/$/, "$1").toLowerCase();
+    if (path !== req.path && CHARGED_PATHS.has(path)) {
+      const query = req.url.indexOf("?");
+      req.url = path + (query < 0 ? "" : req.url.slice(query));
+    }
+  }
+  next();
+});
 app.use((req, res, next) => {
   const rawKey = String(req.get("x-idempotency-key") || req.get("idempotency-key") || "").trim();
   // Scope: paid routes only. Recovery exists to protect a payment, so a free
@@ -956,11 +971,16 @@ function emitPaid(req, res, core) {
     // staged record to SQLite (WAL, synchronous=FULL) right here — before the
     // middleware submits the settlement after this handler returns. If that
     // journaling fails, fail closed: no verdict, no settlement, 503.
+    const paymentRef = paymentRefFromRequest(req, clean);
+    if (paymentInUse(paymentRef)) {
+      return paidFail(req, res, 409, "payment_in_use",
+        "this payment already belongs to a call made with another idempotency key; it was not charged again. Retry with that key, or sign a new payment for a new call");
+    }
     try {
       recordSettlement(req.idempotencyKey, full, null, {
         settledNow: BYPASS_PAYMENT,
         requestHash: bundle.requestHash,
-        paymentRef: paymentRefFromRequest(req, clean),
+        paymentRef,
       });
     } catch (e) {
       if (e instanceof RecoveryStoreError) {
@@ -1228,9 +1248,21 @@ app.use((req, res, next) => {
   transferPay.quoteForUse(id, product).then((r) => {
     if (!r.ok) return res.status(r.status).set("Cache-Control", "no-store").json({ error: r.error, message: r.message });
     req.paidByQuote = r.quote;
+    // Held while the call runs, even if the caller hangs up: otherwise a retry
+    // starts a second run on the same payment. Used up only when a 200 really
+    // went out; an answer nobody received leaves the payment usable.
     let done = false;
-    res.on("finish", () => { done = true; transferPay.finishQuote(id, res.statusCode === 200); });
-    res.on("close", () => { if (!done) transferPay.finishQuote(id, false); });
+    const finish = (used) => { if (!done) { done = true; transferPay.finishQuote(id, used); } };
+    let ended = false;
+    res.on("finish", () => finish(res.statusCode === 200));
+    res.on("close", () => { if (ended) finish(false); });
+    const end = res.end;
+    res.end = function (...args) {
+      ended = true;
+      const out = end.apply(this, args);
+      if (res.destroyed || req.socket?.destroyed) finish(false);
+      return out;
+    };
     next();
   }).catch(next);
 });
