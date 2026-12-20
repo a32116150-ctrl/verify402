@@ -59,7 +59,8 @@ in advance, to a payee you can justify. Otherwise do not pay.
 
 ## Free preflight (verify402)
 
-verify402 checks a payment offer for free, before you sign:
+verify402 checks a payment offer before you sign. The first 10 checks a day are
+free; after that `POST /preflight/paid` runs the same check for $0.01:
 
 ```http
 POST https://vex402.online/preflight

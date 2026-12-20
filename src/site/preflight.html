@@ -77,7 +77,7 @@
           <a class="btn ghost" href="/start">5-minute quickstart</a>
         </div>
         <p class="hero-note">
-          <span><span class="dot"></span>Free · no wallet</span>
+          <span><span class="dot"></span>10 free checks a day · no wallet</span>
           <span>Payments: Base mainnet</span>
           <span>Analysis: mainnet chain data</span>
           <span>Fail-closed</span>
@@ -163,7 +163,7 @@
               </div>
               <label class="try-label" for="preflight-request">Request JSON</label>
               <textarea id="preflight-request" class="try-input" rows="16" maxlength="60000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="preflight-help"></textarea>
-              <p class="try-help" id="preflight-help">This sends the JSON to <code class="inline">POST /preflight</code>. Do not paste private keys or seed phrases. The first call after idle can take ~30s; rate limits apply.</p>
+              <p class="try-help" id="preflight-help">This sends the JSON to <code class="inline">POST /preflight</code>. Do not paste private keys or seed phrases. The first 10 checks a day are free; after that the same check costs $0.01 at <code class="inline">POST /preflight/paid</code>.</p>
               <div class="try-actions">
                 <button class="btn" id="preflight-run" type="submit">Run free check</button>
                 <button class="btn ghost" id="preflight-reset" type="button">Reset sample</button>
@@ -462,7 +462,7 @@
       <div class="steps" style="margin-top:40px">
         <div class="step" data-ui>
           <h3>Call the gate</h3>
-          <p>One request, one verdict, reasons and a receipt. Free, rate-limited, and fail-closed.</p>
+          <p>One request, one verdict, reasons and a receipt. 10 free checks a day, then $0.01 each. Fail-closed.</p>
         </div>
         <div class="step" data-ui>
           <h3>Verify the receipt</h3>
@@ -475,7 +475,7 @@
       </div>
       <div class="callout good" style="margin-top:32px">
         <h3>Why is the gate free?</h3>
-        <p>Because it has to be in the path before every signature. A toll booth there would be a tax on safety. The deep measurements — <b>/verify</b>, <b>/safety</b>, <b>/route</b>, <b>/quotecheck</b>, <b>/depth</b> — remain paid. The gate is the front door, not a replacement for them.</p>
+        <p>Because it has to be in the path before every signature. So the first 10 checks a day cost nothing, and after that the same check is $0.01. The deep measurements — <b>/verify</b>, <b>/safety</b>, <b>/route</b>, <b>/quotecheck</b>, <b>/depth</b> — remain paid. The gate is the front door, not a replacement for them.</p>
       </div>
     </div>
   </section>

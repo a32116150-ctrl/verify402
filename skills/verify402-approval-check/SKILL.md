@@ -12,7 +12,8 @@ Most wallet drains start with one signature: an approval that lets a spender
 move your tokens forever. This skill decodes what a transaction really allows
 and checks it for free before you sign.
 
-`POST https://vex402.online/preflight` · free · no account, no key.
+`POST https://vex402.online/preflight` · 10 free checks a day, then $0.01 at
+`/preflight/paid` · no account, no key.
 
 **The one rule:** never sign an approval you cannot name: which token, which
 spender, how much. If the gate says BLOCK, or you cannot answer those three,

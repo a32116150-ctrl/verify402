@@ -362,7 +362,7 @@
 
     clearResult(false);
     setBusy(true);
-    setStatusEl(target, "Contacting the gate — a cold start can take ~30s.", false);
+    setStatusEl(target, "Contacting the gate…", false);
 
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, 45000) : null;
@@ -398,7 +398,7 @@
     }).catch(function (err) {
       if (timer) clearTimeout(timer);
       if (err && err.name === "AbortError") {
-        setStatusEl(target, "Timed out after 45s. The free host may be waking; try again.", true);
+        setStatusEl(target, "Timed out after 45s with no answer. Try again.", true);
       } else {
         setStatusEl(target, "Network error. Check your connection and try again.", true);
       }

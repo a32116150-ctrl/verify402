@@ -126,8 +126,8 @@
     statuses.forEach(function (s) { s.textContent = "snapshot unavailable"; });
     lists.forEach(function (list) {
       list.innerHTML = '<div class="vrow"><span class="pair">status</span>' +
-        '<span class="verdict warn">cold start</span>' +
-        '<span class="meta">free tier is waking — reload in ~20s</span></div>';
+        '<span class="verdict warn">unavailable</span>' +
+        '<span class="meta">no live reading right now, try again shortly</span></div>';
     });
   }
 

@@ -127,7 +127,7 @@ const PAGE_PAIRS = [
     "This is a canonical x402 payment request: 0.01 USDC on Base mainnet, a known payee, a known resource. Paste it as-is. The analysis reads mainnet chain data; this instance's payment rail is Base mainnet / Solana mainnet.",
   ],
   [
-    "0.01 testnet USDC (6 decimals). Free hosting sleeps: the first call after a pause can take ~30 seconds. This is the free gate: no payment is sent.",
+    "0.01 testnet USDC (6 decimals). This is the free gate: no payment is sent.",
     "0.01 USDC (6 decimals). This is the free gate: no payment is sent.",
   ],
 
