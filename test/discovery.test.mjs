@@ -427,3 +427,15 @@ test("discovery: /preflight ships a browser try-it panel for the free gate", () 
   assert.match(script, /preflight-plain/);
 });
 
+test("discovery: about, contact, privacy and terms exist, are in the sitemap, and are linked from every page", async () => {
+  const { withCanonical } = await import("../src/site-mode.mjs");
+  const server = fs.readFileSync(path.join(ROOT, "src", "server.mjs"), "utf8");
+  const home = withCanonical(fs.readFileSync(path.join(ROOT, "src", "landing.html"), "utf8"), "/");
+  for (const slug of ["about", "contact", "privacy", "terms"]) {
+    const page = fs.readFileSync(path.join(ROOT, "src", "site", `${slug}.html`), "utf8");
+    assert.equal((page.match(/<h1[^>]*>/g) || []).length, 1);
+    assert.ok(page.includes(`<link rel="canonical" href="https://vex402.online/${slug}">`));
+    assert.ok(server.includes(`https://vex402.online/${slug}</loc>`), `sitemap must list /${slug}`);
+    assert.ok(home.split('<footer class="site-foot">')[1].includes(`href="/${slug}"`), `footer must link /${slug}`);
+  }
+});

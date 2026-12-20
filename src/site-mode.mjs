@@ -232,7 +232,7 @@ const MENU_GROUPS = [
   ["Token checks", [["/token", "Token report"], ["/referral", "Rewards: free reports"], ["/pump-fun-rug-checker", "pump.fun rug checker"], ["/honeypot-checker", "Base &amp; BNB honeypot checker"]]],
   ["Tools", [["/inspect", "402 inspector"], ["/directory", "402 directory"], ["/board", "Public board"], ["/live", "Live findings"], ["/activity", "Activity"]]],
   ["Trust", [["/accuracy", "Price accuracy"], ["/proof", "Proof &amp; receipts"], ["/audit", "Payment review"], ["/testers", "Tester kit"]]],
-  ["Project", [["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["/brand", "Brand kit"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
+  ["Project", [["/about", "About"], ["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["/brand", "Brand kit"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
 ];
 
 function isCurrent(href, path) {
@@ -269,8 +269,13 @@ ${menu}
 <script type="module" src="/assets/wallet.js"></script>`;
 }
 
+// Who runs this and how to reach them, in the footer of every page.
+const FOOT_TRUST = '<a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>';
+
 export function withSiteHeader(html, path = "/") {
-  return html.replace(/<header class="site-head">[\s\S]*?<\/header>/, () => siteHeader(path));
+  return html
+    .replace(/<header class="site-head">[\s\S]*?<\/header>/, () => siteHeader(path))
+    .replace('<p class="foot-legal">', `<p class="foot-legal">${FOOT_TRUST}<br><br>`);
 }
 
 export function withCanonical(html, path = "/") {
