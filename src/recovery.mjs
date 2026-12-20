@@ -408,8 +408,8 @@ export function promoteSettlement(body, settlement) {
 //   { pending: true }         another request is already working on it
 //   { conflict: "request_mismatch" } same key, different request content
 //   null                      no key supplied
-// A reservation is released on response finish/close, when the verdict is
-// staged, or when the process restarts. It is not a durable lock.
+// A reservation is released when the server ends the response (never because the
+// caller hung up), when the verdict is staged, or when the process restarts. It is not a durable lock.
 export function reserveRecovery({ key, requestHash: operationRequestHash = null } = {}) {
   if (!key) return null;
   const t = nowFn();

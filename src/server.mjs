@@ -747,9 +747,15 @@ app.use((req, res, next) => {
     }
     if (reservation?.token) {
       req.recoveryReservation = { key, token: reservation.token };
-      const release = () => releaseRecovery(key, reservation.token);
-      res.once("finish", release);
-      res.once("close", release);
+      // Held until the server has finished, not until the caller hangs up: the
+      // handler and the settlement go on after a dropped connection, and a retry
+      // let in meanwhile would run and settle a second time. The paywall ends the
+      // response only after settlement, and by then the record is saved.
+      const end = res.end;
+      res.end = function (...args) {
+        releaseRecovery(key, reservation.token);
+        return end.apply(this, args);
+      };
     }
     // Post-window typed signal: expired verdicts leave a tombstone; a retry
     // now re-measures with the paywall re-armed (no free measures), and the
@@ -1231,7 +1237,31 @@ app.use((req, res, next) => {
 
 // Middleware stays compiled but UNMOUNTED in bypass mode: one loud warning,
 // no protection, and no possibility of the two configs disagreeing.
-if (!BYPASS_PAYMENT) app.use((req, res, next) => (req.paidByQuote ? next() : X402_WALL(req, res, next)));
+if (!BYPASS_PAYMENT) app.use((req, res, next) => {
+  if (req.paidByQuote) return next();
+  // The payment service cannot be reached to check a payment: the middleware
+  // answers a bare 502. Nothing has run or settled for this call yet, so say
+  // that, and that the same payment can be sent again. A 502 after the handler
+  // ran is left alone: there the payment may have settled.
+  let passed = false;
+  const json = res.json;
+  res.json = function (body) {
+    if (!passed && res.statusCode === 502) {
+      logWarn(`payment service unavailable before verification: ${body?.error ?? "no reason"}`);
+      res.status(503).set({ "Retry-After": "5", "Cache-Control": "no-store" });
+      return json.call(this, {
+        error: "payment_service_unavailable",
+        code: "payment_service_unavailable",
+        retry: "same_payment",
+        message: "the payment could not be checked because the payment service is unavailable; this call was not run and not charged. Retry the SAME payment after Retry-After.",
+        requestId: req.requestId,
+        ...honestFailure(req.path, null),
+      });
+    }
+    return json.call(this, body);
+  };
+  return X402_WALL(req, res, (...args) => { passed = true; return next(...args); });
+});
 const X402_WALL = BYPASS_PAYMENT ? null : (
   paymentMiddleware(
     {
