@@ -8,10 +8,11 @@ than implying a budget that does not exist.
 
 ## What sponsorships would cover
 
-verify402 runs on a free-tier deployment today, so sponsorships would go to, in order:
+verify402 runs on its own always-on server, paid for by the operator. Sponsorships
+would go to, in order:
 
-1. **Keeping the free tier up** — `/findings` (free public verdicts) is paid for with
-   effort, not money, but paid tiers would let it stay reachable more reliably.
+1. **Hosting** — the server behind the free routes (`/findings`, and the first 10
+   `/preflight` checks a day) and the paid checks.
 2. **Chain RPC allowances** — every measurement makes real on-chain calls; paid RPC
    tiers raise reliability at volume.
 3. **Protocol work** — time spent answering auditors and maintaining the recovery
