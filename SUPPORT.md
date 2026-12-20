@@ -1,10 +1,10 @@
 # Support verify402
 
 Honest funding state first, because that is how this project reports everything:
-**there is currently no funding of any kind.** The first external payment for the
-service has not happened; the only settlement ever recorded is the operator's own
-testnet transaction (receipts pinned in the README). This file says so rather
-than implying a budget that does not exist.
+**there are no sponsors or donations yet.** The operator pays for everything.
+Outside paid calls, starting with the first two on 19 November 2026 (0.03 USDC
+each), are recorded with their transactions on the
+[proof page](https://vex402.online/proof).
 
 ## What sponsorships would cover
 
