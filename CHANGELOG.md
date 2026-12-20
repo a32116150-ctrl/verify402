@@ -14,8 +14,12 @@ Payment recovery:
 - A call paid by stablecoin transfer and sent with a key now replays its answer.
   Before, its record was never marked paid and ended as `payment_unresolved`.
 - `503 payment_unresolved` carries `unresolved` (operation, charged resource,
-  `stagedAt`, `unresolvedAt`, `lastCheckedAt`, `lastCheckResult`, contact), never comes before the wait stated in the
+  `stagedAt`, `unresolvedAt`, `lastCheckedAt`, `lastCheckResult`,
+  `lastCheckNumber`, `lookupCoveredThrough`, contact), never comes before the wait stated in the
   402, and is no longer final: a later retry asks the chain again.
+- Solana: a listed transaction that the node could not return, or a node that
+  lags, is now "unreadable". Before, it could count as proof that a payment never
+  landed.
 - The 402 names the canonical resource for any accepted spelling of a path.
 
 ## 3.7.0 — 2026-12-18

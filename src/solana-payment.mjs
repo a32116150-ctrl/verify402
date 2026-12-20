@@ -238,34 +238,41 @@ async function rpcCall(rpcUrl, fetchImpl, method, params) {
 
 /**
  * Re-check one staged Solana payment. Returns true (settled), "expired"
- * (definitively not settled), or false (unknown, still inside the window).
+ * (definitively not settled), or { coveredThrough } (not there up to that chain
+ * time in ms, but it can still land).
  * Throws when the chain cannot answer with certainty.
  */
 export async function checkSolanaPayment(ref, {
   rpcUrl,
   fetchImpl = globalThis.fetch,
-  now = Date.now(),
 } = {}) {
   if (!rpcUrl) throw new Error("no Solana RPC configured for this network");
   if (!ref?.payerSigner || !ref?.payerSignature || !ref?.recentBlockhash) {
     throw new Error("Solana payment reference is incomplete");
   }
 
+  // How far this read reaches. Every later read must come from a node at least
+  // this far along (minContextSlot), so one that lags is an error, never an
+  // empty answer. Age is measured on the chain's clock, not on ours.
+  const slot = await rpcCall(rpcUrl, fetchImpl, "getSlot", [{ commitment: "finalized" }]);
+  const coveredThrough = Number(await rpcCall(rpcUrl, fetchImpl, "getBlockTime", [slot])) * 1000;
+  if (!Number.isInteger(slot) || !(coveredThrough > 0)) throw new Error("the Solana node did not say how far it has read");
+
   // Expiry first, then search: if the blockhash is dead at finalized
   // commitment, any landing is already finalized and the search is complete.
-  const oldEnough = Number.isFinite(ref.observedAt) && now - ref.observedAt >= SOLANA_EXPIRY_GRACE_MS;
+  const oldEnough = Number.isFinite(ref.observedAt) && coveredThrough - ref.observedAt >= SOLANA_EXPIRY_GRACE_MS;
   let expired = false;
   if (!ref.durableNonce && oldEnough) {
     const valid = await rpcCall(rpcUrl, fetchImpl, "isBlockhashValid", [
       ref.recentBlockhash,
-      { commitment: "finalized" },
+      { commitment: "finalized", minContextSlot: slot },
     ]);
     expired = valid?.value === false;
   }
 
   const list = await rpcCall(rpcUrl, fetchImpl, "getSignaturesForAddress", [
     ref.payerSigner,
-    { limit: SEARCH_LIMIT, commitment: "finalized" },
+    { limit: SEARCH_LIMIT, commitment: "finalized", minContextSlot: slot },
   ]);
   if (!Array.isArray(list)) throw new Error("unexpected getSignaturesForAddress result");
   const windowStart = Number.isFinite(ref.observedAt) ? Math.floor(ref.observedAt / 1000) - 300 : null;
@@ -276,6 +283,7 @@ export async function checkSolanaPayment(ref, {
     throw new Error("too many recent transactions for this payer to search safely");
   }
 
+  let unread = 0;
   for (const c of candidates) {
     const tx = await rpcCall(rpcUrl, fetchImpl, "getTransaction", [
       c.signature,
@@ -285,13 +293,15 @@ export async function checkSolanaPayment(ref, {
       { encoding: "json", commitment: "finalized", maxSupportedTransactionVersion: SUPPORTED_TX_VERSION },
     ]);
     const sigs = tx?.transaction?.signatures;
-    if (!Array.isArray(sigs) || !sigs.includes(ref.payerSignature)) continue;
+    // Listed but not returned: it could be this payment, so it is not "absent".
+    if (!Array.isArray(sigs)) { unread += 1; continue; }
+    if (!sigs.includes(ref.payerSignature)) continue;
     // Found this exact payment. A failed transaction moved no funds and its
     // signature can never be processed again.
     return tx.meta?.err == null ? true : "expired";
   }
 
-  if (expired && exhaustive) return "expired";
-  if (expired) throw new Error("payer history too long to prove the payment never landed");
-  return false;
+  if (unread) throw new Error("a recent transaction of this payer could not be loaded");
+  if (!exhaustive) throw new Error("payer history too long to prove the payment never landed");
+  return expired ? "expired" : { coveredThrough };
 }

@@ -917,7 +917,9 @@ setRecoveryPaymentChecker(async (ref) => {
   });
   if (used) return true;
   const validBefore = Number(ref.validBefore);
-  return validBefore > 0 && Number(block.timestamp) >= validBefore ? "expired" : false;
+  return validBefore > 0 && Number(block.timestamp) >= validBefore
+    ? "expired"
+    : { coveredThrough: Number(block.timestamp) * 1000 };
 });
 
 // Ed25519 signer for paid answers (VERIFY402_SIGNING_KEY, else an ephemeral key).

@@ -96,6 +96,8 @@ async function main() {
   const solanaRpc = await listen((_req, res, m) => {
     if (w.sol.down) return json(res, {}, 503);
     let result = null;
+    if (m.method === "getSlot") result = 777;
+    if (m.method === "getBlockTime") result = Math.floor(Date.now() / 1000) + (w.sol.blockhashValid ? 0 : 600); // a dead blockhash is an old one
     if (m.method === "isBlockhashValid") result = { value: w.sol.blockhashValid };
     if (m.method === "getSignaturesForAddress") result = w.sol.landed ? [{ signature: "txid", blockTime: Math.floor(Date.now() / 1000) }] : [];
     if (m.method === "getTransaction") result = { transaction: { signatures: ["feePayer", w.sol.sig] }, meta: { err: w.sol.landed === "err" ? { InstructionError: [0, "x"] } : null } };
@@ -417,6 +419,7 @@ async function main() {
     }
     const first = r.b.unresolved ?? {};
     eq("first result", first.lastCheckResult, "unreadable");
+    eq("an unreadable check covered nothing", first.lookupCoveredThrough, null);
     eq("the crossing was itself a check", Date.parse(first.unresolvedAt) - Date.parse(first.lastCheckedAt) < 1000, true);
     // Each retry answers from the record and asks again; read the next answer.
     const recheck = async (t) => {
@@ -425,17 +428,22 @@ async function main() {
     };
     const second = await recheck(14);
     eq("still unreadable", second.lastCheckResult, "unreadable");
+    eq("check number moved", second.lastCheckNumber > first.lastCheckNumber, true);
     eq("last check moved", Date.parse(second.lastCheckedAt) > Date.parse(first.lastCheckedAt), true);
     w.chainDown = false;
     const third = await recheck(16);
     eq("read, not settled", third.lastCheckResult, "not_settled");
+    eq("read up to the chain's own time", third.lookupCoveredThrough, new Date(w.chainTime * 1000).toISOString());
+    eq("check number moved again", third.lastCheckNumber > second.lastCheckNumber, true);
+    const back = await recheck(15); // the server clock steps back a minute
+    eq("the last check never goes back", Date.parse(back.lastCheckedAt) >= Date.parse(third.lastCheckedAt), true);
     eq("last check moved again", Date.parse(third.lastCheckedAt) > Date.parse(second.lastCheckedAt), true);
     eq("crossing unchanged", third.unresolvedAt, first.unresolvedAt);
     await restart(16.2 * MIN);
     eq("survives a restart", (await post(p.headers)).b.unresolved?.lastCheckResult, "not_settled");
     w.landed.add(p.nonce);
     await clock(18 * MIN); await post(p.headers); await new Promise((res) => setTimeout(res, 150));
-    eq("then it lands", (await post(p.headers)).status, 200); eq("settle calls", w.settleCalls, 1);
+    eq("then it lands", (await post(p.headers)).status, 200); eq("settle calls", w.settleCalls, 1); eq("handler runs", w.handlerRuns, 1);
   });
 
   await row("the record names the canonical resource, whatever spelling was paid", async (eq) => {
@@ -547,6 +555,11 @@ async function main() {
       eq(`minute ${t}`, r.status, 409); await new Promise((res) => setTimeout(res, 40));
     }
     eq("status", r.status, 503); eq("code", r.b.code, "payment_unresolved"); eq("Retry-After", r.ra, null);
+    eq("covered nothing", r.b.unresolved?.lookupCoveredThrough, null);
+    w.sol.down = false;
+    await clock(14 * MIN); await post(p.headers); await new Promise((res) => setTimeout(res, 150));
+    const u = (await post(p.headers)).b.unresolved ?? {};
+    eq("chain back", u.lastCheckResult, "not_settled"); eq("covered through chain time", Math.abs(Date.parse(u.lookupCoveredThrough) - Date.now()) < 60_000, true);
   });
 
   // ---- every paid tool --------------------------------------------------------

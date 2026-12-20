@@ -574,6 +574,9 @@ export function lookupRecovery({
           // "Looked and still unknown" is not "nobody has looked since".
           lastCheckedAt: entry.lastCheck ? new Date(entry.lastCheck.at).toISOString() : null,
           lastCheckResult: entry.lastCheck?.result ?? "never_checked",
+          lastCheckNumber: entry.lastCheck?.number ?? 0,
+          // Chain time the last check read up to; null when it read nothing.
+          lookupCoveredThrough: entry.lastCheck?.coveredThrough ? new Date(entry.lastCheck.coveredThrough).toISOString() : null,
         },
       };
     }
@@ -698,7 +701,7 @@ export function expiredRecoveryInfo(key) {
 // The checker is injected (server.mjs wires the viem public client); tests
 // inject a stub. It receives the paymentRef recorded at stage time and
 // resolves true (settled), "expired" (the rail proved it can never settle) or
-// false (not settled yet), or rejects when the check cannot be made.
+// { coveredThrough } (not settled up to that chain time), or rejects when the check cannot be made.
 let paymentChecker = null;
 export function setRecoveryPaymentChecker(fn) {
   paymentChecker = fn;
@@ -846,9 +849,12 @@ function markStuck(entry, reason) {
 }
 
 // When the payment chain was last asked about this operation, and what it said:
-// "unreadable" or "not_settled" (read, but the payment can still land).
-function noteCheck(entry, at, result) {
-  entry.lastCheck = { at, result };
+// "unreadable" or "not_settled" (read, but the payment can still land). Checks
+// of one operation never overlap (`reconciling`), so the number orders them; the
+// time never goes back, even if this server's clock does.
+function noteCheck(entry, at, result, coveredThrough = null) {
+  const last = entry.lastCheck;
+  entry.lastCheck = { number: (last?.number ?? 0) + 1, at: Math.max(at, last?.at ?? 0), result, coveredThrough };
   updateEntry(entry.operationId, entry);
 }
 
@@ -980,7 +986,9 @@ export async function reconcileStagedEntry(operationId) {
       evictEntry(entry.operationId);
       return "expired_safe";
     }
-    noteCheck(entry, nowFn(), "not_settled");
+    // A read that cannot say how far it reached is not evidence of absence.
+    const coveredThrough = answer?.coveredThrough ?? null;
+    noteCheck(entry, nowFn(), coveredThrough ? "not_settled" : "unreadable", coveredThrough);
     return "pending"; // outcome unknown: stays pending, fail closed
   } finally {
     reconciling.delete(operationId);
