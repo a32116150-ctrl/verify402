@@ -159,7 +159,7 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
     if (quotedOut != null && /^\d+$/.test(String(quotedOut))) effects.push(line("receive_expected", quotedOut, tokenOut, { source: "quote", ...onDst }));
     const toSelf = from && lc(decoded.recipient) === lc(from);
     const via = router ? ` on ${router}` : decoded.protocol ? ` via ${decoded.protocol}` : "";
-    const payee = toSelf ? "paid to your wallet" : `paid to ${short(decoded.recipient)}${from ? " (not the signer)" : ""}`;
+    const payee = toSelf ? "paid to your wallet" : decoded.recipientIsSigner && !decoded.recipient ? "paid to the wallet that signs" : `paid to ${short(decoded.recipient)}${from ? " (not the signer)" : ""}`;
     // A bridge with no swap step (decoded.method "bridge") moves one asset across.
     sentence = dstChainId && decoded.method === "bridge"
       ? `Bridge ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} from ${chainLabel(chainId)} to ${chainLabel(dstChainId)}${via}`
@@ -169,7 +169,10 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
       ? `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} on ${chainLabel(chainId)} and bridge it to ${chainLabel(dstChainId)}${via}`
         + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${chainLabel(dstChainId)}, ${payee}.`
         + " Delivery on the destination chain happens after this transaction and is not checked here."
-      : `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)}${via}, ${payee}.`;
+      : `Swap ${decoded.exactOutput ? "up to " : ""}${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)}${via}, ${payee}.`;
+    if (decoded.fees?.length) {
+      sentence += ` That is after a ${(decoded.feeBps / 100).toFixed(2)}% fee to ${[...new Set(decoded.fees.map((f) => short(f.recipient)))].join(", ")}.`;
+    }
     if (decoded.deadline) {
       const mins = Math.round((decoded.deadline * 1000 - now) / 60000);
       if (mins >= 0 && mins < 24 * 60) sentence += ` It must execute within about ${mins} minute${mins === 1 ? "" : "s"}.`;
@@ -185,7 +188,9 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
   }
 
   if (value > 0n && decoded && decoded.action !== "native" && decoded.protocol !== "uniswap-v2-eth-in") {
-    effects.push(line("send", value, NATIVE, { to }));
+    // A native-coin swap already lists its input; show only what is sent on top.
+    const listed = decoded.nativeValueExpected && decoded.nativeAmountIn != null ? BigInt(decoded.nativeAmountIn) : 0n;
+    if (value > listed) effects.push(line("send", value - listed, NATIVE, { to }));
   }
 
   // Network fee, only when the call was simulated for a real signer.
@@ -269,6 +274,13 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, nativeSymbol = 
       case "wide_slippage_floor":
         add(r.code, "The guaranteed minimum is far below the quoted output. Request the quote with a tighter slippage (for example 0.5%).");
         break;
+      case "wide_input_limit":
+        add(r.code, "The transaction may spend much more than the quote said. Rebuild it with a lower input limit (quoted input plus 0.5–1% is typical).");
+        break;
+      case "high_swap_fee":
+        add(r.code, "A large part of this swap goes to a third party as a fee. Confirm you agreed to it, or rebuild the swap without it.");
+        break;
+      case "swap_route_unverified":
       case "quote_not_bound":
       case "unrecognized_calldata":
       case "router_call_not_decoded":

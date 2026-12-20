@@ -88,6 +88,19 @@ function tokenAddress(t) {
   return null;
 }
 
+const PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3";
+const NATIVE_ALIASES = new Set(["0x0000000000000000000000000000000000000000", "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"]);
+
+// Native coin has two conventional addresses. When the decoder names the
+// chain's wrapped token, that counts as the same asset (it converts 1:1).
+function sameToken(a, b, wrapped) {
+  const norm = (t) => {
+    const x = t.toLowerCase();
+    return NATIVE_ALIASES.has(x) || (wrapped && x === wrapped.toLowerCase()) ? "native" : x;
+  };
+  return norm(a) === norm(b);
+}
+
 function rawAmount(v) {
   if (v == null) return null;
   const s = String(v);
@@ -99,10 +112,10 @@ export const DEFAULT_MAX_FLOOR_GAP_BPS = 300;
 /**
  * Compare a decoded swap and its target against a supplied quote. Returns
  * { mismatches, problems: [{code, severity, message}], bound }.
- * Quote shape: spender, input {amount, token}, output {amount, minimumAmount,
+ * Quote shape: spender, input {amount, maximumAmount?, token}, output {amount, minimumAmount,
  * token}, expiresAt (unix seconds). Tokens may be addresses or {address}.
  */
-export function bindQuote(quote, { to, decoded, nowMs, maxFloorGapBps = DEFAULT_MAX_FLOOR_GAP_BPS }) {
+export function bindQuote(quote, { to, decoded, value = null, nowMs, maxFloorGapBps = DEFAULT_MAX_FLOOR_GAP_BPS }) {
   const problems = [];
   const mismatches = [];
   if (!quote || typeof quote !== "object" || Array.isArray(quote)) {
@@ -111,7 +124,9 @@ export function bindQuote(quote, { to, decoded, nowMs, maxFloorGapBps = DEFAULT_
   }
 
   const spender = typeof quote.spender === "string" ? quote.spender.toLowerCase() : null;
-  if (spender && to && spender !== String(to).toLowerCase()) mismatches.push("spender");
+  // The Universal Router is paid through Permit2, so its quotes name either one.
+  const viaPermit2 = spender === PERMIT2 && decoded?.protocol === "uniswap-universal-router";
+  if (spender && to && spender !== String(to).toLowerCase() && !viaPermit2) mismatches.push("spender");
 
   const expiresAt = Number(quote.expiresAt);
   if (Number.isFinite(expiresAt) && expiresAt > 0 && Math.floor(nowMs / 1000) > expiresAt) {
@@ -146,10 +161,33 @@ export function bindQuote(quote, { to, decoded, nowMs, maxFloorGapBps = DEFAULT_
   const qIn = tokenAddress(quote.input?.token);
   const qOut = tokenAddress(quote.output?.token);
   const qAmountIn = rawAmount(quote.input?.amount);
-  if (qIn && decoded.tokenIn && qIn !== decoded.tokenIn.toLowerCase()) mismatches.push("tokenIn");
-  if (qOut && decoded.tokenOut && qOut !== decoded.tokenOut.toLowerCase()) mismatches.push("tokenOut");
-  if (qAmountIn != null && decoded.amountIn != null && qAmountIn !== BigInt(decoded.amountIn)) mismatches.push("amountIn");
-  if (quotedMin != null && quotedMin !== BigInt(decoded.amountOutMinimum)) mismatches.push("minimumAmount");
+  if (qIn && decoded.tokenIn && !sameToken(qIn, decoded.tokenIn, decoded.wrappedNative)) mismatches.push("tokenIn");
+  if (qOut && decoded.tokenOut && !sameToken(qOut, decoded.tokenOut, decoded.wrappedNative)) mismatches.push("tokenOut");
+  // An ETH-in swap has no amount in its calldata: the native value is the amount.
+  const amountIn = decoded.amountIn ?? (decoded.protocol === "uniswap-v2-eth-in" ? value : null);
+  const min = BigInt(decoded.amountOutMinimum);
+  if (decoded.exactOutput) {
+    // The output is fixed and the calldata carries the most that may be paid.
+    const most = BigInt(decoded.amountIn);
+    const quotedMost = rawAmount(quote.input?.maximumAmount);
+    if (quotedMost != null) {
+      if (most > quotedMost) mismatches.push("amountIn");
+    } else if (qAmountIn != null && (most - qAmountIn) * 10_000n > qAmountIn * BigInt(maxFloorGapBps)) {
+      problems.push({
+        code: "wide_input_limit",
+        severity: "caution",
+        message: `the transaction may spend up to ${most}, more than ${(maxFloorGapBps / 100).toFixed(2)}% above the quoted input ${qAmountIn}`,
+      });
+    }
+    const wanted = quotedMin ?? quotedOut;
+    if (wanted != null && min < wanted) mismatches.push("minimumAmount");
+  } else if (qAmountIn != null && amountIn != null && qAmountIn !== BigInt(amountIn)) mismatches.push("amountIn");
+  if (quotedMin != null && !decoded.exactOutput) {
+    // A split or fee-taking batch enforces several rounded minimums, so it may
+    // land one raw unit per step under the quote; more than that is a mismatch.
+    const steps = (decoded.swapSteps ?? 1) + (decoded.fees?.length ?? 0);
+    if (steps > 1 ? min + BigInt(steps) < quotedMin : min !== quotedMin) mismatches.push("minimumAmount");
+  }
 
   if (mismatches.length) {
     problems.push({

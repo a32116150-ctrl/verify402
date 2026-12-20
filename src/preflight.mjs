@@ -40,6 +40,7 @@ import { gateClientFor } from "./measure.mjs";
 import { canonicalStable, sha256Hex } from "./recovery.mjs";
 import { findToken, STABLE } from "./tokens.mjs";
 import { knownRouter, loadRouterPlugins, bindQuote } from "./routers.mjs";
+import { decodeUniswap, isHighFee, uniswapRouter, uniswapRouterName, NATIVE as NATIVE_COIN } from "./uniswap.mjs";
 import { readUpgradeControl, describeUpgradeControl, isSingleKey, UPGRADE_CONTROL_NOT_CHECKED } from "./upgrade-control.mjs";
 import { prepareAdvice, finishAdvice, valueAtRiskUsd } from "./preflight-advice.mjs";
 import { activeAdvisory, advisoryStoreInstalled, ADVISORY_REASON_CODE } from "./advisories.mjs";
@@ -794,6 +795,10 @@ export function decodeCalldata(data) {
       protocol: "uniswap-v2",
       amountIn: args[0].toString(),
       amountOutMinimum: args[1].toString(),
+      tokenIn: args[2][0]?.toLowerCase(),
+      tokenOut: args[2].at(-1)?.toLowerCase(),
+      // Two of these methods pay the output out as native coin.
+      ...(["0x18cbafe5", "0x791ac947"].includes(selector) ? { wrappedNative: args[2].at(-1)?.toLowerCase() } : {}),
       path: args[2].map((a) => a.toLowerCase()),
       recipient: args[3],
       deadline: Number(args[4]),
@@ -806,6 +811,9 @@ export function decodeCalldata(data) {
       protocol: "uniswap-v2-eth-in",
       amountIn: null,
       amountOutMinimum: args[0].toString(),
+      tokenIn: NATIVE_COIN,
+      tokenOut: args[1].at(-1)?.toLowerCase(),
+      wrappedNative: args[1][0]?.toLowerCase(),
       path: args[1].map((a) => a.toLowerCase()),
       recipient: args[2],
       deadline: Number(args[3]),
@@ -885,18 +893,25 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
     }
     // The output must not land on a router contract (same chain, or the bridge's
     // destination chain). A swap/bridge that pays the router strands the funds:
-    // the router is not a wallet the payer controls. knownRouter matches only
-    // plug-in routers, so an ordinary Uniswap recipient=router multicall is untouched.
+    // the router is not a wallet the payer controls. A Uniswap batch may pass
+    // tokens through its router, so its reader reports the final destination.
     if (decoded.recipient) {
       const landChain = decoded.bridge?.destinationChainId ?? chainId;
-      const rcptRouter = landChain != null ? knownRouter(landChain, addr(decoded.recipient)) : null;
+      const uni = landChain != null ? uniswapRouter(landChain, decoded.recipient) : null;
+      const rcptRouter = landChain == null ? null
+        : knownRouter(landChain, addr(decoded.recipient)) ?? (uni ? { name: uniswapRouterName(uni) } : null);
       if (rcptRouter) {
         reasons.push(block("recipient_is_router", `the ${decoded.bridge ? "bridged output is delivered" : "swap output goes"} to the ${rcptRouter.name} router contract (${addr(decoded.recipient)})${decoded.bridge ? ` on chain ${landChain}` : ""}, not a wallet you control; the funds would be stranded`));
       }
     }
     if (decoded.amountIn === "0") reasons.push(caution("zero_amount_in", "the swap amountIn is zero"));
     if (decoded.protocol === "unverified") {
-      reasons.push(caution("swap_route_unverified", "the swap was recognized only by selector; the route and minimum output were not decoded"));
+      reasons.push(caution("swap_route_unverified", decoded.unread
+        ? `this is a Uniswap router call, but not every step could be read (${decoded.unread}); the route and minimum output were not checked`
+        : "the swap was recognized only by selector; the route and minimum output were not decoded"));
+    }
+    if (decoded.feeBps && isHighFee(decoded.feeBps)) {
+      reasons.push(caution("high_swap_fee", `the transaction takes ${(decoded.feeBps / 100).toFixed(2)}% of the swap as a fee to ${[...new Set(decoded.fees.map((f) => f.recipient))].join(", ")}`));
     }
     if (decoded.protocol === "uniswap-v2-eth-in" && value === 0n) {
       reasons.push(block("missing_value", "this ETH-in swap has value 0 and cannot execute"));
@@ -2668,7 +2683,12 @@ async function transactionPreflight(body, { clientFactory, now }) {
     try {
       // A plug-in also gets the chain and the native value, so a router that
       // wraps native coin itself can say whether this call does.
-      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value }) : null) ?? decodeCalldata(data);
+      const uniswap = router || !to ? null : decodeUniswap(data, { chainId, to, from, value });
+      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value }) : null) ?? uniswap ?? decodeCalldata(data);
+      if (uniswap) {
+        decoded.router = { id: "uniswap", name: uniswapRouterName(uniswapRouter(chainId, to)), address: to.toLowerCase() };
+        checked.push("known_router");
+      }
       if (router) {
         decoded.router = { id: router.id, name: router.name, address: router.address };
         // A call to a known router that is not a decoded swap is named as
@@ -2698,6 +2718,7 @@ async function transactionPreflight(body, { clientFactory, now }) {
     if (to) roles.push(["called contract", to]);
     if (decoded?.spender) roles.push(["approved spender", decoded.spender]);
     if (decoded?.recipient) roles.push(["recipient", decoded.recipient]);
+    for (const f of decoded?.fees ?? []) roles.push(["fee recipient", f.recipient]);
     const seen = new Set();
     for (const [role, address] of roles) {
       const key = String(address).toLowerCase();
@@ -2715,7 +2736,7 @@ async function transactionPreflight(body, { clientFactory, now }) {
   // returns both). Binding proves the bytes to be signed are the quoted terms.
   const quoteRaw = body.quote ?? raw.quote;
   if (quoteRaw !== undefined && quoteRaw !== null) {
-    const binding = bindQuote(quoteRaw, { to, decoded, nowMs: now });
+    const binding = bindQuote(quoteRaw, { to, decoded, value, nowMs: now });
     for (const p of binding.problems) {
       reasons.push(p.severity === "block" ? block(p.code, p.message) : caution(p.code, p.message));
     }

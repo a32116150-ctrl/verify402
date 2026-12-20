@@ -37,6 +37,21 @@ what it claims to be?* It never signs or sends a trade.
 | `inspect_402` | Reads a 402 payment challenge without paying: price, token, network, payee, bound resource, and a verdict. |
 | `directory_402` | Lists the public x402 endpoints verify402 watches, with their verdicts and recorded changes. |
 
+**Swaps the free gate reads step by step:** Uniswap V2, V3 and V4 through
+SwapRouter, SwapRouter02 and the Universal Router, batched calls included. It
+follows the funds to the final recipient, the enforced minimum and any fee.
+Pass the `quote` the transaction was built from and a changed token, amount or
+minimum is BLOCK. If one step cannot be read, the answer is CAUTION and names
+that step; it is never PASS.
+
+```json
+{ "kind": "transaction", "from": "0xSigner",
+  "transaction": { "chainId": 8453, "to": "0xRouter", "data": "0x…", "value": "0" },
+  "quote": { "spender": "0xRouter",
+    "input": { "token": "0xTokenIn", "amount": "100000000" },
+    "output": { "token": "0xTokenOut", "amount": "59300000000000000", "minimumAmount": "59000000000000000" } } }
+```
+
 **Paid per call in USDC via x402, no subscription** (the MCP bridge pays on Base; the HTTP API also takes Solana):
 
 | tool | price | what it does |
