@@ -571,6 +571,9 @@ export function lookupRecovery({
           resource: entry.payload?.evidence_bundle?.route ?? null,
           stagedAt: new Date(entry.stagedAt).toISOString(),
           unresolvedAt: entry.stuckAt ? new Date(entry.stuckAt).toISOString() : null,
+          // "Looked and still unknown" is not "nobody has looked since".
+          lastCheckedAt: entry.lastCheck ? new Date(entry.lastCheck.at).toISOString() : null,
+          lastCheckResult: entry.lastCheck?.result ?? "never_checked",
         },
       };
     }
@@ -842,6 +845,13 @@ function markStuck(entry, reason) {
   return entry;
 }
 
+// When the payment chain was last asked about this operation, and what it said:
+// "unreadable" or "not_settled" (read, but the payment can still land).
+function noteCheck(entry, at, result) {
+  entry.lastCheck = { at, result };
+  updateEntry(entry.operationId, entry);
+}
+
 // Typed reconciliation status for the paid routes:
 //   "ok"        the record resolved (settled or definitively expired)
 //   "inflight"  an attempt is running — answer 409 operation_in_flight
@@ -941,6 +951,7 @@ export async function reconcileStagedEntry(operationId) {
       answer = await paymentChecker(ref);
     } catch (e) {
       const reason = e?.message ?? String(e);
+      noteCheck(entry, nowFn(), "unreadable");
       reconcileFailures.set(operationId, reason);
       reconcileAttempts.set(operationId, (reconcileAttempts.get(operationId) || 0) + 1);
       if (!reconcileFirstFailure.has(operationId)) reconcileFirstFailure.set(operationId, t);
@@ -969,6 +980,7 @@ export async function reconcileStagedEntry(operationId) {
       evictEntry(entry.operationId);
       return "expired_safe";
     }
+    noteCheck(entry, nowFn(), "not_settled");
     return "pending"; // outcome unknown: stays pending, fail closed
   } finally {
     reconciling.delete(operationId);

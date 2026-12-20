@@ -14,7 +14,7 @@ Payment recovery:
 - A call paid by stablecoin transfer and sent with a key now replays its answer.
   Before, its record was never marked paid and ended as `payment_unresolved`.
 - `503 payment_unresolved` carries `unresolved` (operation, charged resource,
-  `stagedAt`, `unresolvedAt`, contact), never comes before the wait stated in the
+  `stagedAt`, `unresolvedAt`, `lastCheckedAt`, `lastCheckResult`, contact), never comes before the wait stated in the
   402, and is no longer final: a later retry asks the chain again.
 - The 402 names the canonical resource for any accepted spelling of a path.
 

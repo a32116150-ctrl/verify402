@@ -688,8 +688,9 @@ or any MCP client.
   - **Unresolved payments:** the 402 states the waiting terms before payment
     (`extensions.recovery.info`). If the payment chain still cannot be read after that,
     a retry gets `503 payment_unresolved` with `unresolved: { operationId, resource,
-    stagedAt, unresolvedAt, contact }`: which operation, which charged path, and when it
-    became unresolved. The key stays blocked, and each later retry of the same payment asks
+    stagedAt, unresolvedAt, lastCheckedAt, lastCheckResult, contact }`: which operation,
+    which charged path, when it became unresolved, when the chain was last asked, and what
+    it said (`unreadable`, `not_settled`, or `never_checked` for a payment we cannot look up). The key stays blocked, and each later retry of the same payment asks
     the chain again, so the paid answer is still returned once the chain can be read.
   - **Every charged route honours the key**, including `/watch` and `/token/report`, in any
     path spelling, and for calls paid by stablecoin transfer (`X-Payment-Quote`).

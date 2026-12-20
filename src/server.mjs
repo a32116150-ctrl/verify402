@@ -3599,7 +3599,7 @@ app.get("/info", (_req, res) => {
       internal_error: "500; no provider detail is returned",
       requestId: "Every error carries requestId and the same value in the x-request-id header; server logs use it.",
       settlement: "x402 settlement is cancelled for any response >=400 (the installed @x402/express middleware checks res.statusCode). A 503 means no charge.",
-      payment_unresolved: "503; this ONE operation's settlement outcome cannot be proven. No Retry-After, `retry: same_payment`, reason named. `unresolved` gives the operation, the charged resource, when it was staged and when it became unresolved. A later retry of the SAME payment asks the chain again and can still return the paid answer. It is not a service-health signal: do not fail over or open a circuit breaker.",
+      payment_unresolved: "503; this ONE operation's settlement outcome cannot be proven. No Retry-After, `retry: same_payment`, reason named. `unresolved` gives the operation, the charged resource, when it was staged, when it became unresolved, and when the chain was last asked and what it said. A later retry of the SAME payment asks the chain again and can still return the paid answer. It is not a service-health signal: do not fail over or open a circuit breaker.",
       operation_in_flight: "409; the same idempotency key is still resolving. Retry the SAME payment after Retry-After.",
     },
     readiness: {

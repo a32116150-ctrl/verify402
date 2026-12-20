@@ -405,6 +405,39 @@ async function main() {
     eq("after the chain answers", r.status, 200); eq("handler runs", w.handlerRuns, 1); eq("settle calls", w.settleCalls, 1);
   });
 
+  await row("unresolved: the 503 says when the chain was last asked and what it said; the crossing does not move", async (eq) => {
+    const p = await pay();
+    w.facilitator = "lose_pending"; w.chainDown = true;
+    await post(p.headers);
+    let r;
+    for (let t = 5.5; t <= 12; t += 0.5) {
+      await clock(t * MIN); r = await post(p.headers);
+      if (r.status === 503) break;
+      await new Promise((res) => setTimeout(res, 40));
+    }
+    const first = r.b.unresolved ?? {};
+    eq("first result", first.lastCheckResult, "unreadable");
+    eq("the crossing was itself a check", Date.parse(first.unresolvedAt) - Date.parse(first.lastCheckedAt) < 1000, true);
+    // Each retry answers from the record and asks again; read the next answer.
+    const recheck = async (t) => {
+      await clock(t * MIN); await post(p.headers); await new Promise((res) => setTimeout(res, 150));
+      return (await post(p.headers)).b.unresolved ?? {};
+    };
+    const second = await recheck(14);
+    eq("still unreadable", second.lastCheckResult, "unreadable");
+    eq("last check moved", Date.parse(second.lastCheckedAt) > Date.parse(first.lastCheckedAt), true);
+    w.chainDown = false;
+    const third = await recheck(16);
+    eq("read, not settled", third.lastCheckResult, "not_settled");
+    eq("last check moved again", Date.parse(third.lastCheckedAt) > Date.parse(second.lastCheckedAt), true);
+    eq("crossing unchanged", third.unresolvedAt, first.unresolvedAt);
+    await restart(16.2 * MIN);
+    eq("survives a restart", (await post(p.headers)).b.unresolved?.lastCheckResult, "not_settled");
+    w.landed.add(p.nonce);
+    await clock(18 * MIN); await post(p.headers); await new Promise((res) => setTimeout(res, 150));
+    eq("then it lands", (await post(p.headers)).status, 200); eq("settle calls", w.settleCalls, 1);
+  });
+
   await row("the record names the canonical resource, whatever spelling was paid", async (eq) => {
     const challenge = JSON.parse(Buffer.from((await post({}, BODY, { path: "/Verify/" })).required, "base64"));
     eq("402 resource", new URL(challenge.resource.url).pathname, "/verify");
