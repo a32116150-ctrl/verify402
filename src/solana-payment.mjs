@@ -223,7 +223,13 @@ export const SUPPORTED_TX_VERSION = 1;
 const MAX_CANDIDATES = 50;
 const SEARCH_LIMIT = 200;
 
-async function rpcCall(rpcUrl, fetchImpl, method, params) {
+// Behind one RPC address there are several nodes, some a few slots behind. One
+// that has not reached minContextSlot says so; give it a moment to catch up.
+const NODE_BEHIND = -32016;
+const BEHIND_TRIES = 8;
+const BEHIND_WAIT_MS = 500;
+
+async function rpcCall(rpcUrl, fetchImpl, method, params, tries = BEHIND_TRIES) {
   const res = await fetchImpl(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -232,6 +238,10 @@ async function rpcCall(rpcUrl, fetchImpl, method, params) {
   });
   if (!res.ok) throw new Error(`solana rpc ${method} returned ${res.status}`);
   const body = await res.json();
+  if (body?.error?.code === NODE_BEHIND && tries > 1) {
+    await new Promise((resolve) => setTimeout(resolve, BEHIND_WAIT_MS));
+    return rpcCall(rpcUrl, fetchImpl, method, params, tries - 1);
+  }
   if (body?.error) throw new Error(`solana rpc ${method} error ${body.error.code ?? ""}`.trim());
   return body?.result;
 }

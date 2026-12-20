@@ -182,6 +182,19 @@ test("a listed transaction that cannot be loaded is never called absent", async 
   await assert.rejects(checkSolanaPayment(ref(tx, SOLANA_EXPIRY_GRACE_MS + 1000), { rpcUrl: "x", fetchImpl: rpc.fetchImpl }), /could not be loaded/);
 });
 
+test("a node a few slots behind is asked again; one that never catches up is an error", async () => {
+  const tx = buildTx();
+  const behind = (times) => {
+    const rpc = fakeRpc({ history: recentHistory() });
+    let left = times;
+    return async (url, init) => (JSON.parse(init.body).method === "getSignaturesForAddress" && left-- > 0
+      ? { ok: true, status: 200, json: async () => ({ jsonrpc: "2.0", id: 1, error: { code: -32016, message: "Minimum context slot has not been reached" } }) }
+      : rpc.fetchImpl(url, init));
+  };
+  assert.ok((await checkSolanaPayment(ref(tx, 10_000), { rpcUrl: "x", fetchImpl: behind(2) })).coveredThrough);
+  await assert.rejects(checkSolanaPayment(ref(tx, 10_000), { rpcUrl: "x", fetchImpl: behind(Infinity) }), /-32016/);
+});
+
 test("a node whose chain time is behind cannot prove expiry, whatever our clock says", async () => {
   const tx = buildTx();
   const observed = SOLANA_EXPIRY_GRACE_MS + 1000;
