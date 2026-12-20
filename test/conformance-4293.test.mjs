@@ -564,6 +564,20 @@ async function main() {
     eq("later: the other key still has no answer", later, "200,402");
   });
 
+  await row("the waiting window is stated in the 402, before any payment, and an echo of it is accepted", async (eq) => {
+    const challenge = JSON.parse(Buffer.from((await post()).required, "base64"));
+    const terms = challenge.extensions?.recovery?.info;
+    eq("first chain read", terms?.firstChainReadAfterSeconds, 300);
+    eq("unprovable", terms?.unprovable?.notBeforeSeconds, 600);
+    eq("replays", terms?.maxReplays, 3); eq("replay window", terms?.replayWindowSeconds, 600);
+    const p = await pay();
+    const envelopeWith = (extensions) => ({ ...p.headers, "payment-signature": Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(p.headers["payment-signature"], "base64")), extensions })).toString("base64") });
+    const changed = structuredClone(challenge.extensions); changed.recovery.info.firstChainReadAfterSeconds = 1;
+    eq("changed terms are refused", (await post(envelopeWith(changed))).status, 402);
+    eq("settle calls", w.settleCalls, 0);
+    eq("echoed terms are accepted", (await post(envelopeWith(challenge.extensions))).status, 200);
+  });
+
   // ---- killed at the worst moments ---------------------------------------------
   for (const [name, lands, want] of [["and it never lands", false, 402], ["and it lands after the kill", true, 200]]) {
     await row(`killed while the payment is being sent, ${name}: ${want}, one charge at most`, async (eq) => {

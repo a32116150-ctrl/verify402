@@ -205,6 +205,41 @@ const inFlight = new Map();   // key -> { token, requestHash, at }
 // become replayable: fail closed, not free. Feedback: SameDayDesk trace against
 // cd59b105 (recovery recorded before settlement success), Oct 2026.
 export const IDEMPOTENCY_STAGE_TTL_MS = 5 * 60 * 1000;
+// How long the chain must stay unreadable before an operation is called stuck.
+export const UNREADABLE_LIMIT_MS = 5 * 60 * 1000;
+
+// The waiting terms, stated in the 402 so a buyer reads them BEFORE signing
+// (x402 #4293). Built from the same constants the server runs on, so the terms
+// and the behaviour cannot drift. `info` is static: clients echo it back and the
+// SDK refuses a payment whose echo differs from what was offered.
+export function recoveryTerms() {
+  return {
+    info: {
+      idempotencyHeader: "x-idempotency-key",
+      replayWindowSeconds: IDEMPOTENCY_TTL_MS / 1000,
+      maxReplays: IDEMPOTENCY_MAX_REPLAYS,
+      inFlight: { status: 409, conflict: "operation_in_flight", retryAfterSeconds: 1 },
+      // Without a restart, the payment chain is first read after this long.
+      firstChainReadAfterSeconds: IDEMPOTENCY_STAGE_TTL_MS / 1000,
+      // If the chain cannot be read, the 503 comes no earlier than this, and
+      // only while the caller keeps retrying.
+      unprovable: { status: 503, code: "payment_unresolved", notBeforeSeconds: (IDEMPOTENCY_STAGE_TTL_MS + UNREADABLE_LIMIT_MS) / 1000 },
+    },
+    schema: {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      properties: {
+        idempotencyHeader: { type: "string" },
+        replayWindowSeconds: { type: "integer" },
+        maxReplays: { type: "integer" },
+        inFlight: { type: "object" },
+        firstChainReadAfterSeconds: { type: "integer" },
+        unprovable: { type: "object" },
+      },
+      required: ["idempotencyHeader", "firstChainReadAfterSeconds", "unprovable"],
+    },
+  };
+}
 // `signature` is added to the answer after it is staged (server.mjs sendSigned).
 const PROJECTED_KEYS = ["evidence_bundle", "recovery", "elapsedMs", "cache", "operationId", "signature"];
 
@@ -881,7 +916,7 @@ export async function reconcileStagedEntry(operationId) {
       // escalated to `stuck` (neither side provable, record retained, alarmed).
       const attempts = reconcileAttempts.get(operationId) || 0;
       const sinceFirst = t - (reconcileFirstFailure.get(operationId) || t);
-      if (pastTtl && attempts >= 3 && sinceFirst >= 5 * 60 * 1000) {
+      if (pastTtl && attempts >= 3 && sinceFirst >= UNREADABLE_LIMIT_MS) {
         markStuck(entry, `on-chain reconciliation failed ${attempts} times: ${reason}`);
         return "stuck";
       }

@@ -46,7 +46,7 @@ import {
 import {
   IDEMPOTENCY_TTL_MS, IDEMPOTENCY_MAX_REPLAYS,
   recordSettlement, lookupRecovery,
-  reserveRecovery, releaseRecovery, paymentInUse,
+  reserveRecovery, releaseRecovery, paymentInUse, recoveryTerms,
   evidenceBundle, requestHash, expiredRecoveryInfo,
   validateIdempotencyKey,
   reconciliationState, reconcileStagedEntry, reconcileStagedOnStartup,
@@ -415,6 +415,7 @@ const CONTENT_SECURITY_POLICY = [
 ].join("; ");
 app.use((_req, res, next) => {
   res.set("X-Content-Type-Options", "nosniff");
+  if (MODE === "mainnet") res.set("Strict-Transport-Security", "max-age=31536000");
   res.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.set("X-Frame-Options", "DENY");
   res.set("Content-Security-Policy", CONTENT_SECURITY_POLICY);
@@ -1267,6 +1268,14 @@ app.use((req, res, next) => {
   }).catch(next);
 });
 
+// Every route that honours an idempotency key states the waiting terms in its 402.
+function withRecoveryTerms(routes) {
+  for (const [route, config] of Object.entries(routes)) {
+    if (isPaidRoute(route.split(" ")[1])) config.extensions = { ...config.extensions, recovery: recoveryTerms() };
+  }
+  return routes;
+}
+
 // Middleware stays compiled but UNMOUNTED in bypass mode: one loud warning,
 // no protection, and no possibility of the two configs disagreeing.
 if (!BYPASS_PAYMENT) app.use((req, res, next) => {
@@ -1296,7 +1305,7 @@ if (!BYPASS_PAYMENT) app.use((req, res, next) => {
 });
 const X402_WALL = BYPASS_PAYMENT ? null : (
   paymentMiddleware(
-    {
+    withRecoveryTerms({
       "POST /verify": {
         accepts: accepts(PRICE),
         iconUrl: "https://vex402.online/logo-400.png",
@@ -1623,7 +1632,7 @@ const X402_WALL = BYPASS_PAYMENT ? null : (
           }),
         },
       },
-    },
+    }),
     registerRecoveryHooks(
       new x402ResourceServer(facilitatorClient)
         .register(NETWORKS.evm, new ExactEvmScheme())
@@ -1706,6 +1715,18 @@ app.get(["/.well-known/agent-registration.json", "/.well-known/agent-card.json"]
 // listings. The token itself stays in ~/.config/verify402/ (mode 600).
 app.get("/.well-known/402index-verify.txt", (_req, res) => {
   res.type("text/plain").send("83f1c578d78d2b9645a4640bcc77939bdfbae84a86b7798d4d753e18085f3b14");
+});
+
+// How to report a security problem (RFC 9116). Same channel as SECURITY.md.
+app.get("/.well-known/security.txt", (_req, res) => {
+  res.type("text/plain").send([
+    "Contact: https://github.com/a32116150-ctrl/verify402/security/advisories/new",
+    "Expires: 2027-12-01T00:00:00.000Z",
+    "Preferred-Languages: en",
+    "Canonical: https://vex402.online/.well-known/security.txt",
+    "Policy: https://github.com/a32116150-ctrl/verify402/blob/master/SECURITY.md",
+    "",
+  ].join("\n"));
 });
 
 // Public key for the Ed25519 signature on every paid answer (src/signing.mjs).
