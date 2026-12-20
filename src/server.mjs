@@ -3257,7 +3257,8 @@ app.get("/", (req, res) => {
     [
       "verify402 - a machine-payable truth service",
       "",
-      "  POST /preflight free               should I sign this payment or transaction? (gate)",
+      `  POST /preflight free, ${FREE_GATE_DAILY_LIMIT} a day     should I sign this payment or transaction? (gate)`,
+      `  POST /preflight/paid ${PRICE_DEFAULTS.preflightPaid} per call   the same gate, once the free checks of the day are used`,
       "  POST /preflight/verify free        verify a preflight receipt (HMAC + expiry)",
       "  POST /inspect  free                read an x402 402 challenge and preflight it (no wallet)",
       "  GET  /directory.json free          watched public x402 endpoints + changes",
@@ -3279,7 +3280,7 @@ app.get("/", (req, res) => {
       "  GET  /.well-known/agent-registration.json   free   agent identity file",
       "",
       "Call a paid route with no payment to receive HTTP 402 and payment instructions.",
-      "Preflight is free and fail-closed: if the chain cannot be read, it returns 503 and no receipt.",
+      "Preflight is fail-closed: if the chain cannot be read, it returns 503 and no receipt.",
       "Send x-idempotency-key on the first call: within 10 min a retry of a paid call",
       "replays the SAME verdict with no second charge (3 replays max). Use crypto.randomUUID();",
       "weak keys are rejected with 400 weak_idempotency_key. The key is a secret: a leaked key",
