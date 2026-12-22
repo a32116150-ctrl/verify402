@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "What a pre-signing gate can check — and what it can’t", "description": "The checklist a gate can run on an agent payment or approval, and the things it must say it does not know.", "datePublished": "2026-10-25", "dateModified": "2026-10-25", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/what-a-pre-signing-gate-can-check", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,74 +72,94 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Scope · 8 min read · Oct 25, 2026</p>
-    <h1>What a pre-signing gate can check — and what it can't.</h1>
-    <p class="lead">A gate is useful only if its boundary is honest. Here is the checklist it can run against an intent, and the list of things it must say it does not know.</p>
+  <div class="post-top">
+    <div>
+      <h1>What a pre-signing gate can check — and what it can't.</h1>
+      <p class="lead">A gate is useful only if its boundary is honest. Here is the checklist it can run against an intent, and the list of things it must say it does not know.</p>
+      <p class="when"><a href="/blog#safety">Payment safety</a>, <time datetime="2026-10-25">Oct 25, 2026</time>, 8 min read</p>
+    </div>
+    <svg class="cover paper" viewBox="0 0 480 300" role="img" aria-label="Six things the gate checks and six it does not."><rect x="0" y="0" width="240" height="300" fill="#c9f24d" /><text x="34" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Checked</text><text x="268" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Not checked</text><path d="M36 82L41.6 87.6L50 76.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="89" font-size="18" fill="#10110d" text-anchor="start">Payment</text><path d="M269 82L285 82" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="89" font-size="18" fill="#10110d" text-anchor="start">Honest seller</text><path d="M36 116L41.6 121.6L50 110.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="123" font-size="18" fill="#10110d" text-anchor="start">Your limits</text><path d="M269 116L285 116" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="123" font-size="18" fill="#10110d" text-anchor="start">Agent’s goal</text><path d="M36 150L41.6 155.6L50 144.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="157" font-size="18" fill="#10110d" text-anchor="start">Calldata</text><path d="M269 150L285 150" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="157" font-size="18" fill="#10110d" text-anchor="start">Later changes</text><path d="M36 184L41.6 189.6L50 178.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="191" font-size="18" fill="#10110d" text-anchor="start">Freshness</text><path d="M269 184L285 184" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="191" font-size="18" fill="#10110d" text-anchor="start">Delivery</text><path d="M36 218L41.6 223.6L50 212.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="225" font-size="18" fill="#10110d" text-anchor="start">Repeat spend</text><path d="M269 218L285 218" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="225" font-size="18" fill="#10110d" text-anchor="start">Profit</text><path d="M36 252L41.6 257.6L50 246.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="259" font-size="18" fill="#10110d" text-anchor="start">Receipt</text><path d="M269 252L285 252" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="259" font-size="18" fill="#10110d" text-anchor="start">Unset limits</text></svg>
   </div>
 
-  <article class="wrap prose">
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#what-it-can-check">What it can check</a>
+      <a href="#what-it-cannot-check">What it cannot check</a>
+      <a href="#why-a-scoped-pass-is-stronger-than-a-green-check">Why a scoped PASS is stronger than a green check</a>
+      <a href="#try-it-on-an-intent-you-would-actually-sign">Try it on an intent you would actually sign</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>It can check the payment, your limits, the transaction data and how fresh the reading is.</li>
+        <li>It can’t tell you the seller is honest, the goods will arrive or the trade will pay.</li>
+        <li>A useful answer names both lists.</li>
+      </ul>
+    </div>
+
+
     <p>An agent with a wallet does not fail the way a human does. It does not get nervous, ask a friend, or notice that the address looks wrong. It builds an intent, signs it, and the chain executes. By the time a dashboard shows the result, the money has moved.</p>
 
     <p>A <b>pre-signing gate</b> inserts one step before that signature: take the exact intent, check it against the chain and a caller-supplied policy, return a verdict, and issue a receipt. The point is not to predict whether the trade is profitable. The point is to catch the class of mistakes that are visible <i>before</i> signing and expensive <i>after</i>.</p>
 
     <p>That class is narrower than a security audit and wider than a wallet warning. Being precise about the boundary is the whole product.</p>
 
-    <h2>What it can check</h2>
+    <h2 id="what-it-can-check">What it can check</h2>
 
-    <h3>1. The shape of the payment</h3>
+    <h3 id="the-shape-of-the-payment" class="step-h"><span>1</span>The shape of the payment</h3>
     <p>For an x402 payment request, the gate can check the scheme, the CAIP-2 network, the asset contract, the raw amount, the <code>payTo</code> address, the resource URL, the timeout, and the authorization window. A swapped payee, a lookalike asset, the wrong chain, or an amount that exceeds the caller's cap is a reason to stop — not a reason to ask the model to try again.</p>
 
     <p>The amount is read in raw units. On a six-decimal stablecoin, <code>10000</code> is 0.01, not 10,000. That distinction alone has ended more agent demos than any exploit.</p>
 
-    <h3>2. The caller's policy</h3>
+    <h3 id="the-callers-policy" class="step-h"><span>2</span>The caller's policy</h3>
     <p>A verdict without a policy is just an opinion about the chain. The caller can supply a maximum amount, allowed networks and assets, allowed payees, allowed resource hosts, an expiry, and a rule against unlimited approvals. The gate checks the intent against those rules and names which one failed.</p>
 
     <p>If the caller never supplies a limit, the gate cannot enforce it. "It stayed under my cap" is only meaningful when the cap was part of the request.</p>
 
-    <h3>3. The calldata</h3>
+    <h3 id="the-calldata" class="step-h"><span>3</span>The calldata</h3>
     <p>For an EVM transaction, the gate decodes <code>transfer</code>, <code>approve</code>, <code>transferFrom</code>, <code>permit</code>, and common V2/V3 swap selectors. It can flag an unlimited approval, an unknown spender, a swap deadline that has passed, a zero minimum output, or an output recipient that is not the signer. When a <code>from</code> address is supplied, it simulates the call from that wallet at the current block.</p>
 
     <p>This is EVM-only today (Ethereum, Arbitrum, Base). It is not a general transaction interpreter, and it does not know what an arbitrary contract will do after the call returns.</p>
 
-    <h3>4. Freshness</h3>
+    <h3 id="freshness" class="step-h"><span>4</span>Freshness</h3>
     <p>Chain state expires. A quote, a balance, or an allowance read at an old block can be true and useless at the same time. The gate pins a block, reports its age, and treats stale state as a reason rather than a silent pass.</p>
 
-    <h3>5. The obligation, when the caller supplies one</h3>
+    <h3 id="the-obligation-when-the-caller-supplies-one" class="step-h"><span>5</span>The obligation, when the caller supplies one</h3>
     <p>If the caller provides an idempotency key and an obligation policy, the gate can check a settled key and a cumulative spend or grant against the stated limit. That turns "I already paid this" and "this would exceed the budget" into explicit reasons instead of assumptions held in the agent's prompt.</p>
 
-    <h3>6. The receipt itself</h3>
+    <h3 id="the-receipt-itself" class="step-h"><span>6</span>The receipt itself</h3>
     <p>Every response carries a short-lived HMAC-signed receipt. It binds the normalized intent, the original request, the block, and the expiry. A second endpoint can verify the signature and both bindings without another chain call. An executor can require a valid receipt before it calls the signer.</p>
 
-    <h2>What it cannot check</h2>
+    <h2 id="what-it-cannot-check">What it cannot check</h2>
 
     <p>This list is not a disclaimer at the bottom of the page. It is part of every response, under <code>notChecked</code>, because a PASS without scope is a blank check.</p>
 
-    <ul>
-      <li><b>Whether the payee is honest, or owns the wallet.</b> A matching address is not a reputation score. A payout allowlist is a list the caller chose; a signed manifest is a stronger binding, but neither proves the counterparty will deliver.</li>
-      <li><b>Whether the agent's goal is legitimate.</b> Prompt injection, a manipulated plan, or a user who was tricked upstream can produce a perfectly well-formed intent. The gate checks the intent, not the reasoning that produced it.</li>
-      <li><b>What the contract does after the payment.</b> An upgradeable proxy, a hook, or a transfer restriction can change the outcome after a valid call. The gate can simulate the call; it cannot audit the contract.</li>
-      <li><b>Whether an off-chain resource will be delivered.</b> A resource URL can be bound to the receipt. The content behind it is still an off-chain promise.</li>
-      <li><b>Whether the trade is profitable.</b> That is a measurement question, handled by the paid checks, and even those return a verdict at a block — not a forecast.</li>
-      <li><b>A limit the caller never supplied.</b> The gate is not a mind reader. Policy is an input, not a guess.</li>
+    <ul class="terms">
+      <li><b>Whether the payee is honest, or owns the wallet</b><span>A matching address is not a reputation score. A payout allowlist is a list the caller chose; a signed manifest is a stronger binding, but neither proves the counterparty will deliver.</span></li>
+      <li><b>Whether the agent's goal is legitimate</b><span>Prompt injection, a manipulated plan, or a user who was tricked upstream can produce a perfectly well-formed intent. The gate checks the intent, not the reasoning that produced it.</span></li>
+      <li><b>What the contract does after the payment</b><span>An upgradeable proxy, a hook, or a transfer restriction can change the outcome after a valid call. The gate can simulate the call; it cannot audit the contract.</span></li>
+      <li><b>Whether an off-chain resource will be delivered</b><span>A resource URL can be bound to the receipt. The content behind it is still an off-chain promise.</span></li>
+      <li><b>Whether the trade is profitable</b><span>That is a measurement question, handled by the paid checks, and even those return a verdict at a block — not a forecast.</span></li>
+      <li><b>A limit the caller never supplied</b><span>The gate is not a mind reader. Policy is an input, not a guess.</span></li>
     </ul>
 
     <p>A gate that claimed all of this would be lying. A gate that names the boundary is useful, because the operator can see exactly which decision is still theirs.</p>
 
-    <h2>Why a scoped PASS is stronger than a green check</h2>
+    <h2 id="why-a-scoped-pass-is-stronger-than-a-green-check">Why a scoped PASS is stronger than a green check</h2>
 
     <p>"Safe" is not a testable claim. "At block N, with this policy, these checks ran, these did not, and the receipt is bound to this intent" is testable. It can be verified, disputed, and re-run. It can also be wrong in a way that produces a useful bug report.</p>
 
     <p>That is the design goal: make the failure falsifiable. A false PASS — an intent the gate allowed that the operator believes is unsafe — is the only finding that matters. A false BLOCK is annoying; a false PASS is the reason the gate exists.</p>
 
-    <h2>Try it on an intent you would actually sign</h2>
+    <h2 id="try-it-on-an-intent-you-would-actually-sign">Try it on an intent you would actually sign</h2>
 
     <p>The free gate is read-only. It does not connect a wallet, move funds, or require an account. The public demo settles testnet payments only; analysis reads mainnet chain data.</p>
 
     <p>If you build agents that sign, send three intents: one you expect to pass, one you are unsure about, and one you think should be blocked. I will run them and reply with the raw verdict, the reason codes, and the <code>notChecked</code> list — including where the gate disagrees with you.</p>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>Bring three intents.</h2>
       <p>One expected PASS, one uncertain, one expected BLOCK. No wallet, no payment, no signup. Redact anything sensitive.</p>
       <div class="btn-row">
@@ -146,8 +168,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Next: <a class="textlink" href="/blog/a-receipt-is-a-falsifiable-record">A receipt is not a guarantee. It's a falsifiable record.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/three-ways-a-paid-x402-call-goes-wrong" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M40 62L40 276" stroke="#10110d" stroke-width="4" fill="none" /><path d="M440 62L440 276" stroke="#10110d" stroke-width="4" fill="none" /><text x="40" y="44" font-size="20" fill="#10110d" text-anchor="start">Buyer</text><text x="440" y="44" font-size="20" fill="#10110d" text-anchor="end">Seller</text><text x="240" y="86" font-size="19" fill="#10110d" text-anchor="middle">pays once</text><path d="M48 98L428 98" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 90L432 98L419 106" stroke="#10110d" stroke-width="3" fill="none"/><text x="340" y="140" font-size="19" fill="#c73822" text-anchor="middle">answer lost</text><path d="M432 152L254 152" stroke="#c73822" stroke-width="3" fill="none" /><path d="M228 144L244 160M244 144L228 160" stroke="#c73822" stroke-width="4" fill="none"/><text x="240" y="194" font-size="19" fill="#10110d" text-anchor="middle">asks again</text><path d="M48 206L428 206" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 198L432 206L419 214" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="248" font-size="19" fill="#10110d" text-anchor="middle">same answer, no second charge</text><path d="M432 260L52 260" stroke="#10110d" stroke-width="3" fill="none" /><path d="M61 252L48 260L61 268" stroke="#10110d" stroke-width="3" fill="none"/></svg>
+          <h3>Three ways a paid x402 call can fail the buyer, and how we protect against them</h3>
+          <p>A lost reply, a payment on another network, a blockchain that can’t be read. What happens to the money in each case.</p>
+          <p class="when"><time datetime="2026-12-18">Dec 18, 2026</time>, 4 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/x402-attack-shapes" data-topic="safety">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="40" width="400" height="62" fill="#efefec" /><text x="60" y="78" font-size="21" fill="#10110d" text-anchor="start">Overcharge</text><text x="422" y="79" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text><rect x="40" y="118" width="400" height="62" fill="#33352b" /><text x="60" y="156" font-size="21" fill="#efefec" text-anchor="start">Solana approval</text><text x="422" y="157" font-size="26" fill="#efefec" text-anchor="end" class="big">not seen</text><rect x="40" y="196" width="400" height="62" fill="#efefec" /><text x="60" y="234" font-size="21" fill="#10110d" text-anchor="start">Wrong sign-in site</text><text x="422" y="235" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text></svg>
+          <h3>What a pre-signing gate can see in three x402 attack shapes</h3>
+          <p>An overcharge, a token approval accepted as payment, and a sign-in from the wrong site. What the gate caught and what it missed.</p>
+          <p class="when"><time datetime="2026-11-23">Nov 23, 2026</time>, 6 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/a-receipt-is-a-falsifiable-record" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M28 40H224V236L215.8 244L207.7 236L199.5 244L191.3 236L183.2 244L175.0 236L166.8 244L158.7 236L150.5 244L142.3 236L134.2 244L126.0 236L117.8 244L109.7 236L101.5 244L93.3 236L85.2 244L77.0 236L68.8 244L60.7 236L52.5 244L44.3 236L36.2 244L28.0 236Z" fill="#efefec"/><text x="46" y="72" font-size="20" fill="#10110d" text-anchor="start" class="big">Receipt</text><text x="46" y="124" font-size="44" fill="#10110d" text-anchor="start" class="big">0.01</text><text x="46" y="164" font-size="17" fill="#494c42" text-anchor="start">One block</text><text x="46" y="192" font-size="17" fill="#494c42" text-anchor="start">Expires in 90 s</text><text x="46" y="220" font-size="17" fill="#494c42" text-anchor="start">Signed</text><text x="240" y="146" font-size="44" fill="#c73822" text-anchor="middle" class="big">≠</text><rect x="258" y="40" width="194" height="204" fill="#10110d" /><text x="276" y="72" font-size="20" fill="#efefec" text-anchor="start" class="big">About to sign</text><text x="276" y="124" font-size="44" fill="#efefec" text-anchor="start" class="big">100</text><text x="276" y="164" font-size="17" fill="#8d9084" text-anchor="start">Different payee</text><text x="276" y="220" font-size="20" fill="#ff7a66" text-anchor="start">Refused</text></svg>
+          <h3>A receipt is not a guarantee. It's a falsifiable record</h3>
+          <p>What a receipt has to contain before a stranger can use it to prove you right or wrong.</p>
+          <p class="when"><time datetime="2026-10-25">Oct 25, 2026</time>, 7 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -192,5 +240,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

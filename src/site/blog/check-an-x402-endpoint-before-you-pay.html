@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Check an x402 endpoint before you pay it", "description": "A 402 is a price tag, not a receipt. The six fields that decide what you sign, and a free way to check any endpoint without a wallet.", "datePublished": "2026-11-13", "dateModified": "2026-11-13", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/check-an-x402-endpoint-before-you-pay", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,55 +72,78 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">x402 · 8 min read · Nov 13, 2026</p>
-    <h1>Check an x402 endpoint before you pay it.</h1>
-    <p class="lead">A 402 is a price tag, not a receipt. Six fields decide what you are about to sign, and one of them is usually the one nobody reads.</p>
+  <div class="post-top">
+    <div>
+      <h1>Check an x402 endpoint before you pay it.</h1>
+      <p class="lead">A 402 is a price tag, not a receipt. Six fields decide what you are about to sign, and one of them is usually the one nobody reads.</p>
+      <p class="when"><a href="/blog#how">How to</a>, <time datetime="2026-11-13">Nov 13, 2026</time>, 8 min read</p>
+    </div>
+    <svg class="cover lime" viewBox="0 0 480 300" role="img" aria-label="A price tag listing six fields: network, asset, amount, payTo, resource, timeout."><g transform="rotate(-3 240 150)"><path d="M40 150L112 42H438V258H112Z" fill="#efefec"/><circle cx="92" cy="150" r="13" fill="#c9f24d"/><text x="140" y="92" font-size="46" fill="#10110d" text-anchor="start" class="big">402</text><rect x="140" y="118" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="168" y="133" font-size="18" fill="#10110d" text-anchor="start">network</text><rect x="288" y="118" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="316" y="133" font-size="18" fill="#10110d" text-anchor="start">asset</text><rect x="140" y="160" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="168" y="175" font-size="18" fill="#10110d" text-anchor="start">amount</text><rect x="288" y="160" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="316" y="175" font-size="18" fill="#10110d" text-anchor="start">payTo</text><rect x="140" y="202" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="168" y="217" font-size="18" fill="#10110d" text-anchor="start">resource</text><rect x="288" y="202" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="316" y="217" font-size="18" fill="#10110d" text-anchor="start">timeout</text></g></svg>
   </div>
 
-  <article class="wrap prose">
-    <p>When an agent calls a paid endpoint, the first answer is a <code class="inline">402</code>. The agent reads a price, signs an authorization, and retries. Somewhere between "read a price" and "sign" there is a small set of fields that decide who gets the money, in which token, on which chain, for which URL.</p>
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#the-402-is-structured-read-the-structure">The 402 is structured. Read the structure.</a>
+      <a href="#the-checks-in-the-order-that-matters">The checks, in the order that matters</a>
+      <a href="#ten-seconds-no-wallet">Ten seconds, no wallet</a>
+      <a href="#what-a-failure-looks-like">What a failure looks like</a>
+      <a href="#what-it-will-not-tell-you">What it will not tell you</a>
+      <a href="#the-one-rule">The one rule</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>Six fields decide who gets paid, how much, in what, and for what.</li>
+        <li>Compare them with what you meant to buy, not with what the model repeated back.</li>
+        <li>You can read any public 402 for free, with no wallet and no account.</li>
+      </ul>
+    </div>
+
+
+    <p>When an agent calls a paid endpoint, the first answer is a <code>402</code>. The agent reads a price, signs an authorization, and retries. Somewhere between "read a price" and "sign" there is a small set of fields that decide who gets the money, in which token, on which chain, for which URL.</p>
 
     <p>Most integrations skip them. The client library picks the first acceptable requirement and pays. That works until the first acceptable requirement is not the one you meant.</p>
 
-    <h2>The 402 is structured. Read the structure.</h2>
+    <h2 id="the-402-is-structured-read-the-structure">The 402 is structured. Read the structure.</h2>
 
-    <p>An x402 v2 challenge carries an <code class="inline">accepts</code> array. Each entry is an offer, and each offer has the same fields:</p>
+    <p>An x402 v2 challenge carries an <code>accepts</code> array. Each entry is an offer, and each offer has the same fields:</p>
 
-    <ul>
-      <li><b>network</b> — CAIP-2, for example <code class="inline">eip155:8453</code> for Base or <code class="inline">eip155:84532</code> for Base Sepolia.</li>
-      <li><b>asset</b> — the token contract or mint that moves.</li>
-      <li><b>amount</b> — raw units as a string. <code class="inline">50000</code> at six decimals is $0.05.</li>
-      <li><b>payTo</b> — the address that receives.</li>
-      <li><b>resource</b> — the URL this payment is bound to.</li>
-      <li><b>maxTimeoutSeconds</b> — how long the authorization stays valid.</li>
+    <ul class="terms">
+      <li><b>network</b><span>CAIP-2, for example <code>eip155:8453</code> for Base or <code>eip155:84532</code> for Base Sepolia.</span></li>
+      <li><b>asset</b><span>The token contract or mint that moves.</span></li>
+      <li><b>amount</b><span>Raw units as a string. <code>50000</code> at six decimals is $0.05.</span></li>
+      <li><b>payTo</b><span>The address that receives.</span></li>
+      <li><b>resource</b><span>The URL this payment is bound to.</span></li>
+      <li><b>maxTimeoutSeconds</b><span>How long the authorization stays valid.</span></li>
     </ul>
 
-    <p>Two more fields matter operationally: <code class="inline">scheme</code>, normally <code class="inline">exact</code>, and <code class="inline">extra</code>, which carries token hints such as the USDC name and version. Everything a payment can get wrong is inside those eight values.</p>
+    <p>Two more fields matter operationally: <code>scheme</code>, normally <code>exact</code>, and <code>extra</code>, which carries token hints such as the USDC name and version. Everything a payment can get wrong is inside those eight values.</p>
 
-    <h2>The checks, in the order that matters</h2>
+    <h2 id="the-checks-in-the-order-that-matters">The checks, in the order that matters</h2>
 
-    <h3>1. Is the network one you intended?</h3>
+    <h3 id="is-the-network-one-you-intended" class="step-h"><span>1</span>Is the network one you intended?</h3>
     <p>A challenge that offers Base Sepolia when you meant Base mainnet is not a discount. It is a different chain, a different token, and a different settlement. If both are offered, the selection rule decides, and many clients select the first entry without asking.</p>
 
-    <h3>2. Is the asset the token you think it is?</h3>
+    <h3 id="is-the-asset-the-token-you-think-it-is" class="step-h"><span>2</span>Is the asset the token you think it is?</h3>
     <p>USDC has a different contract on every chain, and testnet USDC is a different contract again. An address that looks plausible and is not the canonical one is the cheapest possible swap: the amount is right, the payee is right, and the token is worthless.</p>
 
-    <h3>3. Does the amount match what you were told?</h3>
+    <h3 id="does-the-amount-match-what-you-were-told" class="step-h"><span>3</span>Does the amount match what you were told?</h3>
     <p>Amounts are raw integers. A missing decimal conversion turns $0.05 into $50,000, and a rounding step in the wrong direction turns it into something else again. Compare the raw value, not the formatted string a model repeated back.</p>
 
-    <h3>4. Is the payee the seller?</h3>
-    <p>This is the one that gets skipped. <code class="inline">payTo</code> is just an address. If it changed since the last call, nothing in the protocol says so. A caller-supplied allowlist is a weak check. A seller-signed manifest fetched from a pinned origin is a stronger one, because it does not come from inside the 402 it is describing.</p>
+    <h3 id="is-the-payee-the-seller" class="step-h"><span>4</span>Is the payee the seller?</h3>
+    <p>This is the one that gets skipped. <code>payTo</code> is just an address. If it changed since the last call, nothing in the protocol says so. A caller-supplied allowlist is a weak check. A seller-signed manifest fetched from a pinned origin is a stronger one, because it does not come from inside the 402 it is describing.</p>
 
-    <h3>5. Is the resource the URL you called?</h3>
+    <h3 id="is-the-resource-the-url-you-called" class="step-h"><span>5</span>Is the resource the URL you called?</h3>
     <p>The challenge names the resource it is for. A payment signed for one URL and replayed against another is a valid signature on the wrong intent. If the resource is missing or names a different host, that is a finding, not a formatting detail.</p>
 
-    <h3>6. How long does the authorization live?</h3>
-    <p><code class="inline">maxTimeoutSeconds</code> is the window between signing and settlement. A generous window is convenient for the seller and a longer exposure for the payer. It also decides how long a leaked authorization stays usable.</p>
+    <h3 id="how-long-does-the-authorization-live" class="step-h"><span>6</span>How long does the authorization live?</h3>
+    <p><code>maxTimeoutSeconds</code> is the window between signing and settlement. A generous window is convenient for the seller and a longer exposure for the payer. It also decides how long a leaked authorization stays usable.</p>
 
-    <h2>Ten seconds, no wallet</h2>
+    <h2 id="ten-seconds-no-wallet">Ten seconds, no wallet</h2>
 
-    <p><code class="inline">/inspect</code> is free, needs no account, and never asks for a key. Paste an endpoint URL, or a challenge you already hold:</p>
+    <p><code>/inspect</code> is free, needs no account, and never asks for a key. Paste an endpoint URL, or a challenge you already hold:</p>
 
 <pre><span class="c">POST</span> /inspect
 {
@@ -126,7 +151,7 @@
   "method": "POST"
 }</pre>
 
-    <p>It fetches the 402 once, reads the <code class="inline">PAYMENT-REQUIRED</code> header or the JSON body, and runs the same structural preflight an agent runs before signing. On our own <code class="inline">/verify</code>, the answer starts like this:</p>
+    <p>It fetches the 402 once, reads the <code>PAYMENT-REQUIRED</code> header or the JSON body, and runs the same structural preflight an agent runs before signing. On our own <code>/verify</code>, the answer starts like this:</p>
 
 <pre>{
   "verdict": "PASS",
@@ -149,24 +174,24 @@
   "checked": ["scheme", "network", "asset", "amount", "payee", "resource_url", "resource", "timeout"]
 }</pre>
 
-    <p>Read the verdict last. Read <code class="inline">checked</code> and <code class="inline">notChecked</code> first — they tell you what the answer is actually about.</p>
+    <p>Read the verdict last. Read <code>checked</code> and <code>notChecked</code> first — they tell you what the answer is actually about.</p>
 
-    <h2>What a failure looks like</h2>
+    <h2 id="what-a-failure-looks-like">What a failure looks like</h2>
 
     <p>The useful output is not "unsafe". It is a named field. Ask the inspector to compare the challenge against what you meant — the payee you expect, the asset you allow, the host you called, a ceiling on the amount — and a mismatch comes back as <b>BLOCK</b> with a reason you can disagree with:</p>
 
-    <ul>
-      <li><code class="inline">payee_not_payout_wallet</code> — the recipient is not on your allowlist.</li>
-      <li><code class="inline">asset_not_in_policy</code> — the token is not one you accept.</li>
-      <li><code class="inline">resource_not_bound</code> — the challenge does not name the URL you called, or names another host.</li>
-      <li><code class="inline">amount_over_max</code> — the raw amount exceeds your cap.</li>
+    <ul class="terms">
+      <li><b><code>payee_not_payout_wallet</code></b><span>The recipient is not on your allowlist.</span></li>
+      <li><b><code>asset_not_in_policy</code></b><span>The token is not one you accept.</span></li>
+      <li><b><code>resource_not_bound</code></b><span>The challenge does not name the URL you called, or names another host.</span></li>
+      <li><b><code>amount_over_max</code></b><span>The raw amount exceeds your cap.</span></li>
     </ul>
 
     <p>A named reason is the difference between a gate and a mascot. You can argue with a named reason, log it, and add a case to a test. You cannot argue with a green check.</p>
 
-    <h2>What it will not tell you</h2>
+    <h2 id="what-it-will-not-tell-you">What it will not tell you</h2>
 
-    <p>On our own endpoint, <code class="inline">notChecked</code> currently has thirteen entries. The ones that matter most:</p>
+    <p>On our own endpoint, <code>notChecked</code> currently has thirteen entries. The ones that matter most:</p>
 
     <ul>
       <li>whether the seller is honest, or the recipient is sanctioned;</li>
@@ -178,17 +203,16 @@
 
     <p>A PASS means the structural checks passed at that block. It does not mean the price is fair, and it does not mean the seller is who they claim to be. Those are different questions with different tools.</p>
 
-    <h2>The one rule</h2>
+    <h2 id="the-one-rule">The one rule</h2>
 
-    <p>Do not sign until you have a fresh receipt for the exact intent, and you have read <code class="inline">notChecked</code>. A receipt is not a guarantee. It is a record of what was checked, against which bytes, at which block, expiring at a stated time — which is exactly what you need to tell a false PASS from a bad day.</p>
+    <p>Do not sign until you have a fresh receipt for the exact intent, and you have read <code>notChecked</code>. A receipt is not a guarantee. It is a record of what was checked, against which bytes, at which block, expiring at a stated time — which is exactly what you need to tell a false PASS from a bad day.</p>
 
     <div class="callout good">
       <h3>Check your own endpoint</h3>
       <p>If you run a paid x402 endpoint, paste its URL into <a class="textlink" href="/inspect">/inspect</a>. If it returns CAUTION or BLOCK on a field you did not expect, that is worth knowing before a buyer finds it instead. The check is free and the result is not published anywhere.</p>
     </div>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>Bring an endpoint you are unsure about.</h2>
       <p>Send three: one you expect to pass, one you are unsure about, one you think should be blocked. I will run all three and reply with the raw verdict and the reason codes.</p>
       <div class="btn-row">
@@ -197,8 +221,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Next: <a class="textlink" href="/blog/pre-signing-gate-in-an-mcp-agent">Put a pre-signing gate in an MCP agent in 15 minutes.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/pre-signing-gate-in-an-mcp-agent" data-topic="how">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="28" y="72" width="112" height="64" fill="#efefec" /><text x="84" y="111" font-size="20" fill="#10110d" text-anchor="middle">Agent</text><path d="M142 104L180 104" stroke="#efefec" stroke-width="3" fill="none" /><path d="M171 96L184 104L171 112" stroke="#efefec" stroke-width="3" fill="none"/><rect x="188" y="54" width="104" height="100" fill="#c9f24d" /><text x="240" y="111" font-size="26" fill="#10110d" text-anchor="middle" class="big">Gate</text><path d="M294 104L332 104" stroke="#efefec" stroke-width="3" fill="none" /><path d="M323 96L336 104L323 112" stroke="#efefec" stroke-width="3" fill="none"/><rect x="340" y="72" width="112" height="64" fill="#efefec" /><text x="396" y="111" font-size="20" fill="#10110d" text-anchor="middle">Signer</text><text x="315" y="86" font-size="16" fill="#c9f24d" text-anchor="middle">pass</text><path d="M240 156L240 196" stroke="#c73822" stroke-width="3" fill="none" /><rect x="152" y="198" width="176" height="54" fill="#c73822" /><text x="240" y="232" font-size="18" fill="#fff" text-anchor="middle">BLOCK stops here</text></svg>
+          <h3>Put a pre-signing gate in an MCP agent in 15 minutes</h3>
+          <p>Install one server, add one config block, and make the signature wait for the answer.</p>
+          <p class="when"><time datetime="2026-11-13">Nov 13, 2026</time>, 10 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/three-ways-a-paid-x402-call-goes-wrong" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M40 62L40 276" stroke="#10110d" stroke-width="4" fill="none" /><path d="M440 62L440 276" stroke="#10110d" stroke-width="4" fill="none" /><text x="40" y="44" font-size="20" fill="#10110d" text-anchor="start">Buyer</text><text x="440" y="44" font-size="20" fill="#10110d" text-anchor="end">Seller</text><text x="240" y="86" font-size="19" fill="#10110d" text-anchor="middle">pays once</text><path d="M48 98L428 98" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 90L432 98L419 106" stroke="#10110d" stroke-width="3" fill="none"/><text x="340" y="140" font-size="19" fill="#c73822" text-anchor="middle">answer lost</text><path d="M432 152L254 152" stroke="#c73822" stroke-width="3" fill="none" /><path d="M228 144L244 160M244 144L228 160" stroke="#c73822" stroke-width="4" fill="none"/><text x="240" y="194" font-size="19" fill="#10110d" text-anchor="middle">asks again</text><path d="M48 206L428 206" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 198L432 206L419 214" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="248" font-size="19" fill="#10110d" text-anchor="middle">same answer, no second charge</text><path d="M432 260L52 260" stroke="#10110d" stroke-width="3" fill="none" /><path d="M61 252L48 260L61 268" stroke="#10110d" stroke-width="3" fill="none"/></svg>
+          <h3>Three ways a paid x402 call can fail the buyer, and how we protect against them</h3>
+          <p>A lost reply, a payment on another network, a blockchain that can’t be read. What happens to the money in each case.</p>
+          <p class="when"><time datetime="2026-12-18">Dec 18, 2026</time>, 4 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/testing-lcx-liberty-dex-swaps" data-topic="measure">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="44" width="30" height="30" fill="#c9f24d" /><path d="M48 59L53.6 64.6L62 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="77" y="44" width="30" height="30" fill="#c9f24d" /><path d="M85 59L90.6 64.6L99 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="114" y="44" width="30" height="30" fill="#c9f24d" /><path d="M122 59L127.6 64.6L136 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="151" y="44" width="30" height="30" fill="#c9f24d" /><path d="M159 59L164.6 64.6L173 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="188" y="44" width="30" height="30" fill="#c9f24d" /><path d="M196 59L201.6 64.6L210 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="225" y="44" width="30" height="30" fill="#c9f24d" /><path d="M233 59L238.6 64.6L247 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="262" y="44" width="30" height="30" fill="#c9f24d" /><path d="M270 59L275.6 64.6L284 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="299" y="44" width="30" height="30" fill="#c9f24d" /><path d="M307 59L312.6 64.6L321 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="336" y="44" width="30" height="30" fill="#c9f24d" /><path d="M344 59L349.6 64.6L358 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="373" y="44" width="30" height="30" fill="#c9f24d" /><path d="M381 59L386.6 64.6L395 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="410" y="44" width="30" height="30" fill="#c9f24d" /><path d="M418 59L423.6 64.6L432 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="40" y="81" width="30" height="30" fill="#c9f24d" /><path d="M48 96L53.6 101.6L62 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="77" y="81" width="30" height="30" fill="#c9f24d" /><path d="M85 96L90.6 101.6L99 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="114" y="81" width="30" height="30" fill="#c9f24d" /><path d="M122 96L127.6 101.6L136 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="151" y="81" width="30" height="30" fill="#c9f24d" /><path d="M159 96L164.6 101.6L173 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="188" y="81" width="30" height="30" fill="#c9f24d" /><path d="M196 96L201.6 101.6L210 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="225" y="81" width="30" height="30" fill="#c9f24d" /><path d="M233 96L238.6 101.6L247 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="262" y="81" width="30" height="30" fill="#c9f24d" /><path d="M270 96L275.6 101.6L284 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="299" y="81" width="30" height="30" fill="#c9f24d" /><path d="M307 96L312.6 101.6L321 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="336" y="81" width="30" height="30" fill="#c9f24d" /><path d="M344 96L349.6 101.6L358 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="373" y="81" width="30" height="30" fill="#c9f24d" /><path d="M381 96L386.6 101.6L395 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="410" y="81" width="30" height="30" fill="#c9f24d" /><path d="M418 96L423.6 101.6L432 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><text x="40" y="192" font-size="56" fill="#efefec" text-anchor="start" class="big">22 networks</text><text x="40" y="232" font-size="19" fill="#efefec" text-anchor="start">Every swap we tested matched its quote.</text><text x="40" y="260" font-size="19" fill="#8d9084" text-anchor="start">11 of 11 quotes rated fair.</text></svg>
+          <h3>Testing LCX Liberty DEX swaps before the signature</h3>
+          <p>How the gate compares a swap with its quote, and what it found on a live exchange.</p>
+          <p class="when"><time datetime="2026-12-06">Dec 6, 2026</time>, 4 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -243,5 +293,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

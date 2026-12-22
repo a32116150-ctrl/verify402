@@ -18,9 +18,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "AboutPage", "name": "About verify402", "description": "Who runs verify402, what it does, what it does not do, and where to check each claim: source code, public receipts, accuracy numbers and real payments.", "url": "https://vex402.online/about", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/", "sameAs": ["https://github.com/a32116150-ctrl/verify402", "https://www.npmjs.com/package/verify402-mcp"]}}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,38 +72,43 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">About</p>
-    <h1>A check before an AI agent signs a payment.</h1>
-    <p class="lead">verify402 reads a payment request or transaction before it is signed and answers PASS, CAUTION or BLOCK, with the reasons and a list of what it did not check.</p>
+  <div class="tool-head">
+    <div>
+      <h1>One developer, checking payments before they are signed.</h1>
+      <p class="lead">verify402 is a small, independent project. It is not a bank, an exchange, a broker or an investment, and it has no token and no investors.</p>
+      <div class="btn-row" style="margin-top:28px"><a class="btn" href="/preflight#try">Run a free check</a><a class="btn ghost" href="/contact">Get in touch</a></div>
+    </div>
+    <div class="slip-field"><div class="slip">
+        <div class="slip-top"><b>verify[402]</b><span>About us</span></div>
+        <p class="slip-word small">The facts</p>
+        <dl class="slip-rows"><div><dt>Run by</dt><dd>One independent developer</dd></div><div><dt>Website since</dt><dd>17 November 2026</dd></div><div><dt>Code</dt><dd>Free gate is open source, Apache 2.0</dd></div><div><dt>Earns from</dt><dd>Paid checks and reviews</dd></div></dl>
+        <p class="slip-note">This is a young site. Judge it by what you can check below, not by its age.</p>
+      </div></div>
   </div>
 
+  <section class="lime">
+    <div class="wrap">
+      <h2>What we never do</h2>
+      <ul class="nevers">
+        <li><b>Hold your money</b><span>We never keep it or move it for you.</span></li>
+        <li><b>Ask for a key or seed phrase</b><span>Anyone who asks for one in our name is not us.</span></li>
+        <li><b>Promise a profit</b><span>We measure. We don’t predict, and we don’t advise.</span></li>
+        <li><b>Call something safe</b><span>We say what we checked, and what we didn’t.</span></li>
+      </ul>
+    </div>
+  </section>
+
   <section>
-    <div class="wrap stack">
-      <article>
-        <p class="eyebrow">01 · Who</p>
-        <h2 style="margin-top:14px">A small, independent project.</h2>
-        <p style="margin-top:14px">verify402 is built and run by one independent developer. It is not a bank, an exchange, a broker or an investment product, and it has no token and no investors.</p>
-        <p style="margin-top:14px">The website address is vex402.online. It was registered on 17 November 2026, so it is a young site. Please judge it by what you can check below, not by its age.</p>
-      </article>
+    <div class="wrap">
+      <h2>Don’t take our word for it</h2>
+      <div class="doors"><a href="/proof"><b>Real payments</b><span>With their public blockchain transactions</span></a><a href="/accuracy"><b>How close our prices are</b><span>Measured every day against an independent aggregator</span></a><a href="https://github.com/a32116150-ctrl/verify402" rel="noopener"><b>The source code</b><span>The gate, the server and the tests</span></a><a href="https://github.com/a32116150-ctrl/verify402/blob/master/test/conformance-4293.test.mjs" rel="noopener"><b>The payment recovery tests</b><span>What happens when a paid call is cut off, retried or left unanswered</span></a><a href="https://github.com/x402-foundation/x402/issues/4293" rel="noopener"><b>The public discussion</b><span>Working through the hard cases with other x402 developers</span></a></div>
+    </div>
+  </section>
 
-      <article>
-        <p class="eyebrow">02 · What we never do</p>
-        <h2 style="margin-top:14px">No custody, no keys, no promises.</h2>
-<ul style="margin:14px 0 0 1.2em;display:grid;gap:8px"><li>We never hold or move your money.</li><li>We never ask for a private key or a seed phrase. Anyone who asks for one in our name is not us.</li><li>We never promise a profit or a return.</li><li>We never guarantee that a token, seller or trade is safe.</li></ul>
-      </article>
-
-      <article>
-        <p class="eyebrow">03 · Check it yourself</p>
-        <h2 style="margin-top:14px">Every claim has a place to look.</h2>
-<ul style="margin:14px 0 0 1.2em;display:grid;gap:8px"><li><a class="textlink" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Source code</a> of the gate, the server and the tests, under the Apache 2.0 licence.</li><li><a class="textlink" href="/proof">Real payments</a> with their public blockchain transactions.</li><li><a class="textlink" href="/accuracy">Price accuracy</a>, measured and published.</li><li><a class="textlink" href="https://github.com/a32116150-ctrl/verify402/blob/master/test/conformance-4293.test.mjs" rel="noopener">Payment recovery tests</a>: what happens when a paid call is cut off, retried or left unanswered.</li><li><a class="textlink" href="https://github.com/x402-foundation/x402/issues/4293" rel="noopener">Public technical discussion</a> with other x402 developers.</li></ul>
-      </article>
-
-      <article>
-        <p class="eyebrow">04 · Money</p>
-        <h2 style="margin-top:14px">How the project earns.</h2>
-        <p style="margin-top:14px">From small payments per check, listed on the <a class="textlink" href="/checks">prices page</a>, and from <a class="textlink" href="/audit">payment reviews</a>. A payment never changes a verdict.</p>
-      </article>
+  <section class="soft">
+    <div class="wrap pair">
+      <div><h2>How it earns</h2><p>Small payments per check, and fixed-price payment reviews for people who sell APIs. A payment never changes a verdict.</p></div>
+      <div><ul class="plain-list" style="margin-top:0"><li><b><a class="textlink" href="/checks">Paid checks</a></b> from $0.01</li><li><b><a class="textlink" href="/token">Full token report</a></b> $0.25</li><li><b><a class="textlink" href="/audit">Payment review</a></b> from $190</li></ul></div>
     </div>
   </section>
 </main>
@@ -148,5 +155,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

@@ -11,8 +11,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -62,86 +64,53 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Free · no account · no payment</p>
-    <h1>The machine,<br>answering live.</h1>
-    <p class="lead">Current verdicts on Ethereum majors, computed the same way the paid calls are. They exist so you can watch the service say <b>no</b> before trusting it to say yes.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/preflight#try">Run a free check</a>
-      <a class="btn ghost" href="#findings">See the live feed</a>
+  <div class="tool-head" id="findings">
+    <div>
+      <h1>Is there a trade right now? Usually not.</h1>
+      <p class="lead">These are current answers for four big Ethereum tokens, measured the same way as the paid check. Watch the service say no before you trust it to say yes.</p>
+      <div class="btn-row" style="margin-top:28px"><a class="btn" href="/checks#verify">Measure your own pair, $0.05</a><a class="btn ghost" href="/crypto-arbitrage-verification">Try the cost calculator</a></div>
+      <p class="tool-note">Free, with no account. A new reading can take a few seconds. If one is missing, the chain could not be read; that is not a verdict.</p>
     </div>
+    <div class="slip-field"><div class="slip">
+        <div class="slip-top"><b>verify[402]</b><span data-block>reading the chain</span></div>
+        <div data-findings style="margin-top:20px" aria-live="polite"><div class="vrow"><span class="pair">WETH</span><span class="verdict">reading</span><span class="meta"></span></div></div>
+        <p class="slip-note">“Net” is what is left after the flash-loan fee and gas. 100 bps is 1%.</p>
+      </div></div>
   </div>
-
-  <section class="tight" id="findings">
-    <div class="wrap">
-      <div class="vcard" data-ui>
-        <div class="vcard-head"><span>GET /findings · free</span><span class="ok">● live</span></div>
-        <div class="vcard-body" data-findings>
-          <div class="vrow"><span class="pair">WETH</span><span class="verdict">no_edge</span><span class="meta">loading…</span></div>
-        </div>
-        <div class="vcard-foot"><span data-block>block —</span> · fetched by your browser from the live endpoint</div>
-      </div>
-      <p class="small muted" style="margin-top:14px">A fresh measurement reads the chain and can take a few seconds, then it is cached and shared. A slow answer is infrastructure, not a verdict.</p>
-    </div>
-  </section>
 
   <section>
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Read the verdict</p>
-        <h2>Three states, no marketing.</h2>
-        <p class="lead">A verdict is a measurement at one block, not a promise about the next one. These names exist so an agent can branch on them instead of squinting at a number.</p>
-      </div>
-      <div class="steps">
-        <div class="step" data-ui>
-          <p class="n">Edge</p>
-          <h3>It survives costs</h3>
-          <p>A real spread remained after flash-loan premium, gas, and the round trip. Rare on mainstream pairs, and the only state that is a positive answer.</p>
-        </div>
-        <div class="step" data-ui>
-          <p class="n">No edge</p>
-          <h3>It doesn't exist</h3>
-          <p>No spread at this block. Most "opportunities" that agents are sold land here — which is exactly why the verdict is published this bluntly.</p>
-        </div>
-        <div class="step" data-ui>
-          <p class="n">No edge — costs ate it</p>
-          <h3>It existed; costs won</h3>
-          <p>A gross spread was there on paper, but the measured costs were larger. The distinction matters: one is a fake opportunity, the other is a real one you still shouldn't take.</p>
-        </div>
+      <h2>How to read an answer</h2>
+      <div class="tells">
+        <div class="tell"><h3>There is an edge</h3><p>A real gap stayed after the loan fee, gas and the round trip. Rare on big tokens.</p><q class="good">edge</q></div>
+        <div class="tell"><h3>There is no gap</h3><p>Most opportunities that agents are sold end here.</p><q>no_edge</q></div>
+        <div class="tell"><h3>The costs won</h3><p>The gap was real, and still not worth taking.</p><q class="warn">no_edge_costs_ate_it</q></div>
       </div>
     </div>
   </section>
 
   <section class="soft">
-    <div class="wrap hero-grid" style="align-items:start">
+    <div class="wrap">
+      <h2>Look at one token closely</h2>
+      <div class="doors"><a href="/finding/WETH"><b>WETH</b><span>The round trip at $100,000, with both venues and every cost</span></a><a href="/finding/WBTC"><b>WBTC</b><span>The same measurement for wrapped bitcoin</span></a><a href="/finding/DAI"><b>DAI</b><span>A stablecoin against USDC</span></a><a href="/finding/USDT"><b>USDT</b><span>The largest stablecoin against USDC</span></a></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap pair">
       <div>
-        <p class="eyebrow">Recompute, don't trust</p>
-        <h2 style="margin-top:16px">The receipt is the product.</h2>
-        <p class="lead" style="margin-top:16px">Every paid response carries an evidence bundle: the hash of the canonical request, the hash of the actual response body, and the pinned block. Anyone can fetch the block's quotes and recompute the receipt hashes from the evidence; the paid check logic itself is hosted.</p>
-        <p class="small muted" style="margin-top:16px">The free route returns the same shape of data, minus the paid detail. Use it to check that this service is willing to answer negatively before you ever pay it.</p>
+        <h2>Read it from code</h2>
+        <p>The same data is at <a class="textlink" href="/findings">/findings</a>. A paid answer adds the hash of your request, the hash of the response and the block, so someone else can check the record.</p>
+        <p>Each answer is about one block. Size, token and venue change it, and none of this is financial advice.</p>
       </div>
-      <div>
-        <p class="code-cap">Fetch it yourself</p>
-<pre><span class="c">curl</span> https://vex402.online/findings
+      <div style="min-width:0"><pre><span class="c">curl</span> https://vex402.online/findings
 <span class="c"># →</span> {
 <span class="c">#   "blockNumber"</span>: 26221992,
 <span class="c">#   "results"</span>: [
 <span class="c">#     { </span><span class="y">"target"</span>: <span class="g">"WETH"</span>, <span class="y">"verdict"</span>: <span class="g">"no_edge"</span><span class="c">,</span>
 <span class="c">#       "grossBps"</span>: -10.0, <span class="y">"netBps"</span>: -36.65 }
 <span class="c">#   ]</span>
-<span class="c"># }</span></pre>
-        <p class="small muted" style="margin-top:12px">Machine clients get the same JSON at <a class="textlink" href="/findings">/findings</a>. Paid detail per pair: <a class="textlink" href="/checks#verify">/verify</a>.</p>
-        <p class="small muted" style="margin-top:8px">Per-pair round trip at $100k: <a class="textlink" href="/finding/WETH">WETH</a> · <a class="textlink" href="/finding/WBTC">WBTC</a> · <a class="textlink" href="/finding/DAI">DAI</a> · <a class="textlink" href="/finding/USDT">USDT</a>.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="tight">
-    <div class="wrap">
-      <div class="callout warn">
-        <h3>What this page does not mean</h3>
-        <p>No verdict here is financial advice, and none of it is a promise that a trade is safe or profitable. A finding is a quote about one block — the chain moves, and so do the numbers. The paid checks exist because size, token, and venue change the answer.</p>
-      </div>
+<span class="c"># }</span></pre></div>
     </div>
   </section>
 </main>
@@ -188,5 +157,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

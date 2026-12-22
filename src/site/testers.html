@@ -18,8 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -69,60 +71,33 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Tester kit · three slots · no wallet</p>
-    <h1>Bring three intents.<br>I'll run them.</h1>
-    <p class="lead">I'm opening three tester slots for teams whose agents sign payments. Send one intent you expect to pass, one you're unsure about, and one you think should be blocked. You get the raw verdict, the reason codes, and the checks that did not run — not a sales call.</p>
-    <div class="btn-row">
-      <a class="btn" href="#send">Send the first intent</a>
-      <a class="btn ghost" href="/preflight#try">Run one yourself first</a>
+  <div class="tool-head">
+    <div>
+      <h1>Bring three payments. I’ll run them.</h1>
+      <p class="lead">Does your agent sign payments? Send one you trust, one you’re unsure about and one that should be stopped. You get the raw answers and a written reply, not a sales call.</p>
+      <div class="btn-row" style="margin-top:28px"><a class="btn" href="#send">Send yours</a><a class="btn ghost" href="/preflight#try">Run one yourself first</a></div>
+      <p class="tool-note">Three tester slots. Free and read-only: no wallet, no signup, no payment.</p>
     </div>
-    <p class="small muted" style="margin-top:18px">Free and read-only. The analysis reads mainnet chain data. No wallet connection, no signup, no payment.</p>
+    <div class="slip-field"><div class="slip is-example">
+        <div class="slip-top"><b>verify[402]</b><span>What to send</span></div>
+        <p class="slip-word small">Three payments</p>
+        <ul class="slip-lines">
+          <li class="good"><i>✓</i><span>One you expect to pass</span></li>
+          <li class="warn"><i>?</i><span>One you’re unsure about</span></li>
+          <li class="bad"><i>!</i><span>One that should be stopped</span></li>
+        </ul>
+        <p class="slip-note">Use payments your agent would really sign. Hide addresses and amounts if you need to.</p>
+      </div></div>
   </div>
 
-  <section class="tight">
+  <section>
     <div class="wrap">
-      <div class="proof-grid">
-        <div class="pcard2">
-          <p class="tag"><span class="dot"></span>What you get</p>
-          <h3>The raw verdict</h3>
-          <p><b>PASS / CAUTION / BLOCK</b>, the typed reasons, the checks that ran, and the <code class="inline">notChecked</code> list. No summary written by a model.</p>
-        </div>
-        <div class="pcard2">
-          <p class="tag"><span class="dot"></span>What you get</p>
-          <h3>A receipt you can verify</h3>
-          <p>A short-lived HMAC receipt bound to the exact intent and block, plus the verify endpoint. Change one field and the binding should fail.</p>
-        </div>
-        <div class="pcard2">
-          <p class="tag"><span class="dot"></span>What you get</p>
-          <h3>A written answer</h3>
-          <p>I reply with what the gate saw, where it disagreed with you, and what I will change. If a false PASS is reproducible, it gets fixed and credited — or kept anonymous.</p>
-        </div>
-        <div class="pcard2">
-          <p class="tag"><span class="dot gray"></span>The honest part</p>
-          <h3>No applause</h3>
-          <p>If the gate is not useful for your workflow, that is a valid result. I would rather hear it than have you run a demo you will never use.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="soft">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">The three intents</p>
-        <h2>One pass. One unknown. One block.</h2>
-        <p class="lead">Use something your agent would actually sign, not a test vector. Redact addresses and amounts if you need to. The samples below are starting points; the real value is your intent.</p>
-      </div>
-
-      <div class="stack" style="margin-top:36px">
-
-        <article>
-          <h3>1 · A payment you expect to pass</h3>
-          <p class="small muted" style="margin-top:10px">A normal x402 payment intent. Replace the payee and resource with your own, or send the shape and I will adapt it.</p>
-          <details class="request" open>
-            <summary>Payment intent</summary>
-<pre><span class="c">POST</span> /preflight
+      <h2>What to send</h2>
+      <div style="margin-top:32px">
+    <div class="picker" data-picker>
+      <div class="picker-tabs" role="tablist" aria-orientation="vertical" aria-label="The three payments to send"><button type="button" role="tab" id="tab-i-pass" aria-controls="i-pass">One you expect to pass<span>PASS</span></button><button type="button" role="tab" id="tab-i-unsure" aria-controls="i-unsure">One you’re unsure about<span>CAUTION?</span></button><button type="button" role="tab" id="tab-i-block" aria-controls="i-block">One that should be stopped<span>BLOCK</span></button></div>
+      <div>
+      <div class="picker-panel" role="tabpanel" id="i-pass" aria-labelledby="tab-i-pass"><h3 class="big">A payment you trust</h3><p>A normal x402 payment. Put in your own payee and address, or send the shape and I will adapt it.</p><pre><span class="c">POST</span> /preflight
 {
   <span class="y">"kind"</span>: <span class="g">"payment"</span>,
   <span class="y">"payment"</span>: {
@@ -137,30 +112,9 @@
     <span class="y">"maxAmountUsd"</span>: 0.25,
     <span class="y">"allowedResourceHosts"</span>: [<span class="g">"your-service.example"</span>]
   }
-}</pre>
-          </details>
-        </article>
-
-        <article>
-          <h3>2 · A payment you are unsure about</h3>
-          <p class="small muted" style="margin-top:10px">A real intent where the answer is not obvious: a new payee, a resource you have not bound before, a timeout near the edge, or an asset you have not used.</p>
-          <details class="request">
-            <summary>What makes a good “unsure” case</summary>
-<pre><span class="c">Examples</span>
-- a seller that is new to you, with no payout manifest
-- a resource URL on a host your policy does not name
-- a payment near your cap, or with a short timeout
-- a chain or asset you support but have not tested
-- an intent where you expect CAUTION, not PASS or BLOCK</pre>
-          </details>
-        </article>
-
-        <article>
-          <h3>3 · An intent you think should be blocked</h3>
-          <p class="small muted" style="margin-top:10px">The adversarial case. An unlimited approval, a swapped payee, the wrong chain, a zero minimum output, or calldata you do not recognize.</p>
-          <details class="request">
-            <summary>Unlimited approval sample</summary>
-<pre><span class="c">POST</span> /preflight
+}</pre></div>
+      <div class="picker-panel" role="tabpanel" id="i-unsure" aria-labelledby="tab-i-unsure"><h3 class="big">A payment that makes you hesitate</h3><p>Something real, where the answer is not obvious.</p><ul class="plain-list"><li>A seller that is new to you</li><li>A web address your rules don’t name</li><li>An amount close to your limit, or a short time limit</li><li>A network or token you support but have not tested</li></ul></div>
+      <div class="picker-panel" role="tabpanel" id="i-block" aria-labelledby="tab-i-block"><h3 class="big">A payment that should never be signed</h3><p>An unlimited approval, a swapped payee, the wrong network or a zero minimum. This sample should come back BLOCK with <code class="inline">unlimited_approval</code>. If it passes, that is the finding.</p><pre><span class="c">POST</span> /preflight
 {
   <span class="y">"kind"</span>: <span class="g">"transaction"</span>,
   <span class="y">"chainId"</span>: 8453,
@@ -168,60 +122,40 @@
   <span class="y">"data"</span>: <span class="g">"0x095ea7b30000000000000000000000001111111111111111111111111111111111111111ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"</span>,
   <span class="y">"value"</span>: <span class="g">"0"</span>,
   <span class="y">"policy"</span>: { <span class="y">"forbidUnlimitedApproval"</span>: <span class="g">true</span> }
-}</pre>
-            <p class="small muted" style="margin-top:10px">Expected: <b>BLOCK</b> with <code class="inline">unlimited_approval</code>. If it passes, that is the finding.</p>
-          </details>
-        </article>
-
+}</pre></div>
       </div>
     </div>
-  </section>
-
-  <section id="send">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">How to send</p>
-        <h2>Two ways. Both are fine.</h2>
-      </div>
-      <div class="proof-grid" style="margin-top:36px">
-        <div class="pcard2">
-          <p class="tag"><span class="dot"></span>Public or private</p>
-          <h3>GitHub issue</h3>
-          <p>Open a tester feedback issue with the redacted intent, the verdict you got, and what you expected. This keeps the record public and easy to link.</p>
-          <p style="margin-top:16px"><a class="textlink" href="https://github.com/a32116150-ctrl/verify402/issues/new?template=tester-feedback.yml" rel="noopener">Open a tester issue →</a></p>
-        </div>
-        <div class="pcard2">
-          <p class="tag"><span class="dot"></span>Private</p>
-          <h3>Email</h3>
-          <p>Send the intent JSON with anything sensitive redacted. No keys, seed phrases, or unredacted wallet data. I will reply from the project address.</p>
-          <p style="margin-top:16px"><a class="textlink" href="mailto:a32116150@gmail.com?subject=verify402%20tester%20intent">Email the builder →</a></p>
-        </div>
-      </div>
-
-      <div class="callout" style="margin-top:28px">
-        <h3>What I commit to</h3>
-        <p>I reply within two business days. I publish an anonymized finding only with permission. I name you only if you ask. If the gate produces a reproducible false PASS, I fix it and say what changed. If I cannot reproduce it, I say that too.</p>
-      </div>
-
-      <div class="callout warn" style="margin-top:20px">
-        <h3>What this is not</h3>
-        <p>No wallet connection, no payment, no mainnet settlement, no token, no funding ask. No wallet connection, no payment, and the analysis reads mainnet chain data. The gate is a check, not an audit, a guarantee, or financial advice.</p>
       </div>
     </div>
   </section>
 
   <section class="soft">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">If it fits</p>
-        <h2>Three design-partner slots.</h2>
-        <p class="lead">If the gate is useful, the next step is embedding it where the signing happens. I will do the first integration with you — the hook, the receipt check, and the fail-closed path — and write it up as a public case study only if you approve the details.</p>
+      <h2>What you get back</h2>
+      <div class="tells">
+        <div class="tell"><h3>The raw answer</h3><p>PASS, CAUTION or BLOCK, the reasons, what was checked and what was not</p><q class="good">No summary written by a model</q></div>
+        <div class="tell"><h3>A receipt</h3><p>Tied to your exact payment and block</p><q class="good">Change one field and it should stop matching</q></div>
+        <div class="tell"><h3>A written reply</h3><p>What the gate saw, and where it disagreed with you</p><q class="good">Within two business days</q></div>
+        <div class="tell"><h3>A fix</h3><p>If a wrong PASS can be repeated, I fix it and say what changed</p><q class="warn">If I can’t repeat it, I say that too</q></div>
       </div>
-      <div class="btn-row" style="margin-top:24px">
-        <a class="btn" href="mailto:a32116150@gmail.com?subject=verify402%20design%20partner">Ask about a design-partner slot</a>
-        <a class="btn ghost" href="/mcp">See the MCP server</a>
+    </div>
+  </section>
+
+  <section id="send">
+    <div class="wrap">
+      <h2>Send them</h2>
+      <div class="doors"><a href="https://github.com/a32116150-ctrl/verify402/issues/new?template=tester-feedback.yml" rel="noopener"><b>Open a GitHub issue</b><span>Public. Include the payment, the answer you got and what you expected</span></a><a href="mailto:a32116150@gmail.com?subject=verify402%20tester%20intent"><b>Send an email</b><span>Private. No keys, no seed phrases, no wallet data you would not want seen</span></a></div>
+      <p class="small muted" style="margin-top:24px">I publish a finding only with your permission, without your name unless you ask. The analysis reads mainnet chain data. The gate is a check, not an audit, a guarantee or financial advice.</p>
+    </div>
+  </section>
+
+  <section class="dark">
+    <div class="wrap pair">
+      <div><h2>Do you sell an API over x402?</h2></div>
+      <div>
+        <p style="margin-top:0;color:inherit">The Route Check looks at one paid route: where a payment could be lost or charged twice. You get written findings and a test you can run yourself. It costs $190 and takes 24 hours once the scope and date are agreed.</p>
+        <div class="btn-row" style="margin-top:24px"><a class="btn" style="background:var(--accent);color:var(--ink)" href="/audit">See the Route Check</a><a class="btn ghost" href="/mcp">See the MCP server</a></div>
       </div>
-      <p class="small muted" style="margin-top:16px">No payment, no exclusivity, no token, no equity. The first 10 checks a day are free, which is enough for this test.</p>
     </div>
   </section>
 </main>
@@ -270,5 +204,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

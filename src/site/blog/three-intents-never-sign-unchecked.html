@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Three payment intents your agent should never sign unchecked", "description": "An unlimited approval, an x402 offer that does not match the resource, and a swap with no floor. The signature is valid; the intent is not.", "datePublished": "2026-10-25", "dateModified": "2026-10-25", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/three-intents-never-sign-unchecked", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,20 +72,41 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Failure modes · 9 min read · Oct 25, 2026</p>
-    <h1>Three payment intents your agent should never sign unchecked.</h1>
-    <p class="lead">An unlimited approval, an x402 offer that does not match the resource, and a swap with no floor. In each case the signature is valid; the intent is not.</p>
+  <div class="post-top">
+    <div>
+      <h1>Three payment intents your agent should never sign unchecked.</h1>
+      <p class="lead">An unlimited approval, an x402 offer that does not match the resource, and a swap with no floor. In each case the signature is valid; the intent is not.</p>
+      <p class="when"><a href="/blog#safety">Payment safety</a>, <time datetime="2026-10-25">Oct 25, 2026</time>, 9 min read</p>
+    </div>
+    <svg class="cover" viewBox="0 0 480 300" role="img" aria-label="Three slips: approve with no limit, pay the wrong payee, swap that accepts zero."><g transform="rotate(-3 94 150)"><path d="M32 50H156V230L148.2 238L140.5 230L132.8 238L125.0 230L117.2 238L109.5 230L101.8 238L94.0 230L86.2 238L78.5 230L70.8 238L63.0 230L55.2 238L47.5 230L39.8 238L32.0 230Z" fill="#efefec"/><text x="48" y="84" font-size="20" fill="#10110d" text-anchor="start">Approve</text><text x="48" y="158" font-size="64" fill="#c73822" text-anchor="start" class="big">∞</text><text x="48" y="208" font-size="18" fill="#494c42" text-anchor="start">no limit</text></g><g transform="rotate(1.5 240 150)"><path d="M178 50H302V230L294.2 238L286.5 230L278.8 238L271.0 230L263.2 238L255.5 230L247.8 238L240.0 230L232.2 238L224.5 230L216.8 238L209.0 230L201.2 238L193.5 230L185.8 238L178.0 230Z" fill="#efefec"/><text x="194" y="84" font-size="20" fill="#10110d" text-anchor="start">Pay</text><text x="194" y="158" font-size="64" fill="#c73822" text-anchor="start" class="big">≠</text><text x="194" y="208" font-size="18" fill="#494c42" text-anchor="start">new payee</text></g><g transform="rotate(-1.5 386 150)"><path d="M324 50H448V230L440.2 238L432.5 230L424.8 238L417.0 230L409.2 238L401.5 230L393.8 238L386.0 230L378.2 238L370.5 230L362.8 238L355.0 230L347.2 238L339.5 230L331.8 238L324.0 230Z" fill="#efefec"/><text x="340" y="84" font-size="20" fill="#10110d" text-anchor="start">Swap</text><text x="340" y="158" font-size="64" fill="#c73822" text-anchor="start" class="big">0</text><text x="340" y="208" font-size="18" fill="#494c42" text-anchor="start">minimum</text></g></svg>
   </div>
 
-  <article class="wrap prose">
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#the-unlimited-approval">The unlimited approval</a>
+      <a href="#the-x402-offer-that-does-not-match-the-resource">The x402 offer that does not match the resource</a>
+      <a href="#the-swap-with-no-floor">The swap with no floor</a>
+      <a href="#what-the-three-have-in-common">What the three have in common</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>All three are valid transactions. That is what makes them expensive.</li>
+        <li>Each can be caught by reading the decoded request before signing.</li>
+        <li>Set your limits first. The gate can only enforce what you give it.</li>
+      </ul>
+    </div>
+
+
     <p>The most expensive agent payment is not the one that fails. It is the one that succeeds exactly as signed, on an intent nobody should have approved.</p>
 
     <p>These three shapes are common because they are convenient. Each one is a valid transaction. Each one can be built by a competent model. Each one has a check that belongs before the signature, not after the loss.</p>
 
     <p>They are examples, not a complete list. The point is the pattern: <b>decode the intent, compare it to a policy, and make the decision explicit.</b></p>
 
-    <h2>1. The unlimited approval</h2>
+    <h2 id="the-unlimited-approval" class="step-h"><span>1</span>The unlimited approval</h2>
 
     <p>An ERC-20 approval grants a spender permission to move your tokens. An unlimited approval grants that permission up to the maximum integer — forever, or until it is revoked. If the spender is a fresh contract, a compromised router, or a typo of a real address, the approval is the whole balance.</p>
 
@@ -101,6 +124,8 @@
 
     <p>What to check: the selector is <code>approve</code>; the spender is on an allowlist or is the expected router; the allowance is not the maximum; the token contract is the one you think it is; and when a <code>from</code> address is supplied, the simulation does not revert.</p>
 
+    <div class="ruling"><strong>BLOCK</strong><p>The approval has no limit, and the policy forbids that.</p></div>
+
     <p>What a gate can return: <b>BLOCK</b> with <code>unlimited_approval</code>. What it cannot tell you: whether the spender is honest six months from now. An allowlist is a decision you make; the gate enforces it.</p>
 
     <div class="callout warn">
@@ -108,7 +133,7 @@
       <p>Approve the exact amount for the exact router, or use a permit with a deadline and a signature you can revoke. If the workflow truly needs an unlimited approval, make it an explicit, logged decision — not a default in a helper function.</p>
     </div>
 
-    <h2>2. The x402 offer that does not match the resource</h2>
+    <h2 id="the-x402-offer-that-does-not-match-the-resource" class="step-h"><span>2</span>The x402 offer that does not match the resource</h2>
 
     <p>An x402 payment is a small JSON object: scheme, network, asset, amount, payee, resource, timeout. It looks harmless. It is also the easiest place to swap one field and turn a 0.01 USDC call into a 10 USDC payment to a different address.</p>
 
@@ -133,6 +158,8 @@
 
     <p>What to check: the scheme is the one you expect; the network is the one you expect; the asset is the canonical USDC contract for that network, not a lookalike; the amount in raw units is under the cap; the payee is the seller you intended; the resource host is bound by policy; the timeout is not already in the past.</p>
 
+    <div class="ruling"><strong>BLOCK</strong><p>The payee, asset, amount or site is not the one the policy allows.</p></div>
+
     <p>What a gate can return: <b>PASS</b> for the intent above, and <b>BLOCK</b> when the payee, asset, amount, or resource host is swapped. What it cannot tell you: whether the seller will deliver the resource, or whether the <code>payTo</code> address is controlled by the seller. Those stay in <code>notChecked</code> unless you supply a payout manifest.</p>
 
     <div class="callout">
@@ -140,7 +167,7 @@
       <p>A resource URL is part of the offer. If the policy binds a host, a payment for a resource on another host is a different offer. That is not a formatting error; it is a different purchase.</p>
     </div>
 
-    <h2>3. The swap with no floor</h2>
+    <h2 id="the-swap-with-no-floor" class="step-h"><span>3</span>The swap with no floor</h2>
 
     <p>A swap can be valid and still be a donation. If <code>amountOutMinimum</code> is zero and the deadline is open, the transaction can execute at almost any price. The agent sees "swap succeeded." The wallet sees the result.</p>
 
@@ -160,9 +187,11 @@
 
     <p>What to check in the decoded call: the selector is a swap you recognize; <code>amountOutMinimum</code> is greater than zero; the deadline is in the future; the recipient is the agent's wallet, not an arbitrary address; the input token and amount match the plan; and the simulation from the agent's address does not revert.</p>
 
+    <div class="ruling warn"><strong>CAUTION</strong><p>The swap accepts any output, including zero.</p></div>
+
     <p>What a gate can return: <b>CAUTION</b> or <b>BLOCK</b> with a named reason, depending on the policy and the decoded fields. What it cannot tell you: whether the price is good. That is a measurement question, not a preflight question.</p>
 
-    <h2>What the three have in common</h2>
+    <h2 id="what-the-three-have-in-common">What the three have in common</h2>
 
     <p>Each one is a valid signature on an intent that should have been stopped or questioned. Each check is cheaper than the loss. And each one is visible before the signature — if something looks at the decoded intent instead of the model's summary of it.</p>
 
@@ -173,8 +202,7 @@
       <p>Run the unlimited approval above and expect <b>BLOCK</b>. Run the x402 payment and expect <b>PASS</b>; then change <code>payTo</code>, the asset, or the resource host and run it again. If any swapped version still passes, that is the finding worth reporting.</p>
     </div>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>Send the intent you are afraid of.</h2>
       <p>One you expect to pass, one you are unsure about, one you think should be blocked. I will run all three and reply with the raw verdict and reason codes.</p>
       <div class="btn-row">
@@ -183,8 +211,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Previous: <a class="textlink" href="/blog/what-a-pre-signing-gate-can-check">What a pre-signing gate can check — and what it can't.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/three-ways-a-paid-x402-call-goes-wrong" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M40 62L40 276" stroke="#10110d" stroke-width="4" fill="none" /><path d="M440 62L440 276" stroke="#10110d" stroke-width="4" fill="none" /><text x="40" y="44" font-size="20" fill="#10110d" text-anchor="start">Buyer</text><text x="440" y="44" font-size="20" fill="#10110d" text-anchor="end">Seller</text><text x="240" y="86" font-size="19" fill="#10110d" text-anchor="middle">pays once</text><path d="M48 98L428 98" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 90L432 98L419 106" stroke="#10110d" stroke-width="3" fill="none"/><text x="340" y="140" font-size="19" fill="#c73822" text-anchor="middle">answer lost</text><path d="M432 152L254 152" stroke="#c73822" stroke-width="3" fill="none" /><path d="M228 144L244 160M244 144L228 160" stroke="#c73822" stroke-width="4" fill="none"/><text x="240" y="194" font-size="19" fill="#10110d" text-anchor="middle">asks again</text><path d="M48 206L428 206" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 198L432 206L419 214" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="248" font-size="19" fill="#10110d" text-anchor="middle">same answer, no second charge</text><path d="M432 260L52 260" stroke="#10110d" stroke-width="3" fill="none" /><path d="M61 252L48 260L61 268" stroke="#10110d" stroke-width="3" fill="none"/></svg>
+          <h3>Three ways a paid x402 call can fail the buyer, and how we protect against them</h3>
+          <p>A lost reply, a payment on another network, a blockchain that can’t be read. What happens to the money in each case.</p>
+          <p class="when"><time datetime="2026-12-18">Dec 18, 2026</time>, 4 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/x402-attack-shapes" data-topic="safety">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="40" width="400" height="62" fill="#efefec" /><text x="60" y="78" font-size="21" fill="#10110d" text-anchor="start">Overcharge</text><text x="422" y="79" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text><rect x="40" y="118" width="400" height="62" fill="#33352b" /><text x="60" y="156" font-size="21" fill="#efefec" text-anchor="start">Solana approval</text><text x="422" y="157" font-size="26" fill="#efefec" text-anchor="end" class="big">not seen</text><rect x="40" y="196" width="400" height="62" fill="#efefec" /><text x="60" y="234" font-size="21" fill="#10110d" text-anchor="start">Wrong sign-in site</text><text x="422" y="235" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text></svg>
+          <h3>What a pre-signing gate can see in three x402 attack shapes</h3>
+          <p>An overcharge, a token approval accepted as payment, and a sign-in from the wrong site. What the gate caught and what it missed.</p>
+          <p class="when"><time datetime="2026-11-23">Nov 23, 2026</time>, 6 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/what-a-pre-signing-gate-can-check" data-topic="safety">
+          <svg class="cover paper" viewBox="0 0 480 300" aria-hidden="true"><rect x="0" y="0" width="240" height="300" fill="#c9f24d" /><text x="34" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Checked</text><text x="268" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Not checked</text><path d="M36 82L41.6 87.6L50 76.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="89" font-size="18" fill="#10110d" text-anchor="start">Payment</text><path d="M269 82L285 82" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="89" font-size="18" fill="#10110d" text-anchor="start">Honest seller</text><path d="M36 116L41.6 121.6L50 110.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="123" font-size="18" fill="#10110d" text-anchor="start">Your limits</text><path d="M269 116L285 116" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="123" font-size="18" fill="#10110d" text-anchor="start">Agent’s goal</text><path d="M36 150L41.6 155.6L50 144.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="157" font-size="18" fill="#10110d" text-anchor="start">Calldata</text><path d="M269 150L285 150" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="157" font-size="18" fill="#10110d" text-anchor="start">Later changes</text><path d="M36 184L41.6 189.6L50 178.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="191" font-size="18" fill="#10110d" text-anchor="start">Freshness</text><path d="M269 184L285 184" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="191" font-size="18" fill="#10110d" text-anchor="start">Delivery</text><path d="M36 218L41.6 223.6L50 212.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="225" font-size="18" fill="#10110d" text-anchor="start">Repeat spend</text><path d="M269 218L285 218" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="225" font-size="18" fill="#10110d" text-anchor="start">Profit</text><path d="M36 252L41.6 257.6L50 246.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="259" font-size="18" fill="#10110d" text-anchor="start">Receipt</text><path d="M269 252L285 252" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="259" font-size="18" fill="#10110d" text-anchor="start">Unset limits</text></svg>
+          <h3>What a pre-signing gate can check — and what it can't</h3>
+          <p>The list of things a check before signing can catch, next to the list of things it has to admit it doesn’t know.</p>
+          <p class="when"><time datetime="2026-10-25">Oct 25, 2026</time>, 8 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -229,5 +283,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@
 
   // Section entrances for reading pages. The home page has its own reveal layer.
   document.documentElement.classList.add("js");
-  if (!document.body.classList.contains("home")) {
+  if (!document.body.classList.contains("home") && !document.body.classList.contains("still")) {
     var reveal = document.querySelectorAll(".page-head h1, .page-head .lead, .page-head .btn-row, .page-head .small, section h2, section .lead, .sec-head, .pcard2, .callout, .table-wrap, .try-shell, .vcard, .proof-grid, .step");
     if (!("IntersectionObserver" in window)) {
       reveal.forEach(function (el) { el.classList.add("is-in"); });

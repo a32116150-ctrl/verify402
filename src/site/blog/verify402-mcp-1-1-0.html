@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "What verify402-mcp 1.1.0 ships", "description": "Two free MCP tools, seller-signed terms binding, a payment-token registry, durable /usage counters, opt-in anonymous pings — and what did not change.", "datePublished": "2026-11-13", "dateModified": "2026-11-13", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/verify402-mcp-1-1-0", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,56 +72,77 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Release note · 7 min read · Nov 13, 2026</p>
-    <h1>What verify402-mcp 1.1.0 ships.</h1>
-    <p class="lead">Two free tools, a way to bind a challenge to the terms the seller actually published, durable counters — and a list of the things that did not change.</p>
+  <div class="post-top">
+    <div>
+      <h1>What verify402-mcp 1.1.0 ships.</h1>
+      <p class="lead">Two free tools, a way to bind a challenge to the terms the seller actually published, durable counters — and a list of the things that did not change.</p>
+      <p class="when"><a href="/blog#release">Releases</a>, <time datetime="2026-11-13">Nov 13, 2026</time>, 7 min read</p>
+    </div>
+    <svg class="cover lime" viewBox="0 0 480 300" role="img" aria-label="Eight tools: three free, five paid."><rect x="40" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="87" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="142" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="189" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="244" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="291" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="346" y="40" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="393" y="84" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="40" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="87" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="142" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="189" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="244" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="291" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="346" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="393" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><text x="40" y="250" font-size="38" fill="#10110d" text-anchor="start" class="big">Eight tools, three free</text></svg>
   </div>
 
-  <article class="wrap prose">
-    <p>1.1.0 was published after explicit approval: npm <code class="inline">verify402-mcp@1.1.0</code> (gitHead <code class="inline">f5d5d9a</code>), the MCP Registry active/latest, GitHub release <code class="inline">mcp-v1.1.0</code>, Render serving 1.1.0, and the listing on mcprush at 8 tools. Eight tools is the headline: the unchanged free preflight, two new free tools to inspect endpoints and watch the list, and the five paid checks — and the two additions are deliberately the ones that cost nothing to call.</p>
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#two-free-tools-read-the-402-and-watch-the-list">Two free tools: read the 402, and watch the list</a>
+      <a href="#bind-the-challenge-to-what-the-seller-published">Bind the challenge to what the seller published</a>
+      <a href="#a-token-registry-instead-of-guesses">A token registry, instead of guesses</a>
+      <a href="#durable-counters-and-pings-you-have-to-opt-into">Durable counters, and pings you have to opt into</a>
+      <a href="#what-1-1-0-does-not-change">What 1.1.0 does not change</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>Two free tools arrived: one reads a payment request, one lists public endpoints.</li>
+        <li>A payment request can be compared with the terms its seller published.</li>
+        <li>No prices changed, and the free check kept working the same way.</li>
+      </ul>
+    </div>
 
-    <h2>Two free tools: read the 402, and watch the list</h2>
 
-    <p><b>inspect_402</b> takes a challenge you already have — pasted bytes, a base64 header, or a URL to a public endpoint — decodes the accepted requirements, and runs the same structural payment preflight an agent runs before signing. It returns the parsed challenge next to the verdict, plus a receipt. It never signs and never settles. What it tells you is narrower than it sounds, and the <code class="inline">notChecked</code> list it prints is not boilerplate: it names what a structural PASS cannot see, such as recipient reputation and facilitator settlement.</p>
+    <p>1.1.0 was published after explicit approval: npm <code>verify402-mcp@1.1.0</code> (gitHead <code>f5d5d9a</code>), the MCP Registry active/latest, GitHub release <code>mcp-v1.1.0</code>, Render serving 1.1.0, and the listing on mcprush at 8 tools. Eight tools is the headline: the unchanged free preflight, two new free tools to inspect endpoints and watch the list, and the five paid checks — and the two additions are deliberately the ones that cost nothing to call.</p>
 
-    <p><b>directory_402</b> serves the watched list of public x402 endpoints — the same list behind <code class="inline">/directory</code> and <code class="inline">/directory.json</code>. Each entry keeps the protocol verdict and the sign verdict separate, because they are allowed to disagree: a challenge can be well-formed and still name a network this build cannot settle, and an entry blocked on an unsupported chain is not a malformed 402.</p>
+    <h2 id="two-free-tools-read-the-402-and-watch-the-list">Two free tools: read the 402, and watch the list</h2>
 
-    <h2>Bind the challenge to what the seller published</h2>
+    <p><b>inspect_402</b> takes a challenge you already have — pasted bytes, a base64 header, or a URL to a public endpoint — decodes the accepted requirements, and runs the same structural payment preflight an agent runs before signing. It returns the parsed challenge next to the verdict, plus a receipt. It never signs and never settles. What it tells you is narrower than it sounds, and the <code>notChecked</code> list it prints is not boilerplate: it names what a structural PASS cannot see, such as recipient reputation and facilitator settlement.</p>
 
-    <p>The gate can already compare a challenge to what <i>you</i> allow. 1.1.0 adds the other half: <code class="inline">policy.sellerTermsManifest</code>, bound to a seller-signed publication on an origin you pin. That is the terms the provider claims, stated by the provider — price, asset, network, timeout — not something reconstructed from inside the 402 asking to be paid.</p>
+    <p><b>directory_402</b> serves the watched list of public x402 endpoints — the same list behind <code>/directory</code> and <code>/directory.json</code>. Each entry keeps the protocol verdict and the sign verdict separate, because they are allowed to disagree: a challenge can be well-formed and still name a network this build cannot settle, and an entry blocked on an unsupported chain is not a malformed 402.</p>
 
-    <p>The binding is strict on purpose. A drift in any of the four fields comes back a <b>BLOCK</b> with <code class="inline">terms_mismatch</code> and names the field that drifted. A resource the seller did not list is a <b>CAUTION</b> with <code class="inline">terms_resource_unlisted</code>. A bad or stale manifest degrades the same way the payout manifest does. A match records a signed <code class="inline">termsBinding</code> in the receipt, so the binding travels with the intent instead of living only in the checker's memory.</p>
+    <h2 id="bind-the-challenge-to-what-the-seller-published">Bind the challenge to what the seller published</h2>
+
+    <p>The gate can already compare a challenge to what <i>you</i> allow. 1.1.0 adds the other half: <code>policy.sellerTermsManifest</code>, bound to a seller-signed publication on an origin you pin. That is the terms the provider claims, stated by the provider — price, asset, network, timeout — not something reconstructed from inside the 402 asking to be paid.</p>
+
+    <p>The binding is strict on purpose. A drift in any of the four fields comes back a <b>BLOCK</b> with <code>terms_mismatch</code> and names the field that drifted. A resource the seller did not list is a <b>CAUTION</b> with <code>terms_resource_unlisted</code>. A bad or stale manifest degrades the same way the payout manifest does. A match records a signed <code>termsBinding</code> in the receipt, so the binding travels with the intent instead of living only in the checker's memory.</p>
 
     <p>It will not tell you the price is fair or that the seller is honest. It tells you the 402 you were handed is the 402 the seller said they publish.</p>
 
-    <h2>A token registry, instead of guesses</h2>
+    <h2 id="a-token-registry-instead-of-guesses">A token registry, instead of guesses</h2>
 
-    <p>USDC has a different contract on every chain, and testnet USDC is different again. 1.1.0 replaces ad-hoc address checks with a registry (<code class="inline">src/tokens.mjs</code>): canonical asset per network, symbol, decimals, and an explicit <code class="inline">assumed $1 parity</code> marker when a stable is not the canonical USDC — because an assumed parity is worth something when it is printed out loud and worth nothing when it is silent.</p>
+    <p>USDC has a different contract on every chain, and testnet USDC is different again. 1.1.0 replaces ad-hoc address checks with a registry (<code>src/tokens.mjs</code>): canonical asset per network, symbol, decimals, and an explicit <code>assumed $1 parity</code> marker when a stable is not the canonical USDC — because an assumed parity is worth something when it is printed out loud and worth nothing when it is silent.</p>
 
-    <h2>Durable counters, and pings you have to opt into</h2>
+    <h2 id="durable-counters-and-pings-you-have-to-opt-into">Durable counters, and pings you have to opt into</h2>
 
-    <p><code class="inline">/usage</code> now reports durable counters when a state path is configured, and says plainly when it is process-local instead — restart resets it, and clients are self-declared labels that are spoofable, not identities. The bridge can also emit an opt-in anonymous ping per tool call (<code class="inline">VERIFY402_TELEMETRY=1</code>, payload <code class="inline">{ tool, ok }</code> only). If you did not switch it on, nothing about your runs leaves your machine.</p>
+    <p><code>/usage</code> now reports durable counters when a state path is configured, and says plainly when it is process-local instead — restart resets it, and clients are self-declared labels that are spoofable, not identities. The bridge can also emit an opt-in anonymous ping per tool call (<code>VERIFY402_TELEMETRY=1</code>, payload <code>{ tool, ok }</code> only). If you did not switch it on, nothing about your runs leaves your machine.</p>
 
-    <h2>What 1.1.0 does not change</h2>
+    <h2 id="what-1-1-0-does-not-change">What 1.1.0 does not change</h2>
 
     <ul>
       <li>The free gate contract. PASS / CAUTION / BLOCK, short-lived receipt, fail-closed.</li>
-      <li>Any price. The five checks remain testnet USDC, the free gate and <code class="inline">/inspect</code> remain free.</li>
+      <li>Any price. The five checks remain testnet USDC, the free gate and <code>/inspect</code> remain free.</li>
       <li>The honesty problem at that release: the only settlements were the operator's own — two 0.03 USDC end-to-end calls on Base mainnet (2026-11-18) plus testnet demos. (Two outside payments arrived on 2026-11-19.)</li>
-      <li>Durability of settlement state — the deployed instance is memory-only, and its recovery behavior says so at <code class="inline">/health</code>.</li>
-      <li>The <code class="inline">notChecked</code> list. A longer list is not 1.1.0's point; a legible one is.</li>
+      <li>Durability of settlement state — the deployed instance is memory-only, and its recovery behavior says so at <code>/health</code>.</li>
+      <li>The <code>notChecked</code> list. A longer list is not 1.1.0's point; a legible one is.</li>
     </ul>
 
     <p>Where to watch it: the <a class="textlink" href="/proof#traction">traction ledger</a>, which keeps the zero months visible rather than dropping them when the looking-at-nothing is embarrassing.</p>
 
     <div class="callout good">
       <h3>Run it</h3>
-      <p><code class="inline">npx -y verify402-mcp</code>. Free mode registers three tools and never spends. Then try <code class="inline">inspect_402</code> against any public 402 you can curl — that is the shortest honest demo of the product.</p>
+      <p><code>npx -y verify402-mcp</code>. Free mode registers three tools and never spends. Then try <code>inspect_402</code> against any public 402 you can curl — that is the shortest honest demo of the product.</p>
     </div>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>A falsifier is more useful than a fan.</h2>
       <p>Send three intents against the 1.1.0 gate — one you expect to pass, one you are unsure about, one you think should be blocked — and I will reply with raw verdicts and the reason codes.</p>
       <div class="btn-row">
@@ -128,8 +151,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Previous: <a class="textlink" href="/blog/pre-signing-gate-in-an-mcp-agent">Put a pre-signing gate in an MCP agent in 15 minutes.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/verify402-is-live-on-mainnet" data-topic="release">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><g transform="rotate(-2 240 150)"><path d="M90 34H390V252L382.1 260L374.2 252L366.3 260L358.4 252L350.5 260L342.6 252L334.7 260L326.8 252L318.9 260L311.1 252L303.2 260L295.3 252L287.4 260L279.5 252L271.6 260L263.7 252L255.8 260L247.9 252L240.0 260L232.1 252L224.2 260L216.3 252L208.4 260L200.5 252L192.6 260L184.7 252L176.8 260L168.9 252L161.1 260L153.2 252L145.3 260L137.4 252L129.5 260L121.6 252L113.7 260L105.8 252L97.9 260L90.0 252Z" fill="#efefec"/><text x="112" y="68" font-size="18" fill="#10110d" text-anchor="start" class="big">verify[402]</text><text x="368" y="68" font-size="16" fill="#8d9084" text-anchor="end">Settled</text><text x="112" y="132" font-size="50" fill="#10110d" text-anchor="start" class="big">0.03 USDC</text><path d="M112 158L368 158" stroke="#8d9084" stroke-width="1" fill="none" /><text x="112" y="184" font-size="17" fill="#494c42" text-anchor="start">Block</text><text x="368" y="184" font-size="17" fill="#10110d" text-anchor="end">59,146,773</text><path d="M112 198L368 198" stroke="#8d9084" stroke-width="1" fill="none" /><text x="112" y="224" font-size="17" fill="#494c42" text-anchor="start">Transaction</text><text x="368" y="224" font-size="17" fill="#10110d" text-anchor="end">0xcd61…7b5d</text></g></svg>
+          <h3>verify402 is live on mainnet — here is the receipt</h3>
+          <p>The day real USDC first settled on Base through our service, with the transactions to check.</p>
+          <p class="when"><time datetime="2026-11-18">Nov 18, 2026</time>, 7 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/verify402-cdp-facilitator-testnet" data-topic="release">
+          <svg class="cover paper" viewBox="0 0 480 300" aria-hidden="true"><rect x="28" y="96" width="100" height="72" fill="#10110d" /><text x="78.0" y="139" font-size="18" fill="#efefec" text-anchor="middle">Buyer</text><rect x="176" y="96" width="128" height="72" fill="#c9f24d" /><text x="240.0" y="139" font-size="18" fill="#10110d" text-anchor="middle">Coinbase</text><rect x="352" y="96" width="100" height="72" fill="#10110d" /><text x="402.0" y="139" font-size="18" fill="#efefec" text-anchor="middle">verify402</text><path d="M132 132L168 132" stroke="#10110d" stroke-width="3" fill="none" /><path d="M159 124L172 132L159 140" stroke="#10110d" stroke-width="3" fill="none"/><path d="M308 132L344 132" stroke="#10110d" stroke-width="3" fill="none" /><path d="M335 124L348 132L335 140" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="60" font-size="22" fill="#10110d" text-anchor="middle" class="big">0.03 USDC of test money</text><text x="240" y="216" font-size="18" fill="#494c42" text-anchor="middle">One payment, checked on Base Sepolia</text></svg>
+          <h3>We settle through the Coinbase CDP facilitator — on testnet</h3>
+          <p>One test payment went through Coinbase’s payment service from start to finish. What it proves, and what it doesn’t.</p>
+          <p class="when"><time datetime="2026-11-16">Nov 16, 2026</time>, 6 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/verify402-mcp-1-1-1" data-topic="release">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="32" y="112" width="136" height="72" fill="#efefec" /><text x="100" y="142" font-size="20" fill="#10110d" text-anchor="middle">Settling</text><text x="100" y="168" font-size="17" fill="#494c42" text-anchor="middle">409, wait</text><path d="M168 148L216 148" stroke="#efefec" stroke-width="3" fill="none" /><path d="M216 82L216 214" stroke="#efefec" stroke-width="3" fill="none" /><path d="M215 82L258 82" stroke="#efefec" stroke-width="3" fill="none" /><path d="M249 74L262 82L249 90" stroke="#efefec" stroke-width="3" fill="none"/><path d="M215 214L258 214" stroke="#efefec" stroke-width="3" fill="none" /><path d="M249 206L262 214L249 222" stroke="#efefec" stroke-width="3" fill="none"/><rect x="264" y="46" width="184" height="72" fill="#c9f24d" /><text x="356" y="76" font-size="20" fill="#10110d" text-anchor="middle">Settled</text><text x="356" y="102" font-size="17" fill="#10110d" text-anchor="middle">saved answer</text><rect x="264" y="178" width="184" height="72" fill="#c73822" /><text x="356" y="208" font-size="20" fill="#fff" text-anchor="middle">Stuck</text><text x="356" y="234" font-size="17" fill="#fff" text-anchor="middle">503, stop</text></svg>
+          <h3>What verify402-mcp 1.1.1 ships</h3>
+          <p>Payment recovery that worked on paper but not for real buyers, and the fixes that made it work.</p>
+          <p class="when"><time datetime="2026-11-16">Nov 16, 2026</time>, 6 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -174,5 +223,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

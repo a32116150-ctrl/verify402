@@ -26,6 +26,12 @@ Site:
 - The payment review page shows a failed payment step by step, a self-check and an
   example report. The docs have a side menu, copy buttons and a live check.
 - The menu stays on one line between 1024 and 1440 px.
+- Blog: every post has its own drawing, a short version and a section menu, and the
+  index has topic buttons. The article text is unchanged.
+- The paid checks, agent security, receipt, arbitrage, Solana, live, proof, about and
+  tester pages are rebuilt around something to use: a question picker, a receipt demo,
+  a cost calculator and a Solana payment check.
+- The tester page no longer offers free design-partner integrations.
 
 Free gate:
 

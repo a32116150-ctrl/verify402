@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "What a pre-signing gate can see in three x402 attack shapes", "description": "Three reported x402 failure shapes run through a local offline copy of verify402's free pre-signing gate: overcharge, Solana approval-as-payment, and sign-in domain mismatch.", "datePublished": "2026-11-23", "dateModified": "2026-11-23", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/x402-attack-shapes", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,27 +72,55 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Field notes · 6 min read · Nov 23, 2026</p>
-    <h1>What a pre-signing gate can see in three x402 attack shapes</h1>
-    <p class="lead">Three reported x402 failure shapes, one local offline preflight run, and the line between a client bug and a facilitator bug.</p>
+  <div class="post-top">
+    <div>
+      <h1>What a pre-signing gate can see in three x402 attack shapes</h1>
+      <p class="lead">Three reported x402 failure shapes, one local offline preflight run, and the line between a client bug and a facilitator bug.</p>
+      <p class="when"><a href="/blog#safety">Payment safety</a>, <time datetime="2026-11-23">Nov 23, 2026</time>, 6 min read</p>
+    </div>
+    <svg class="cover" viewBox="0 0 480 300" role="img" aria-label="Three attack shapes: overcharge blocked, Solana approval not seen, wrong sign-in site blocked."><rect x="40" y="40" width="400" height="62" fill="#efefec" /><text x="60" y="78" font-size="21" fill="#10110d" text-anchor="start">Overcharge</text><text x="422" y="79" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text><rect x="40" y="118" width="400" height="62" fill="#33352b" /><text x="60" y="156" font-size="21" fill="#efefec" text-anchor="start">Solana approval</text><text x="422" y="157" font-size="26" fill="#efefec" text-anchor="end" class="big">not seen</text><rect x="40" y="196" width="400" height="62" fill="#efefec" /><text x="60" y="234" font-size="21" fill="#10110d" text-anchor="start">Wrong sign-in site</text><text x="422" y="235" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text></svg>
   </div>
 
-  <article class="wrap prose">
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#the-overcharge">The overcharge</a>
+      <a href="#the-solana-approval">The Solana approval</a>
+      <a href="#the-sign-in-from-another-site">The sign-in from another site</a>
+      <a href="#what-this-does-not-guarantee">What this does not guarantee</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>The gate blocks an overcharge when you give it a limit, and warns when you don’t.</li>
+        <li>It does not see the Solana approval trick. That flaw sits with the facilitator.</li>
+        <li>It blocks a sign-in from the wrong site when you say which site you expect.</li>
+      </ul>
+    </div>
+
+
     <p>V12's x402 write-up (https://v12.sh/blog/x402) and The Hacker News coverage (https://thehackernews.com/2026/10/critical-x402-sdk-flaw-could-let.html) describe three failure shapes: a client that would sign a payment up to the wallet's full balance, a Solana facilitator that accepted a token approval as payment, and a sign-in message whose domain differs from the host that sent the challenge. The first and third are client-side; the second is facilitator-side. I ran those shapes through a local offline copy of verify402's POST /preflight with a fake chain client. No live service was contacted and no payment was signed.</p>
+
+    <h2 id="the-overcharge">The overcharge</h2><div class="ruling"><strong>BLOCK</strong><p>A $10 request against a $0.25 limit. With no limit set, the answer is CAUTION.</p></div>
 
     <p>For the overcharge, the fake payer held 10 USDC. With a malicious <code>10000000</code> raw USDC request — $10, the whole fake balance — and <code>policy.maxAmountUsd: 0.25</code>, the gate returned <b>BLOCK</b>. The only reason was <code>amount_over_policy</code> at block severity: “amount is $10.000000, above policy.maxAmountUsd $0.25.” The same request with no cap and no seller terms manifest now returns <b>CAUTION</b>, not PASS. Its one reason is <code>amount_above_default_cap</code> at caution severity: “no price cap supplied; amount exceeds the x402 SDK default per-payment cap of $1; set policy.maxAmountUsd to override.” <code>sign_allowed</code> is still true, and <code>requires_ack</code> is true, so an executor must surface it. An explicit cap keeps the earlier hard BLOCK. The gate flags or blocks this request shape when the amount is visible and priced in a known dollar stable; it still cannot know a seller's fair price.</p>
 
+    <h2 id="the-solana-approval">The Solana approval</h2><div class="ruling warn"><strong>Not seen</strong><p>The request looks like a normal payment, so the gate returned PASS and said what it had not checked.</p></div>
+
     <p>For Solana, a payment shaped exactly like an <code>exact</code> requirement — mainnet, canonical USDC mint, valid payee, resource — returned <b>PASS</b> with empty reasons and <code>structural_only: true</code>. Its structural reasons said there was no payment proof and that Solana preflight is structural: no slot binding and no balance check. <code>notChecked</code> listed <code>solana slot binding</code>, <code>payer_balance</code>, payment proof, and seller terms. The checks that did run covered scheme, network, asset, amount, payee, resource URL and resource host. The gate does not decode Solana instructions, so it cannot tell a transfer from an approval. That flaw is facilitator-side, and this gate does not flag this Solana payment shape. An EVM <code>approve(max)</code> transaction is different: with default policy it returned <b>CAUTION</b> with <code>unlimited_approval</code> and <code>approval_unverified_spender</code>; with <code>forbidUnlimitedApproval</code> it returned <b>BLOCK</b> with <code>unlimited_approval</code> at block severity. That flags or blocks the EVM approval shape, not the Solana one.</p>
 
+    <h2 id="the-sign-in-from-another-site">The sign-in from another site</h2><div class="ruling"><strong>BLOCK</strong><p>The message named login.evil.example. The caller expected api.example.</p></div>
+
     <p>For sign-in, <code>login.evil.example</code> placed in <code>payment.extra.siwxDomain</code> was still ignored: the payment request returned <b>PASS</b> with empty reasons. A new <code>kind: "sign-in"</code> call with that domain in the message and <code>expected.host: "api.example"</code> returned <b>BLOCK</b> with <code>siwx_domain_mismatch</code>: “message domain "login.evil.example" does not match expected.host "api.example".” It blocks this request shape when the caller supplies the expected host. The same response showed the nonce, one-hour time window, expected chain and expected address as checked; only the domain binding failed. It does not check whether the site is legitimate, whether the nonce came from the server, replay state, or what the login grants; all four now appear in <code>notChecked</code>.</p>
+
+    <h2 id="what-this-does-not-guarantee">What this does not guarantee</h2>
 
     <p>These are additive checks, not a guarantee. They flag or block the request shapes shown; they do not make the counterparty honest.</p>
 
     <p>The fixes shipped in the x402 SDKs' August 2026 releases; update to them. A gate is a second layer, not a substitute for patching.</p>
 
-    <div class="post-cta">
-      <p class="eyebrow">Try the free gate</p>
+    <div class="post-end">
       <h2>Break the request before you sign it.</h2>
       <p>Run a free intent, change one field, and see whether the verdict changes. If it does not, that is a bug I want to see.</p>
       <div class="btn-row">
@@ -99,8 +129,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Next: <a class="textlink" href="/blog/what-a-pre-signing-gate-can-check">What a pre-signing gate can check — and what it can't.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/three-ways-a-paid-x402-call-goes-wrong" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M40 62L40 276" stroke="#10110d" stroke-width="4" fill="none" /><path d="M440 62L440 276" stroke="#10110d" stroke-width="4" fill="none" /><text x="40" y="44" font-size="20" fill="#10110d" text-anchor="start">Buyer</text><text x="440" y="44" font-size="20" fill="#10110d" text-anchor="end">Seller</text><text x="240" y="86" font-size="19" fill="#10110d" text-anchor="middle">pays once</text><path d="M48 98L428 98" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 90L432 98L419 106" stroke="#10110d" stroke-width="3" fill="none"/><text x="340" y="140" font-size="19" fill="#c73822" text-anchor="middle">answer lost</text><path d="M432 152L254 152" stroke="#c73822" stroke-width="3" fill="none" /><path d="M228 144L244 160M244 144L228 160" stroke="#c73822" stroke-width="4" fill="none"/><text x="240" y="194" font-size="19" fill="#10110d" text-anchor="middle">asks again</text><path d="M48 206L428 206" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 198L432 206L419 214" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="248" font-size="19" fill="#10110d" text-anchor="middle">same answer, no second charge</text><path d="M432 260L52 260" stroke="#10110d" stroke-width="3" fill="none" /><path d="M61 252L48 260L61 268" stroke="#10110d" stroke-width="3" fill="none"/></svg>
+          <h3>Three ways a paid x402 call can fail the buyer, and how we protect against them</h3>
+          <p>A lost reply, a payment on another network, a blockchain that can’t be read. What happens to the money in each case.</p>
+          <p class="when"><time datetime="2026-12-18">Dec 18, 2026</time>, 4 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/what-a-pre-signing-gate-can-check" data-topic="safety">
+          <svg class="cover paper" viewBox="0 0 480 300" aria-hidden="true"><rect x="0" y="0" width="240" height="300" fill="#c9f24d" /><text x="34" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Checked</text><text x="268" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Not checked</text><path d="M36 82L41.6 87.6L50 76.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="89" font-size="18" fill="#10110d" text-anchor="start">Payment</text><path d="M269 82L285 82" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="89" font-size="18" fill="#10110d" text-anchor="start">Honest seller</text><path d="M36 116L41.6 121.6L50 110.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="123" font-size="18" fill="#10110d" text-anchor="start">Your limits</text><path d="M269 116L285 116" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="123" font-size="18" fill="#10110d" text-anchor="start">Agent’s goal</text><path d="M36 150L41.6 155.6L50 144.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="157" font-size="18" fill="#10110d" text-anchor="start">Calldata</text><path d="M269 150L285 150" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="157" font-size="18" fill="#10110d" text-anchor="start">Later changes</text><path d="M36 184L41.6 189.6L50 178.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="191" font-size="18" fill="#10110d" text-anchor="start">Freshness</text><path d="M269 184L285 184" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="191" font-size="18" fill="#10110d" text-anchor="start">Delivery</text><path d="M36 218L41.6 223.6L50 212.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="225" font-size="18" fill="#10110d" text-anchor="start">Repeat spend</text><path d="M269 218L285 218" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="225" font-size="18" fill="#10110d" text-anchor="start">Profit</text><path d="M36 252L41.6 257.6L50 246.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="259" font-size="18" fill="#10110d" text-anchor="start">Receipt</text><path d="M269 252L285 252" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="259" font-size="18" fill="#10110d" text-anchor="start">Unset limits</text></svg>
+          <h3>What a pre-signing gate can check — and what it can't</h3>
+          <p>The list of things a check before signing can catch, next to the list of things it has to admit it doesn’t know.</p>
+          <p class="when"><time datetime="2026-10-25">Oct 25, 2026</time>, 8 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/a-receipt-is-a-falsifiable-record" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M28 40H224V236L215.8 244L207.7 236L199.5 244L191.3 236L183.2 244L175.0 236L166.8 244L158.7 236L150.5 244L142.3 236L134.2 244L126.0 236L117.8 244L109.7 236L101.5 244L93.3 236L85.2 244L77.0 236L68.8 244L60.7 236L52.5 244L44.3 236L36.2 244L28.0 236Z" fill="#efefec"/><text x="46" y="72" font-size="20" fill="#10110d" text-anchor="start" class="big">Receipt</text><text x="46" y="124" font-size="44" fill="#10110d" text-anchor="start" class="big">0.01</text><text x="46" y="164" font-size="17" fill="#494c42" text-anchor="start">One block</text><text x="46" y="192" font-size="17" fill="#494c42" text-anchor="start">Expires in 90 s</text><text x="46" y="220" font-size="17" fill="#494c42" text-anchor="start">Signed</text><text x="240" y="146" font-size="44" fill="#c73822" text-anchor="middle" class="big">≠</text><rect x="258" y="40" width="194" height="204" fill="#10110d" /><text x="276" y="72" font-size="20" fill="#efefec" text-anchor="start" class="big">About to sign</text><text x="276" y="124" font-size="44" fill="#efefec" text-anchor="start" class="big">100</text><text x="276" y="164" font-size="17" fill="#8d9084" text-anchor="start">Different payee</text><text x="276" y="220" font-size="20" fill="#ff7a66" text-anchor="start">Refused</text></svg>
+          <h3>A receipt is not a guarantee. It's a falsifiable record</h3>
+          <p>What a receipt has to contain before a stranger can use it to prove you right or wrong.</p>
+          <p class="when"><time datetime="2026-10-25">Oct 25, 2026</time>, 7 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -145,5 +201,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

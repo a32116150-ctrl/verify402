@@ -13,6 +13,9 @@
   var runLabel = run.textContent;
   var ADDRESS = /^0x[0-9a-fA-F]{40}$/;
   var USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+  // <form data-network="solana"> checks a Solana payment instead of a Base one.
+  var SOLANA = form.getAttribute("data-network") === "solana";
+  var PAYEE = SOLANA ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ : ADDRESS;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -71,7 +74,7 @@
     payment: function () {
       var amount = rawUsdc(value("amount")), cap = Number(value("cap")), host = value("host").toLowerCase();
       if (!amount) throw wrong("amount", "Type the amount in dollars, for example 0.05");
-      if (!ADDRESS.test(value("payTo"))) throw wrong("payTo", "The address being paid is 0x followed by 40 characters.");
+      if (!PAYEE.test(value("payTo"))) throw wrong("payTo", SOLANA ? "A Solana address is 32 to 44 letters and numbers." : "The address being paid is 0x followed by 40 characters.");
       if (!/^https?:\/\/\S+$/i.test(value("resource"))) throw wrong("resource", "Paste the full address of what is being sold, starting with https://");
       if (!(cap > 0)) throw wrong("cap", "Type the most you would pay, for example 0.25");
       var policy = { maxAmountUsd: cap };
@@ -80,7 +83,9 @@
       return ["/preflight", {
         kind: "payment", policy: policy,
         payment: {
-          scheme: "exact", network: "eip155:8453", asset: USDC_BASE, amount: amount,
+          scheme: "exact", amount: amount,
+          network: SOLANA ? "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" : "eip155:8453",
+          asset: SOLANA ? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" : USDC_BASE,
           payTo: value("payTo"), resource: value("resource"), maxTimeoutSeconds: 60
         }
       }];

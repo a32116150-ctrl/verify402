@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "What verify402-mcp 1.1.1 ships", "description": "Six recovery defects fixed — PAYMENT-SIGNATURE support, a reproducible evidence hash, settling/stuck implemented and observable — and what did not change.", "datePublished": "2026-11-16", "dateModified": "2026-11-16", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/verify402-mcp-1-1-1", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,68 +72,90 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Release note · 6 min read · Nov 16, 2026</p>
-    <h1>What verify402-mcp 1.1.1 ships.</h1>
-    <p class="lead">The release where the recovery path became real: five defects in the settlement-recovery flow, all fatal to the feature's promise, fixed — and a marker republish so the installed version agrees with the deployed service.</p>
+  <div class="post-top">
+    <div>
+      <h1>What verify402-mcp 1.1.1 ships.</h1>
+      <p class="lead">The release where the recovery path became real: five defects in the settlement-recovery flow, all fatal to the feature's promise, fixed — and a marker republish so the installed version agrees with the deployed service.</p>
+      <p class="when"><a href="/blog#release">Releases</a>, <time datetime="2026-11-16">Nov 16, 2026</time>, 6 min read</p>
+    </div>
+    <svg class="cover" viewBox="0 0 480 300" role="img" aria-label="A payment is settling and answers 409, then either settles with the saved answer or gets stuck and answers 503."><rect x="32" y="112" width="136" height="72" fill="#efefec" /><text x="100" y="142" font-size="20" fill="#10110d" text-anchor="middle">Settling</text><text x="100" y="168" font-size="17" fill="#494c42" text-anchor="middle">409, wait</text><path d="M168 148L216 148" stroke="#efefec" stroke-width="3" fill="none" /><path d="M216 82L216 214" stroke="#efefec" stroke-width="3" fill="none" /><path d="M215 82L258 82" stroke="#efefec" stroke-width="3" fill="none" /><path d="M249 74L262 82L249 90" stroke="#efefec" stroke-width="3" fill="none"/><path d="M215 214L258 214" stroke="#efefec" stroke-width="3" fill="none" /><path d="M249 206L262 214L249 222" stroke="#efefec" stroke-width="3" fill="none"/><rect x="264" y="46" width="184" height="72" fill="#c9f24d" /><text x="356" y="76" font-size="20" fill="#10110d" text-anchor="middle">Settled</text><text x="356" y="102" font-size="17" fill="#10110d" text-anchor="middle">saved answer</text><rect x="264" y="178" width="184" height="72" fill="#c73822" /><text x="356" y="208" font-size="20" fill="#fff" text-anchor="middle">Stuck</text><text x="356" y="234" font-size="17" fill="#fff" text-anchor="middle">503, stop</text></svg>
   </div>
 
-  <article class="wrap prose">
-    <p>1.1.1 was published after explicit approval: npm <code class="inline">verify402-mcp@1.1.1</code> (gitHead <code class="inline">7c43cbf5406d73d9ae396ed1363170414a2cc74e</code>), the MCP Registry active/latest, GitHub release <code class="inline">mcp-v1.1.1</code>, and Render serving 1.1.1. The bridge has <b>no runtime change</b>; 1.1.1 exists as a marker so the version you install is the version the service reports. All the change is in the service — the six things that were broken between “we say settlement recovery exists” and the code actually doing it.</p>
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#the-one-that-hurt-durable-recovery-was-unreachab">The one that hurt: durable recovery was unreachable for every real caller</a>
+      <a href="#the-second-the-evidence-hash-a-receiver-cannot-r">The second: the evidence hash a receiver cannot reproduce</a>
+      <a href="#the-third-spec-0-9-existed-on-paper-not-in-the-w">The third: spec 0.9 existed on paper, not in the wire</a>
+      <a href="#the-smaller-ones">The smaller ones</a>
+      <a href="#independent-verification-and-what-it-found">Independent verification, and what it found</a>
+      <a href="#what-1-1-1-does-not-change">What 1.1.1 does not change</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>Recovery could not be reached by any buyer using the current x402 software. Now it can.</li>
+        <li>The evidence hash can be recomputed by the person who receives it.</li>
+        <li>A payment is now either settling (409, wait) or stuck (503, stop).</li>
+      </ul>
+    </div>
 
-    <h2>The one that hurt: durable recovery was unreachable for every real caller</h2>
 
-    <p>The service read the legacy <code class="inline">x-payment</code> header for the payment's identity — but the x402 v2 SDK sends <code class="inline">PAYMENT-SIGNATURE</code>, and our own bridge sends that too. Every genuine v2 caller therefore staged a recovery record with no payment reference and could never reconcile a lost response. The durable-recovery feature worked only for clients that don't exist. The bridge is untouched here; the fix is in the service, and a v2 settlement reference test now guards it.</p>
+    <p>1.1.1 was published after explicit approval: npm <code>verify402-mcp@1.1.1</code> (gitHead <code>7c43cbf5406d73d9ae396ed1363170414a2cc74e</code>), the MCP Registry active/latest, GitHub release <code>mcp-v1.1.1</code>, and Render serving 1.1.1. The bridge has <b>no runtime change</b>; 1.1.1 exists as a marker so the version you install is the version the service reports. All the change is in the service — the six things that were broken between “we say settlement recovery exists” and the code actually doing it.</p>
+
+    <h2 id="the-one-that-hurt-durable-recovery-was-unreachab">The one that hurt: durable recovery was unreachable for every real caller</h2>
+
+    <p>The service read the legacy <code>x-payment</code> header for the payment's identity — but the x402 v2 SDK sends <code>PAYMENT-SIGNATURE</code>, and our own bridge sends that too. Every genuine v2 caller therefore staged a recovery record with no payment reference and could never reconcile a lost response. The durable-recovery feature worked only for clients that don't exist. The bridge is untouched here; the fix is in the service, and a v2 settlement reference test now guards it.</p>
 
     <p>The Solana rail had the same problem in the other direction — there is no EIP-3009 nonce to match — so a Solana-exact settlement could never be reconciled at all. It is now identified by its signed transaction.</p>
 
-    <h2>The second: the evidence hash a receiver cannot reproduce</h2>
+    <h2 id="the-second-the-evidence-hash-a-receiver-cannot-r">The second: the evidence hash a receiver cannot reproduce</h2>
 
-    <p>Every paid response advertises a <code class="inline">responseHash</code>. Before 1.1.1, the service hashed the body <i>before</i> the honesty arrays (<code class="inline">checked</code> / <code class="inline">notChecked</code>) were merged in — so the advertised hash disagreed with the documented recompute recipe for every handler that did not already return them. A verification artifact you cannot verify is worse than none. The fix is one projection (<code class="inline">projectionCore</code>) feeding both sides: the evidence bundle a receiver recomputes, and the record used for replay promotion. A new test asserts the advertised recipe names every key the projection excludes, so the prose cannot drift from the implementation again.</p>
+    <p>Every paid response advertises a <code>responseHash</code>. Before 1.1.1, the service hashed the body <i>before</i> the honesty arrays (<code>checked</code> / <code>notChecked</code>) were merged in — so the advertised hash disagreed with the documented recompute recipe for every handler that did not already return them. A verification artifact you cannot verify is worse than none. The fix is one projection (<code>projectionCore</code>) feeding both sides: the evidence bundle a receiver recomputes, and the record used for replay promotion. A new test asserts the advertised recipe names every key the projection excludes, so the prose cannot drift from the implementation again.</p>
 
-    <h2>The third: spec 0.9 existed on paper, not in the wire</h2>
+    <h2 id="the-third-spec-0-9-existed-on-paper-not-in-the-w">The third: spec 0.9 existed on paper, not in the wire</h2>
 
-    <p>The extension said <code class="inline">409 operation_in_flight</code> while a settlement can still resolve and <code class="inline">503 payment_unresolved</code> once it is stuck. The service answered <code class="inline">503 recovery_unavailable</code> instead. 1.1.1 implements it:</p>
+    <p>The extension said <code>409 operation_in_flight</code> while a settlement can still resolve and <code>503 payment_unresolved</code> once it is stuck. The service answered <code>503 recovery_unavailable</code> instead. 1.1.1 implements it:</p>
 
-    <ul>
-      <li><b>Write-ahead <code class="inline">settling</code> marker</b> — written before the facilitator call (<code class="inline">onBeforeSettle</code>), matched by header bytes, envelope, nonce, or Solana transaction.</li>
-      <li><b><code class="inline">409 operation_in_flight</code></b> while the outcome is still resolvable; <b><code class="inline">503 payment_unresolved</code></b> once it is <code class="inline">stuck</code> — with no <code class="inline">Retry-After</code> and a named reason.</li>
-      <li><b>Neither state can be aged out</b> on a timer, in any mode. A reconciliation failure escalates after a persistent ladder rather than a single transient error.</li>
-      <li><b>Observable</b>: both states are counted at <code class="inline">/info.recovery.observability</code>, and the first <code class="inline">stuck</code> raises a server-side ALARM line.</li>
+    <ul class="terms">
+      <li><b>Write-ahead <code>settling</code> marker</b><span>Written before the facilitator call (<code>onBeforeSettle</code>), matched by header bytes, envelope, nonce, or Solana transaction.</span></li>
+      <li><b><code>409 operation_in_flight</code></b><span>While the outcome is still resolvable; <b><code>503 payment_unresolved</code></b> once it is <code>stuck</code> — with no <code>Retry-After</code> and a named reason.</span></li>
+      <li><b>Neither state can be aged out</b><span>On a timer, in any mode. A reconciliation failure escalates after a persistent ladder rather than a single transient error.</span></li>
+      <li><b>Observable</b><span>Both states are counted at <code>/info.recovery.observability</code>, and the first <code>stuck</code> raises a server-side ALARM line.</span></li>
     </ul>
 
-    <h2>The smaller ones</h2>
+    <h2 id="the-smaller-ones">The smaller ones</h2>
 
     <ul>
-      <li><code class="inline">/findings</code> gets the same per-IP budget as the rest of the free surface; an unmetered enumeration endpoint was an abuse surface.</li>
-      <li>A malformed JSON body or a body over the 64KB cap now answers a typed JSON error (<code class="inline">invalid_json</code> / <code class="inline">payload_too_large</code>) with a <code class="inline">requestId</code> — not an Express HTML stack trace carrying <code class="inline">/app/node_modules/...</code> paths.</li>
-      <li><code class="inline">/usage</code> restores <code class="inline">byInspectHost</code> across restarts and actually emits the <code class="inline">body_no_challenge</code> counter it promised.</li>
-      <li>Release identity drift closed: root <code class="inline">package.json</code> had sat at 1.0.9 while everything else said 1.1.0; the release-consistency test now covers it.</li>
+      <li><code>/findings</code> gets the same per-IP budget as the rest of the free surface; an unmetered enumeration endpoint was an abuse surface.</li>
+      <li>A malformed JSON body or a body over the 64KB cap now answers a typed JSON error (<code>invalid_json</code> / <code>payload_too_large</code>) with a <code>requestId</code> — not an Express HTML stack trace carrying <code>/app/node_modules/...</code> paths.</li>
+      <li><code>/usage</code> restores <code>byInspectHost</code> across restarts and actually emits the <code>body_no_challenge</code> counter it promised.</li>
+      <li>Release identity drift closed: root <code>package.json</code> had sat at 1.0.9 while everything else said 1.1.0; the release-consistency test now covers it.</li>
     </ul>
 
-    <h2>Independent verification, and what it found</h2>
+    <h2 id="independent-verification-and-what-it-found">Independent verification, and what it found</h2>
 
     <p>The spec review thread on <a class="textlink" href="https://github.com/x402-foundation/x402/pull/3848" rel="noopener">x402-foundation/x402#3848</a> is where the substance of this work lives. Two independent implementers came at it from code rather than prose: Hitek-cel (Detent) ran crash-fault injection across its seven journal writes and published a 29-vector control-12 set derived from the suite; cv-scvd re-verified a Durable-Object claim/begin window in their own purchase flow, found the non-covered gap, and published the corrected trace publicly. The extension is not done when it is written down; it is done when two codebases survive the same crash.</p>
 
     <p>The service ships with those implementation gaps closed. The vectors have <b>not yet been run</b> against this build; a conformance harness is queued, and results will be reported in the thread, not asserted here.</p>
 
-    <h2>What 1.1.1 does not change</h2>
+    <h2 id="what-1-1-1-does-not-change">What 1.1.1 does not change</h2>
 
     <ul>
       <li>No new tools. The eight stay the eight.</li>
-      <li>No price changes. The five checks remain testnet USDC; the free gate and <code class="inline">/inspect</code> stay free.</li>
-      <li>The deployed recovery store is still memory-only. The durable cutover (SQLite WAL, <code class="inline">RECOVERY_DB_PATH</code>) is built and tested but not yet the deployment; <code class="inline">/health</code> says so out loud.</li>
+      <li>No price changes. The five checks remain testnet USDC; the free gate and <code>/inspect</code> stay free.</li>
+      <li>The deployed recovery store is still memory-only. The durable cutover (SQLite WAL, <code>RECOVERY_DB_PATH</code>) is built and tested but not yet the deployment; <code>/health</code> says so out loud.</li>
       <li>At that release, no outside paid calls. There is no version of this release that manufactures adoption, and none is implied. The ledger is at <a class="textlink" href="/proof#traction">the traction ledger</a>, which keeps the zero months visible.</li>
-      <li>The <code class="inline">notChecked</code> lists. A longer list is not the point; an honest one is.</li>
+      <li>The <code>notChecked</code> lists. A longer list is not the point; an honest one is.</li>
     </ul>
 
     <div class="callout good">
       <h3>Upgrade</h3>
-      <p><code class="inline">npx -y verify402-mcp@1.1.1</code>. If you pinned <code class="inline">@1.1.0</code>, nothing about your tools changes; the service behind them is what got fixed.</p>
+      <p><code>npx -y verify402-mcp@1.1.1</code>. If you pinned <code>@1.1.0</code>, nothing about your tools changes; the service behind them is what got fixed.</p>
     </div>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>Bring the crash, not the complaint.</h2>
       <p>If you build x402 flows, the thing we need is not opinions about the extension — it is a failing reproduction. The control-12 vector format and the crash harness the adjacent implementations have both landed in the public thread; the shortest path to making this spec real is running both against your own rail and posting what breaks.</p>
       <div class="btn-row">
@@ -140,8 +164,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Previous: <a class="textlink" href="/blog/verify402-mcp-1-1-0">What verify402-mcp 1.1.0 ships.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/verify402-is-live-on-mainnet" data-topic="release">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><g transform="rotate(-2 240 150)"><path d="M90 34H390V252L382.1 260L374.2 252L366.3 260L358.4 252L350.5 260L342.6 252L334.7 260L326.8 252L318.9 260L311.1 252L303.2 260L295.3 252L287.4 260L279.5 252L271.6 260L263.7 252L255.8 260L247.9 252L240.0 260L232.1 252L224.2 260L216.3 252L208.4 260L200.5 252L192.6 260L184.7 252L176.8 260L168.9 252L161.1 260L153.2 252L145.3 260L137.4 252L129.5 260L121.6 252L113.7 260L105.8 252L97.9 260L90.0 252Z" fill="#efefec"/><text x="112" y="68" font-size="18" fill="#10110d" text-anchor="start" class="big">verify[402]</text><text x="368" y="68" font-size="16" fill="#8d9084" text-anchor="end">Settled</text><text x="112" y="132" font-size="50" fill="#10110d" text-anchor="start" class="big">0.03 USDC</text><path d="M112 158L368 158" stroke="#8d9084" stroke-width="1" fill="none" /><text x="112" y="184" font-size="17" fill="#494c42" text-anchor="start">Block</text><text x="368" y="184" font-size="17" fill="#10110d" text-anchor="end">59,146,773</text><path d="M112 198L368 198" stroke="#8d9084" stroke-width="1" fill="none" /><text x="112" y="224" font-size="17" fill="#494c42" text-anchor="start">Transaction</text><text x="368" y="224" font-size="17" fill="#10110d" text-anchor="end">0xcd61…7b5d</text></g></svg>
+          <h3>verify402 is live on mainnet — here is the receipt</h3>
+          <p>The day real USDC first settled on Base through our service, with the transactions to check.</p>
+          <p class="when"><time datetime="2026-11-18">Nov 18, 2026</time>, 7 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/verify402-cdp-facilitator-testnet" data-topic="release">
+          <svg class="cover paper" viewBox="0 0 480 300" aria-hidden="true"><rect x="28" y="96" width="100" height="72" fill="#10110d" /><text x="78.0" y="139" font-size="18" fill="#efefec" text-anchor="middle">Buyer</text><rect x="176" y="96" width="128" height="72" fill="#c9f24d" /><text x="240.0" y="139" font-size="18" fill="#10110d" text-anchor="middle">Coinbase</text><rect x="352" y="96" width="100" height="72" fill="#10110d" /><text x="402.0" y="139" font-size="18" fill="#efefec" text-anchor="middle">verify402</text><path d="M132 132L168 132" stroke="#10110d" stroke-width="3" fill="none" /><path d="M159 124L172 132L159 140" stroke="#10110d" stroke-width="3" fill="none"/><path d="M308 132L344 132" stroke="#10110d" stroke-width="3" fill="none" /><path d="M335 124L348 132L335 140" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="60" font-size="22" fill="#10110d" text-anchor="middle" class="big">0.03 USDC of test money</text><text x="240" y="216" font-size="18" fill="#494c42" text-anchor="middle">One payment, checked on Base Sepolia</text></svg>
+          <h3>We settle through the Coinbase CDP facilitator — on testnet</h3>
+          <p>One test payment went through Coinbase’s payment service from start to finish. What it proves, and what it doesn’t.</p>
+          <p class="when"><time datetime="2026-11-16">Nov 16, 2026</time>, 6 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/verify402-mcp-1-1-0" data-topic="release">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="87" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="142" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="189" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="244" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="291" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="346" y="40" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="393" y="84" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="40" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="87" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="142" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="189" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="244" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="291" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="346" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="393" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><text x="40" y="250" font-size="38" fill="#10110d" text-anchor="start" class="big">Eight tools, three free</text></svg>
+          <h3>What verify402-mcp 1.1.0 ships</h3>
+          <p>Two new free tools, a way to check a price against what the seller published, and what stayed the same.</p>
+          <p class="when"><time datetime="2026-11-13">Nov 13, 2026</time>, 7 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -186,5 +236,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

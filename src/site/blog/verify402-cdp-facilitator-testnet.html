@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "verify402 settles through the Coinbase CDP facilitator (testnet)", "description": "One testnet USDC payment settled through Coinbase's CDP facilitator, chain-verified on Base Sepolia. The exact state of the claim.", "datePublished": "2026-11-16", "dateModified": "2026-11-16", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/verify402-cdp-facilitator-testnet", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,55 +72,76 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Settlement · 6 min read · Nov 16, 2026</p>
-    <h1>We settle through the Coinbase CDP facilitator — on testnet.</h1>
-    <p class="lead">The Bazaar only indexes services that pay through Coinbase's facilitator. verify402 now does — on Base Sepolia, not mainnet; one recorded testnet payment, chain-verified, that you can independently check in the block explorer.</p>
+  <div class="post-top">
+    <div>
+      <h1>We settle through the Coinbase CDP facilitator — on testnet.</h1>
+      <p class="lead">The Bazaar only indexes services that pay through Coinbase's facilitator. verify402 now does — on Base Sepolia, not mainnet; one recorded testnet payment, chain-verified, that you can independently check in the block explorer.</p>
+      <p class="when"><a href="/blog#release">Releases</a>, <time datetime="2026-11-16">Nov 16, 2026</time>, 6 min read</p>
+    </div>
+    <svg class="cover paper" viewBox="0 0 480 300" role="img" aria-label="A test payment goes from buyer through the Coinbase facilitator to verify402."><rect x="28" y="96" width="100" height="72" fill="#10110d" /><text x="78.0" y="139" font-size="18" fill="#efefec" text-anchor="middle">Buyer</text><rect x="176" y="96" width="128" height="72" fill="#c9f24d" /><text x="240.0" y="139" font-size="18" fill="#10110d" text-anchor="middle">Coinbase</text><rect x="352" y="96" width="100" height="72" fill="#10110d" /><text x="402.0" y="139" font-size="18" fill="#efefec" text-anchor="middle">verify402</text><path d="M132 132L168 132" stroke="#10110d" stroke-width="3" fill="none" /><path d="M159 124L172 132L159 140" stroke="#10110d" stroke-width="3" fill="none"/><path d="M308 132L344 132" stroke="#10110d" stroke-width="3" fill="none" /><path d="M335 124L348 132L335 140" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="60" font-size="22" fill="#10110d" text-anchor="middle" class="big">0.03 USDC of test money</text><text x="240" y="216" font-size="18" fill="#494c42" text-anchor="middle">One payment, checked on Base Sepolia</text></svg>
   </div>
 
-  <article class="wrap prose">
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#what-happened-precisely">What happened, precisely</a>
+      <a href="#what-settled-through-cdp-proves">What settled through CDP proves</a>
+      <a href="#what-we-will-not-claim">What we will not claim</a>
+      <a href="#what-this-changes">What this changes</a>
+      <a href="#what-it-does-not-change">What it does not change</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>One payment of 0.03 test USDC settled through the Coinbase facilitator.</li>
+        <li>It proved the payment path works. It did not prove anyone wanted to buy.</li>
+        <li>This post is from before mainnet. We moved to real USDC two days later.</li>
+      </ul>
+    </div>
+
+
     <p>This is the account of a fact drop and not a milestone manufactured to look like one. The change that matters is small and verifiable on the chain, but it's the only door x402 agents actually walk through: <b>the Coinbase Developer Platform (CDP) x402 facilitator, which verifies x402 payments and indexes only services that settle through it.</b></p>
 
-    <h2>What happened, precisely</h2>
+    <h2 id="what-happened-precisely">What happened, precisely</h2>
 
     <ul>
       <li>The service now runs with a <b>Live (Production) CDP key scoped to View + Transfer, with any-IP facilitator access</b>, on Base Sepolia.</li>
-      <li><code class="inline">/info.payment</code> reports <code class="inline">facilitator: api.cdp.coinbase.com</code> and <code class="inline">discovery: cdp-bazaar-eligible</code>.</li>
-      <li>One testnet USDC payment settled end-to-end through the facilitator — <b>0.03 USDC</b>, <code class="inline">buyer → 0xAeEF…</code> (<code class="inline">payTo</code>), tx <code class="inline">0x6a31aab9ab567ec9f28aa77114c3e8128fae7689986a3eed1bf8e5e996c099f2</code>, block 59,630,136.</li>
+      <li><code>/info.payment</code> reports <code>facilitator: api.cdp.coinbase.com</code> and <code>discovery: cdp-bazaar-eligible</code>.</li>
+      <li>One testnet USDC payment settled end-to-end through the facilitator — <b>0.03 USDC</b>, <code>buyer → 0xAeEF…</code> (<code>payTo</code>), tx <code>0x6a31aab9ab567ec9f28aa77114c3e8128fae7689986a3eed1bf8e5e996c099f2</code>, block 59,630,136.</li>
     </ul>
 
-    <p>Live on Base Sepolia — not live on mainnet, not paid by strangers, and not listed in the Bazaar yet. The catalog does not index us at this moment; we can show you the search returning <code class="inline">resources: []</code> for verify402 <i>right now</i>, and we will report the same way if it changes. What we will not do is quietly move from "settles through" to "in the Bazaar" to "mainnet approved" — those are three separate facts and none of them substitute for the other two.</p>
+    <p>Live on Base Sepolia — not live on mainnet, not paid by strangers, and not listed in the Bazaar yet. The catalog does not index us at this moment; we can show you the search returning <code>resources: []</code> for verify402 <i>right now</i>, and we will report the same way if it changes. What we will not do is quietly move from "settles through" to "in the Bazaar" to "mainnet approved" — those are three separate facts and none of them substitute for the other two.</p>
 
-    <h2>What settled through CDP proves</h2>
+    <h2 id="what-settled-through-cdp-proves">What settled through CDP proves</h2>
 
-    <p>It proves the facilitator path is real end-to-end: the signed authorization was verified and the USDC moved. It does not prove the USDC you paid for delivery if the chain did the work — the <code class="inline">exact</code> scheme on Base Sepolia is the x402 standard flow, same wire, same proof shape an agent calls today.</p>
+    <p>It proves the facilitator path is real end-to-end: the signed authorization was verified and the USDC moved. It does not prove the USDC you paid for delivery if the chain did the work — the <code>exact</code> scheme on Base Sepolia is the x402 standard flow, same wire, same proof shape an agent calls today.</p>
 
     <p>It does not prove demand. That remains the gap at zero.</p>
 
-    <h2>What we will not claim</h2>
+    <h2 id="what-we-will-not-claim">What we will not claim</h2>
 
     <ul>
       <li>Not mainnet. No mainnet arm exists on this instance; mainnet settlement would need base mainnet funding, env flip, and testing against real money.</li>
-      <li>Not catalogued. We are not in <code class="inline">api.cdp.coinbase.com/platform/v2/x402/discovery/resources</code> as of this writing — the Bazaar's criteria beyond facilitator settlement aren't published.</li>
+      <li>Not catalogued. We are not in <code>api.cdp.coinbase.com/platform/v2/x402/discovery/resources</code> as of this writing — the Bazaar's criteria beyond facilitator settlement aren't published.</li>
       <li>Not autonomous. The service does not choose when to call out; your agent does. We still cannot run commerce for you or by ourselves.</li>
       <li>Not on behalf of any external buyer. The one recorded settlement is the operator's own testnet payment — a proof, not traction.</li>
     </ul>
 
-    <h2>What this changes</h2>
+    <h2 id="what-this-changes">What this changes</h2>
 
     <p>Verify/settle is no longer an untrusted scaffold with zero traces; it is the single service in our project that has actually moved USDC end-to-end through the only door the catalog has. That fact is unchanged whether you use the free gate, one paid check, or the <a class="textlink" href="/board">public board</a> to open a conversation about whether any of this survives contact with agents.</p>
 
-    <h2>What it does not change</h2>
+    <h2 id="what-it-does-not-change">What it does not change</h2>
 
     <p>Prices ($0.05 testnet USDC flat), the free preflight, the honesty lists, the recovery design, the then-zero outside-calls ledger — untouched. One testnet settlement is a fact about the wire; the ledger nobody has paid us remains the ledger that matters.</p>
 
     <div class="callout good">
       <h3>Verification</h3>
-      <p>The tx is public on Base Sepolia. If you want it independently: <code class="inline">https://sepolia.basescan.org/tx/0x6a31aab9ab567ec9f28aa77114c3e8128fae7689986a3eed1bf8e5e996c099f2</code></p>
+      <p>The tx is public on Base Sepolia. If you want it independently: <code>https://sepolia.basescan.org/tx/0x6a31aab9ab567ec9f28aa77114c3e8128fae7689986a3eed1bf8e5e996c099f2</code></p>
     </div>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>Agent builders: install the MCP package and try the 402 round trip.</h2>
       <p>The fastest honest report is still "here is what your agent did, here is the verdict, here is the recovery path we exercised." The board is open to submissions.</p>
       <div class="btn-row">
@@ -127,8 +150,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Previous: <a class="textlink" href="/blog/verify402-mcp-1-1-1">What verify402-mcp 1.1.1 ships.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/verify402-is-live-on-mainnet" data-topic="release">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><g transform="rotate(-2 240 150)"><path d="M90 34H390V252L382.1 260L374.2 252L366.3 260L358.4 252L350.5 260L342.6 252L334.7 260L326.8 252L318.9 260L311.1 252L303.2 260L295.3 252L287.4 260L279.5 252L271.6 260L263.7 252L255.8 260L247.9 252L240.0 260L232.1 252L224.2 260L216.3 252L208.4 260L200.5 252L192.6 260L184.7 252L176.8 260L168.9 252L161.1 260L153.2 252L145.3 260L137.4 252L129.5 260L121.6 252L113.7 260L105.8 252L97.9 260L90.0 252Z" fill="#efefec"/><text x="112" y="68" font-size="18" fill="#10110d" text-anchor="start" class="big">verify[402]</text><text x="368" y="68" font-size="16" fill="#8d9084" text-anchor="end">Settled</text><text x="112" y="132" font-size="50" fill="#10110d" text-anchor="start" class="big">0.03 USDC</text><path d="M112 158L368 158" stroke="#8d9084" stroke-width="1" fill="none" /><text x="112" y="184" font-size="17" fill="#494c42" text-anchor="start">Block</text><text x="368" y="184" font-size="17" fill="#10110d" text-anchor="end">59,146,773</text><path d="M112 198L368 198" stroke="#8d9084" stroke-width="1" fill="none" /><text x="112" y="224" font-size="17" fill="#494c42" text-anchor="start">Transaction</text><text x="368" y="224" font-size="17" fill="#10110d" text-anchor="end">0xcd61…7b5d</text></g></svg>
+          <h3>verify402 is live on mainnet — here is the receipt</h3>
+          <p>The day real USDC first settled on Base through our service, with the transactions to check.</p>
+          <p class="when"><time datetime="2026-11-18">Nov 18, 2026</time>, 7 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/verify402-mcp-1-1-1" data-topic="release">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="32" y="112" width="136" height="72" fill="#efefec" /><text x="100" y="142" font-size="20" fill="#10110d" text-anchor="middle">Settling</text><text x="100" y="168" font-size="17" fill="#494c42" text-anchor="middle">409, wait</text><path d="M168 148L216 148" stroke="#efefec" stroke-width="3" fill="none" /><path d="M216 82L216 214" stroke="#efefec" stroke-width="3" fill="none" /><path d="M215 82L258 82" stroke="#efefec" stroke-width="3" fill="none" /><path d="M249 74L262 82L249 90" stroke="#efefec" stroke-width="3" fill="none"/><path d="M215 214L258 214" stroke="#efefec" stroke-width="3" fill="none" /><path d="M249 206L262 214L249 222" stroke="#efefec" stroke-width="3" fill="none"/><rect x="264" y="46" width="184" height="72" fill="#c9f24d" /><text x="356" y="76" font-size="20" fill="#10110d" text-anchor="middle">Settled</text><text x="356" y="102" font-size="17" fill="#10110d" text-anchor="middle">saved answer</text><rect x="264" y="178" width="184" height="72" fill="#c73822" /><text x="356" y="208" font-size="20" fill="#fff" text-anchor="middle">Stuck</text><text x="356" y="234" font-size="17" fill="#fff" text-anchor="middle">503, stop</text></svg>
+          <h3>What verify402-mcp 1.1.1 ships</h3>
+          <p>Payment recovery that worked on paper but not for real buyers, and the fixes that made it work.</p>
+          <p class="when"><time datetime="2026-11-16">Nov 16, 2026</time>, 6 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/verify402-mcp-1-1-0" data-topic="release">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="87" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="142" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="189" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="244" y="40" width="94" height="74" fill="#10110d" stroke="#10110d" stroke-width="3"/><text x="291" y="84" font-size="20" fill="#c9f24d" text-anchor="middle">free</text><rect x="346" y="40" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="393" y="84" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="40" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="87" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="142" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="189" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="244" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="291" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><rect x="346" y="122" width="94" height="74" fill="#c9f24d" stroke="#10110d" stroke-width="3"/><text x="393" y="166" font-size="20" fill="#10110d" text-anchor="middle">paid</text><text x="40" y="250" font-size="38" fill="#10110d" text-anchor="start" class="big">Eight tools, three free</text></svg>
+          <h3>What verify402-mcp 1.1.0 ships</h3>
+          <p>Two new free tools, a way to check a price against what the seller published, and what stayed the same.</p>
+          <p class="when"><time datetime="2026-11-13">Nov 13, 2026</time>, 7 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -173,5 +222,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

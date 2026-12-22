@@ -11,9 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"verify402 paid checks","url":"https://vex402.online/checks","itemListElement":[{"@type":"ListItem","position":1,"name":"Arbitrage verdict","url":"https://vex402.online/checks#verify"},{"@type":"ListItem","position":2,"name":"Token safety","url":"https://vex402.online/checks#safety"},{"@type":"ListItem","position":3,"name":"Trade route","url":"https://vex402.online/checks#route"},{"@type":"ListItem","position":4,"name":"Quote check","url":"https://vex402.online/checks#quotecheck"},{"@type":"ListItem","position":5,"name":"Trade depth","url":"https://vex402.online/checks#depth"},{"@type":"ListItem","position":6,"name":"Pinned-block bundle","url":"https://vex402.online/checks#assure"}]}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -63,158 +65,92 @@
 </header>
 
 <main>
-  <div class="wrap page-head with-figure">
-    <div class="page-copy">
-      <h1>Six checks.<br>No subscription.</h1>
-      <p class="lead">Each call measures one claim against the chain at a pinned block and returns a signed verdict with evidence (Ed25519, key at <a class="textlink" href="/.well-known/verify402-signing-key">/.well-known/verify402-signing-key</a>), on Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche. Pay per call in USDC on Base mainnet; no account, no minimum, no monthly bill.</p>
-      <div class="btn-row" style="margin-top:24px">
-        <a class="btn" href="/preflight#try">Run free preflight</a>
-        <a class="btn ghost" href="#prices">See prices</a>
-      </div>
-      <p class="small muted" style="margin-top:18px">Looking for the free tier? <a class="textlink" href="/live">Live findings</a> is free and needs no payment. Machine-readable spec: <a class="textlink" href="/info">/info</a>.</p>
+  <div class="tool-head">
+    <div>
+      <h1>Pay for one answer at a time.</h1>
+      <p class="lead">Pick a question. Each answer is measured on the chain at one block, signed, and costs from $0.02 to $0.50. Pay per call in USDC on Base mainnet or Solana. No account, no subscription.</p>
+      <div class="btn-row" style="margin-top:28px"><a class="btn" href="#ask">Pick a question</a><a class="btn ghost" href="/preflight#try">Run a free check first</a></div>
     </div>
-    <figure class="hairline-block page-shot">
-      <img src="/assets/preflight-receipt.png" alt="A verify402 preflight receipt showing a BLOCK verdict for an unlimited token approval, with the intent, spender, allowance and pinned block." width="445" height="650">
-      <figcaption>A preflight receipt. Example intent, not a live transaction.</figcaption>
-    </figure>
+    <div class="slip-field"><div class="slip is-example">
+        <div class="slip-top"><b>verify[402]</b><span>Example</span></div>
+        <p class="slip-word bad">No edge</p>
+        <p class="slip-say">The gap is not there at this block.</p>
+        <dl class="slip-rows"><div><dt>Asked</dt><dd>WETH against USDC</dd></div><div><dt>Size</dt><dd>$10,000</dd></div><div><dt>Cost of asking</dt><dd>$0.05</dd></div></dl>
+        <p class="slip-note">A shortened example. A real answer includes the block, both quotes and a signature.</p>
+      </div></div>
   </div>
 
-  <section class="tight">
+  <section id="ask">
     <div class="wrap">
-      <div class="callout good">
-        <h3>Before any of these: the free preflight gate</h3>
-        <p><a class="textlink" href="/preflight">/preflight</a> checks the transaction or the x402 payment request itself — <b>PASS / CAUTION / BLOCK</b>, a short-lived receipt, and an honest <code class="inline">notChecked</code> list. The first 10 checks a day are free; after that the same check costs $0.01. These six checks are the deep measurements behind it. Use the gate from an agent with the <a class="textlink" href="/mcp">MCP server</a>.</p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap stack">
-
-      <article id="verify">
-        <h2>/verify — $0.05 · is this arbitrage real?</h2>
-        <p class="lead" style="margin-top:14px">Takes a claimed cross-venue opportunity and measures it at a pinned block: Uniswap's own QuoterV2 on one side, each router's own math on the other, flash-loan premium and gas subtracted before any verdict is printed.</p>
-        <div class="proof-grid" data-ui style="margin-top:26px">
-          <div class="pcard2" data-ui>
-            <p class="tag">You get</p>
-            <h3>Three honest states</h3>
-            <p><b>edge</b> — profit survives measured costs. <b>no_edge</b> — it doesn't exist at this block. <b>no_edge_costs_ate_it</b> — a gross spread existed; costs ate it. The verdict names which.</p>
-          </div>
-          <div class="pcard2" data-ui>
-            <p class="tag">Receipt</p>
-            <h3>Recomputable by anyone</h3>
-            <p>request hash, response hash, pinned block, and the numbers behind the verdict — enough for a third party to redo the check without trusting us.</p>
-          </div>
-        </div>
-        <details class="request" data-ui>
-          <summary>Request shape</summary>
+    <div class="picker" data-picker data-hash>
+      <div class="picker-tabs" role="tablist" aria-orientation="vertical" aria-label="Questions you can pay to have answered"><button type="button" role="tab" id="tab-verify" aria-controls="verify">Is this arbitrage real?<span>$0.05</span></button><button type="button" role="tab" id="tab-safety" aria-controls="safety">Can this token be sold?<span>$0.02</span></button><button type="button" role="tab" id="tab-route" aria-controls="route">What would the chain pay?<span>$0.03</span></button><button type="button" role="tab" id="tab-quotecheck" aria-controls="quotecheck">Is this quote honest?<span>$0.05</span></button><button type="button" role="tab" id="tab-depth" aria-controls="depth">How big can this trade be?<span>$0.05</span></button><button type="button" role="tab" id="tab-assure" aria-controls="assure">Everything in one record<span>$0.10</span></button><button type="button" role="tab" id="tab-watch" aria-controls="watch">Tell me if it changes<span>$0.50</span></button></div>
+      <div>
+      <div class="picker-panel" role="tabpanel" id="verify" aria-labelledby="tab-verify"><h2>Is this arbitrage real?</h2><p>Give it a claimed price gap between two exchanges. It reads both sides at the same block, takes off the flash-loan fee and gas, and tells you what is left.</p><dl class="answers"><div><dt class="good">Edge</dt><dd>A profit survives the measured costs.</dd></div><div><dt class="bad">No edge</dt><dd>The gap is not there at this block.</dd></div><div><dt class="warn">Costs ate it</dt><dd>There was a gap, but the costs were bigger.</dd></div></dl><details class="request"><summary>Request for developers</summary>
 <pre><span class="c">POST</span> /verify
-{ <span class="y">"chainId"</span>: 1, <span class="y">"target"</span>: <span class="g">"WETH"</span>, <span class="y">"base"</span>: <span class="g">"USDC"</span>, <span class="y">"size"</span>: 10000 }</pre>
-        </details>
-      </article>
-
-      <article id="safety">
-        <h2>/safety — $0.02 · can this token be sold?</h2>
-        <p class="lead" style="margin-top:14px">Token safety check for AI agents before they swap: quote-based sellability, round-trip cost, TRUST / CAUTION / AVOID. $0.02 per call, free pre-signing gate included. It does not execute a transfer; transfer restrictions stay in <code class="inline">notChecked</code>, so it is not a honeypot proof. Contract facts, market liquidity, scam signals, a USD-sized sell QUOTED through the configured venues' own routers, round-trip cost at your intended size, and phantom-price detection — then TRUST, CAUTION or AVOID, with the evidence named. It does not execute a transfer, and transfer restrictions are listed in notChecked. On Solana, send <code class="inline">"network":"solana"</code> and the token mint: it reads mint and freeze authority and the Token-2022 controls (permanent delegate, transfer fee, transfer hook, pause), without a swap quote.</p>
-        <details class="request" data-ui>
-          <summary>Request shape</summary>
+{ <span class="y">"chainId"</span>: 1, <span class="y">"target"</span>: <span class="g">"WETH"</span>, <span class="y">"base"</span>: <span class="g">"USDC"</span>, <span class="y">"size"</span>: 10000 }</pre></details></div>
+      <div class="picker-panel" role="tabpanel" id="safety" aria-labelledby="tab-safety"><h2>Can this token be sold?</h2><p>A quote-based sellability check for the moment before a swap. It asks the exchanges’ own routers for a sell price at your size, adds up the round-trip cost, and reads what the contract’s owner can do.</p><dl class="answers"><div><dt class="good">Trust</dt><dd>Nothing in the checks that ran argues against it.</dd></div><div><dt class="warn">Caution</dt><dd>Something needs your decision. The reason is named.</dd></div><div><dt class="bad">Avoid</dt><dd>Selling, cost or control looks wrong. The evidence is named.</dd></div></dl><p>It does not execute a transfer, so it is not a honeypot proof: transfer restrictions stay in <code class="inline">notChecked</code>. On Solana, send <code class="inline">"network":"solana"</code> with the mint. It reads mint and freeze authority and the Token-2022 controls, without a swap quote.</p><details class="request"><summary>Request for developers</summary>
 <pre><span class="c">POST</span> /safety
-{ <span class="y">"chainId"</span>: 1, <span class="y">"tokenAddress"</span>: <span class="g">"0x95aD…"</span>, <span class="y">"intendedUsd"</span>: 500 }</pre>
-        </details>
-        <p class="small muted" style="margin-top:14px">Most calls land on CAUTION or AVOID. A gate that only said yes would be a marketing page, not a gate.</p>
-      </article>
-
-      <article id="route">
-        <h2>/route — $0.03 · what would the chain pay?</h2>
-        <p class="lead" style="margin-top:14px">Best execution route for a swap, plus every quoted venue at your size: Uniswap V2, V3 and V4, Curve, Aerodrome, Velodrome, PancakeSwap, Camelot, SushiSwap and QuickSwap, wherever each is deployed. For large orders it also estimates a split across venues and reports the price impact. Useful when a UI shows one price and the chain would pay another.</p>
-        <details class="request" data-ui>
-          <summary>Request shape</summary>
+{ <span class="y">"chainId"</span>: 1, <span class="y">"tokenAddress"</span>: <span class="g">"0x95aD…"</span>, <span class="y">"intendedUsd"</span>: 500 }</pre></details></div>
+      <div class="picker-panel" role="tabpanel" id="route" aria-labelledby="tab-route"><h2>What would the chain pay?</h2><p>The best route for your swap, next to the other quotes it could read at your size. Useful when a screen shows one price and the chain would pay another.</p><dl class="answers"><div><dt class="">Best route</dt><dd>Where the swap pays most, and how much.</dd></div><div><dt class="">Compared</dt><dd>Uniswap V2, V3 and V4, Curve, Aerodrome, Velodrome, PancakeSwap, Camelot, SushiSwap and QuickSwap, where each is deployed.</dd></div><div><dt class="">Big orders</dt><dd>An estimated split across venues, with the price impact.</dd></div></dl><details class="request"><summary>Request for developers</summary>
 <pre><span class="c">POST</span> /route
-{ <span class="y">"chainId"</span>: 1, <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000000"</span> }</pre>
-        </details>
-      </article>
-
-      <article id="quotecheck">
-        <h2>/quotecheck — $0.05 · is this quote honest?</h2>
-        <p class="lead" style="margin-top:14px">Someone — a broker, a bot, another agent — gave you a number. This re-measures it at a pinned block and answers: fair, overpaying, or too good to be true.</p>
-        <details class="request" data-ui>
-          <summary>Request shape</summary>
+{ <span class="y">"chainId"</span>: 1, <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000000"</span> }</pre></details></div>
+      <div class="picker-panel" role="tabpanel" id="quotecheck" aria-labelledby="tab-quotecheck"><h2>Is this quote honest?</h2><p>A broker, a bot or another agent gave you a number. This measures the same trade again and compares.</p><dl class="answers"><div><dt class="good">Fair</dt><dd>The quote is in line with what the chain would pay.</dd></div><div><dt class="bad">Overpaying</dt><dd>You would get noticeably less than the chain offers.</dd></div><div><dt class="warn">Too good</dt><dd>Better than the chain can explain. Treat it as a warning.</dd></div></dl><details class="request"><summary>Request for developers</summary>
 <pre><span class="c">POST</span> /quotecheck
-{ <span class="y">"chainId"</span>: 1, <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000000"</span>, <span class="y">"quotedOut"</span>: <span class="g">"326000000000000000"</span>, <span class="y">"venueClaimed"</span>: <span class="g">"some-router.example"</span> }</pre>
-        </details>
-      </article>
-
-      <article id="depth">
-        <h2>/depth — $0.05 · how big can this trade be?</h2>
-        <p class="lead" style="margin-top:14px">Position sizing: a capacity ladder across USD sizes, with the realizable impact and round-trip cost at each rung. Pool-reserve headlines tell an agent nothing about the block it will actually trade in.</p>
-        <details class="request" data-ui>
-          <summary>Request shape</summary>
+{ <span class="y">"chainId"</span>: 1, <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000000"</span>, <span class="y">"quotedOut"</span>: <span class="g">"326000000000000000"</span>, <span class="y">"venueClaimed"</span>: <span class="g">"some-router.example"</span> }</pre></details></div>
+      <div class="picker-panel" role="tabpanel" id="depth" aria-labelledby="tab-depth"><h2>How big can this trade be?</h2><p>A ladder of trade sizes, with the real price impact and round-trip cost at each step. A pool’s headline size does not tell you this.</p><dl class="answers"><div><dt class="">Each size</dt><dd>What you would really receive.</dd></div><div><dt class="">Impact</dt><dd>How far your own order moves the price.</dd></div><div><dt class="">Round trip</dt><dd>What it costs to get in and out again.</dd></div></dl><details class="request"><summary>Request for developers</summary>
 <pre><span class="c">POST</span> /depth
-{ <span class="y">"tokenAddress"</span>: <span class="g">"WETH"</span>, <span class="y">"baseSymbol"</span>: <span class="g">"USDC"</span>, <span class="y">"sizesUsd"</span>: [100, 1000, 10000, 100000] }</pre>
-        </details>
-      </article>
-
-      <article id="assure">
-        <h2>/assure — $0.10 · one evidence bundle</h2>
-        <p class="lead" style="margin-top:14px">Runs whichever of those checks you supply — <b>safety</b>, <b>route</b>, <b>quotecheck</b>, or <b>depth</b> — at one pinned block and returns one evidence record with a recomputable <code class="inline">sha256</code>. Accepted only when the checks you ask for cost at least <b>$0.10</b> separately (parts total $0.12), so the bundle costs less than buying them one by one. Unsupplied checks are reported as <code class="inline">notChecked</code>, never guessed.</p>
-        <pre><span class="c">POST</span> /assure
-{ <span class="y">"chainId"</span>: 1, <span class="y">"safety"</span>: { <span class="y">"tokenAddress"</span>: <span class="g">"WETH"</span>, <span class="y">"intendedUsd"</span>: 500 }, <span class="y">"route"</span>: { <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000"</span> }, <span class="y">"quotecheck"</span>: { <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000"</span>, <span class="y">"quotedOut"</span>: <span class="g">"326000000000000000"</span> }, <span class="y">"depth"</span>: { <span class="y">"tokenAddress"</span>: <span class="g">"WETH"</span>, <span class="y">"sizesUsd"</span>: [100, 1000] } }</pre>
-      </article>
-
-      <article id="watch">
-        <h2>/watch — $0.50 · tell me if this contract changes</h2>
-        <p class="lead" style="margin-top:14px">One payment watches one contract for <b>30 days</b>. About once an hour we re-read its code, its proxy implementation (and that code), who can upgrade it, <code class="inline">owner()</code> and <code class="inline">paused()</code>. If anything changes, your <b>https webhook</b> gets one signed event with the old and new values. Status is free at <code class="inline">GET /watch/{watchId}</code>. This reports a change after it happens; it cannot stop one. Role grants, timelock queues and multisig signer changes are not watched.</p>
-        <pre><span class="c">POST</span> /watch
-{ <span class="y">"chainId"</span>: 8453, <span class="y">"address"</span>: <span class="g">"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"</span>, <span class="y">"webhookUrl"</span>: <span class="g">"https://your-agent.example/hooks/verify402"</span>, <span class="y">"label"</span>: <span class="g">"USDC on Base"</span> }</pre>
-      </article>
-
+{ <span class="y">"tokenAddress"</span>: <span class="g">"WETH"</span>, <span class="y">"baseSymbol"</span>: <span class="g">"USDC"</span>, <span class="y">"sizesUsd"</span>: [100, 1000, 10000, 100000] }</pre></details></div>
+      <div class="picker-panel" role="tabpanel" id="assure" aria-labelledby="tab-assure"><h2>Everything in one record</h2><p>Runs the safety, route, quote and depth checks you ask for at one block, and returns one record with a hash anyone can recompute.</p><dl class="answers"><div><dt class="">Cheaper</dt><dd>Bought one by one, all four cost $0.12.</dd></div><div><dt class="">Minimum</dt><dd>Accepted when the checks you ask for would cost at least $0.10 separately.</dd></div><div><dt class="">No guessing</dt><dd>A check you leave out is listed as not checked.</dd></div></dl><details class="request"><summary>Request for developers</summary>
+<pre><span class="c">POST</span> /assure
+{ <span class="y">"chainId"</span>: 1, <span class="y">"safety"</span>: { <span class="y">"tokenAddress"</span>: <span class="g">"WETH"</span>, <span class="y">"intendedUsd"</span>: 500 }, <span class="y">"route"</span>: { <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000"</span> }, <span class="y">"quotecheck"</span>: { <span class="y">"tokenIn"</span>: <span class="g">"USDC"</span>, <span class="y">"tokenOut"</span>: <span class="g">"WETH"</span>, <span class="y">"amountIn"</span>: <span class="g">"1000000"</span>, <span class="y">"quotedOut"</span>: <span class="g">"326000000000000000"</span> }, <span class="y">"depth"</span>: { <span class="y">"tokenAddress"</span>: <span class="g">"WETH"</span>, <span class="y">"sizesUsd"</span>: [100, 1000] } }</pre></details></div>
+      <div class="picker-panel" role="tabpanel" id="watch" aria-labelledby="tab-watch"><h2>Tell me if this contract changes</h2><p>One payment watches one contract for 30 days. About once an hour it reads the code, the upgrade target, who can upgrade it, the owner and the pause switch.</p><dl class="answers"><div><dt class="warn">A change</dt><dd>Your https webhook gets one signed event with the old and new values.</dd></div><div><dt class="">Any time</dt><dd>Status is free at <code class="inline">GET /watch/{watchId}</code>.</dd></div><div><dt class="">Limits</dt><dd>It reports a change after it happens. It cannot stop one, and it does not watch role grants, timelock queues or multisig signers.</dd></div></dl><details class="request"><summary>Request for developers</summary>
+<pre><span class="c">POST</span> /watch
+{ <span class="y">"chainId"</span>: 8453, <span class="y">"address"</span>: <span class="g">"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"</span>, <span class="y">"webhookUrl"</span>: <span class="g">"https://your-agent.example/hooks/verify402"</span>, <span class="y">"label"</span>: <span class="g">"USDC on Base"</span> }</pre></details></div>
+      </div>
+    </div>
     </div>
   </section>
 
-  <section class="soft">
+  <section class="soft" id="prices">
     <div class="wrap">
-      <div class="sec-head">
-          <h2>Fixed, exact, on the rail.</h2>
-      </div>
-      <div class="table-wrap" data-ui style="margin-top:32px">
+      <h2>Every price on one page</h2>
+      <div class="table-wrap" style="margin-top:32px">
         <table class="table">
           <thead><tr><th>Route</th><th>Question</th><th>Price</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td class="mono">/preflight</td><td>Should I sign this?</td><td class="mono">10 free a day, then $0.01</td><td>Payment request or transaction · PASS / CAUTION / BLOCK</td></tr>
+            <tr><td class="mono">/preflight</td><td>Should I sign this?</td><td class="mono">10 free a day, then $0.01</td><td>Payment request or transaction, PASS / CAUTION / BLOCK</td></tr>
             <tr><td class="mono">/verify</td><td>Is the arbitrage real?</td><td class="mono">$0.05</td><td>Three-state verdict with evidence</td></tr>
-            <tr><td class="mono">/safety</td><td>Can this token be sold?</td><td class="mono">$0.02</td><td>Pre-trade gate · TRUST / CAUTION / AVOID</td></tr>
+            <tr><td class="mono">/safety</td><td>Can this token be sold?</td><td class="mono">$0.02</td><td>Pre-trade gate, TRUST / CAUTION / AVOID</td></tr>
             <tr><td class="mono">/route</td><td>What would the chain pay?</td><td class="mono">$0.03</td><td>Every quoted venue at your size</td></tr>
             <tr><td class="mono">/quotecheck</td><td>Is the quote honest?</td><td class="mono">$0.05</td><td>fair / overpaying / too_good_to_be_true</td></tr>
             <tr><td class="mono">/depth</td><td>How big can I trade?</td><td class="mono">$0.05</td><td>Capacity ladder across sizes</td></tr>
-            <tr><td class="mono">/assure</td><td>One evidence bundle</td><td class="mono">$0.10</td><td>All supplied checks at one pinned block · accepted only when they cost ≥ $0.10 separately</td></tr>
-            <tr><td class="mono">/watch</td><td>Tell me if this contract changes</td><td class="mono">$0.50</td><td>30 days · hourly re-read · signed webhook on any change</td></tr>
+            <tr><td class="mono">/assure</td><td>One evidence bundle</td><td class="mono">$0.10</td><td>All supplied checks at one pinned block, accepted only when they cost ≥ $0.10 separately</td></tr>
+            <tr><td class="mono">/watch</td><td>Tell me if this contract changes</td><td class="mono">$0.50</td><td>30 days, hourly re-read, signed webhook on any change</td></tr>
             <tr><td class="mono">/findings</td><td>Show me honest verdicts</td><td class="mono">free</td><td>Ethereum majors, pinned block</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="callout" style="margin-top:28px">
-        <h3>Caps and safety</h3>
-        <p>Per-call cap: <code class="inline">$0.25</code>. An optional daily spend cap exists and is off by default. A caller that sends <code class="inline">x-idempotency-key</code> gets a free replay of a settled answer within ten minutes if the reply is lost — capped, and only after settlement confirms.</p>
+      <p class="small muted" style="margin-top:22px">The market checks read Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon and Avalanche. Answers are signed with Ed25519; the key is at <a class="textlink" href="/.well-known/verify402-signing-key">/.well-known/verify402-signing-key</a> and the machine-readable spec at <a class="textlink" href="/info">/info</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap pair">
+      <div>
+        <h2>If the reply gets lost</h2>
+        <p>Send an <code class="inline">x-idempotency-key</code> with your request. If the payment settled but the answer never reached you, ask again with the same key within ten minutes and you get it without paying twice.</p>
+      </div>
+      <div>
+        <h2>If you set a budget</h2>
+        <p>One call can never cost more than <code class="inline">$0.25</code>, apart from the 30-day watch. A daily spending cap exists too, and is off until someone turns it on.</p>
       </div>
     </div>
   </section>
 
   <section class="soft">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Related guides</p>
-        <h2>Find the check that matches your question.</h2>
-        <p class="lead">Plain-language pages for the searches agents and their humans actually make.</p>
-      </div>
-      <div class="proof-grid" style="margin-top:32px">
-        <div class="pcard2"><p class="tag">Security</p><h3><a class="textlink" href="/ai-agent-payment-security">AI agent payment security</a></h3><p>The pre-signing gate, MCP payment safety, and what the executor must enforce.</p></div>
-        <div class="pcard2"><p class="tag">Trading</p><h3><a class="textlink" href="/crypto-arbitrage-verification">Crypto arbitrage verification</a></h3><p>Pinned block, router math, flash-loan premium and gas — before you fund a trade.</p></div>
-        <div class="pcard2"><p class="tag">Solana</p><h3><a class="textlink" href="/solana-x402-payments">Solana x402 payments</a></h3><p>Pay in Solana USDC, check a Solana payment request free, and how lost settlements are recovered.</p></div>
-        <div class="pcard2"><p class="tag">Receipts</p><h3><a class="textlink" href="/agent-payment-receipt">Agent payment receipt</a></h3><p>What a receipt binds, how to verify it, and why it is not a guarantee.</p></div>
-        <div class="pcard2"><p class="tag">Approvals</p><h3><a class="textlink" href="/token-approval-checker">Token approval checker</a></h3><p>Decode an unlimited approval before the wallet asks you to sign it.</p></div>
-        <div class="pcard2"><p class="tag">Endpoints</p><h3><a class="textlink" href="/x402-endpoint-checker">x402 endpoint checker</a></h3><p>Read a live 402 before an agent pays it. No wallet, no signature.</p></div>
-        <div class="pcard2"><p class="tag">USDC</p><h3><a class="textlink" href="/verify-usdc-payment-request">Verify a USDC payment request</a></h3><p>Network, asset, amount, payee, resource, timeout and the short-lived receipt.</p></div>
-      </div>
+      <h2>Free tools for the same questions</h2>
+      <div class="doors"><a href="/ai-agent-payment-security"><b>AI agent payment security</b><span>What can go wrong when software holds a wallet, and where to stop it</span></a><a href="/crypto-arbitrage-verification"><b>Crypto arbitrage verification</b><span>Put your own numbers in and see what the costs leave</span></a><a href="/solana-x402-payments"><b>Solana x402 payments</b><span>Check a Solana payment request, free</span></a><a href="/agent-payment-receipt"><b>Agent payment receipt</b><span>Change a request and watch its receipt stop matching</span></a><a href="/token-approval-checker"><b>Token approval checker</b><span>See what an approval lets someone take</span></a><a href="/x402-endpoint-checker"><b>x402 endpoint checker</b><span>Read a price tag before your agent pays it</span></a><a href="/verify-usdc-payment-request"><b>Verify a USDC payment request</b><span>Compare a request with what you agreed to</span></a></div>
     </div>
   </section>
 </main>
@@ -261,5 +197,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

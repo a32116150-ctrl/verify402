@@ -11,8 +11,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -62,76 +64,39 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <h1>What is proven, what is not.</h1>
-    <p class="lead">A truth service has to apply its own standard to itself. This page lists every claim the project makes and the public evidence behind it — including the claims that are still false.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="#recompute">Read the evidence</a>
-      <a class="btn ghost" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open the source</a>
+  <div class="tool-head">
+    <div>
+      <h1>What is proven, and what is not.</h1>
+      <p class="lead">Every claim here has something public behind it: a transaction, a test or the source code. The claims that are not true yet are listed too.</p>
+      <div class="btn-row" style="margin-top:28px"><a class="btn" href="#payments">See the payments</a><a class="btn ghost" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open the source</a></div>
     </div>
+    <div class="slip-field"><div class="slip">
+        <div class="slip-top"><b>verify[402]</b><span>Real payment</span></div>
+        <p class="slip-word good">$0.03</p>
+        <p class="slip-say">The first payment from a wallet we don’t control.</p>
+        <dl class="slip-rows"><div><dt>Date</dt><dd>19 November 2026</dd></div><div><dt>Block</dt><dd>59,388,774 on Base</dd></div><div><dt>Transaction</dt><dd><a href="https://basescan.org/tx/0x5244036ebcce4d298865df45c4d116c2ba91508527c3601b1f972fa1f569e378" rel="noopener">0x5244…e378</a></dd></div></dl>
+        <p class="slip-note">Paid in USDC, by what looks like an automated agent.</p>
+      </div></div>
   </div>
 
-  <section>
+  <section id="payments">
     <div class="wrap">
+      <div class="sec-head"><h2>Real money, on the public chain</h2><p class="lead">A sample of settled payments on Base mainnet, 0.03 USDC each. Two came from outside wallets and two were our own tests.</p></div>
+      <div class="doors">
+        <a href="https://basescan.org/tx/0x5244036ebcce4d298865df45c4d116c2ba91508527c3601b1f972fa1f569e378" rel="noopener"><b>0x5244…e378</b><span>An outside wallet paid for /route at block 59,388,774. Open it on BaseScan.</span></a>
+        <a href="https://basescan.org/tx/0x31cb184ef8e01b7db64f43f209d742b2f036c405b863015f1ef43255c1daadb9" rel="noopener"><b>0x31cb…adb9</b><span>An outside wallet paid for /route at block 59,429,646. Open it on BaseScan.</span></a>
+        <a href="https://basescan.org/tx/0xcd61e0ec0a7b9ab80bcc0ecb01c7c155016e5a80d3caf650bb1ac9d047b27b5d" rel="noopener"><b>0xcd61…7b5d</b><span>The operator paid for /route at block 59,146,773. Open it on BaseScan.</span></a>
+        <a href="https://basescan.org/tx/0x37e61b094133af984a30590e03f27f0daea67716e3650a9b16f3bb5aad734dfb" rel="noopener"><b>0x37e6…4dfb</b><span>The operator paid for /route at block 59,150,929. Open it on BaseScan.</span></a>
+      </div>
+      <p class="small muted" style="margin-top:22px;overflow-wrap:anywhere">All paid to <code class="inline">0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb</code>. Four more operator calls are at blocks 59,157,271 to 59,157,334. The <a class="textlink" href="/activity">activity page</a> lists every transfer the index has seen, and an earlier <a class="textlink" href="https://sepolia.basescan.org/tx/0x11121007bafec47f132763f42e2f58af6ebba7fba9c7ed1b5980d3f595a9324a" rel="noopener">test-money payment on Base Sepolia</a> made with our own funds. The public testnet demo was retired on 2026-11-19.</p>
+    </div>
+  </section>
 
-      <article>
-        <h2>Proven on-chain: paid calls on Base mainnet</h2>
-        <p class="lead" style="margin-top:14px">Exact-x402 payments have settled in real USDC to the payee. The receipts below are a public sample. The public Base Sepolia testnet demo was retired on 2026-11-19.</p>
-        <div class="callout good" style="margin-top:22px">
-          <h3>Receipts</h3>
-          <p><a href="https://basescan.org/tx/0xcd61e0ec0a7b9ab80bcc0ecb01c7c155016e5a80d3caf650bb1ac9d047b27b5d" rel="noopener">0xcd61…b27b5d</a> · block 59,146,773 · <code class="inline">/route</code> · operator<br>
-          <a href="https://basescan.org/tx/0x37e61b094133af984a30590e03f27f0daea67716e3650a9b16f3bb5aad734dfb" rel="noopener">0x37e6…34dfb</a> · block 59,150,929 · <code class="inline">/route</code> · operator<br>
-          <a href="https://basescan.org/tx/0x5244036ebcce4d298865df45c4d116c2ba91508527c3601b1f972fa1f569e378" rel="noopener">0x5244…e378</a> · block 59,388,774 · <code class="inline">/route</code> · outside<br>
-          <a href="https://basescan.org/tx/0x31cb184ef8e01b7db64f43f209d742b2f036c405b863015f1ef43255c1daadb9" rel="noopener">0x31cb…adb9</a> · block 59,429,646 · <code class="inline">/route</code> · outside<br>
-          Base · payTo <code class="inline">0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb</code></p>
-          <p class="small muted" style="margin-top:10px">The four other operator calls are at blocks 59,157,271–59,157,334; the <a class="textlink" href="/activity">activity page</a> lists every on-chain transfer the index has seen.</p>
-        </div>
-      </article>
-
-      <article>
-        <h2>Proven on-chain, earlier: one testnet settlement</h2>
-        <p class="lead" style="margin-top:14px">A payer paid, the seller received, and the verdict travelled inside the settlement receipt. It was the operator's own funds on the testnet — the scope of the proof.</p>
-        <p class="small muted" style="margin-top:12px">The <a class="textlink" href="/activity">activity page</a> lists this call and the three later testnet calls read live from the chain, with explorer links.</p>
-        <div class="callout good" style="margin-top:22px">
-          <h3>Receipt</h3>
-          <p><a href="https://sepolia.basescan.org/tx/0x11121007bafec47f132763f42e2f58af6ebba7fba9c7ed1b5980d3f595a9324a" rel="noopener">0x11121007…a9324a</a><br>
-          Base Sepolia · payTo <code class="inline">0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb</code></p>
-        </div>
-      </article>
-
-      <article>
-        <h2>Audited. It lost.</h2>
-        <p class="lead" style="margin-top:14px">An independent agent built a harness against the source and publicly reproduced two defects in the paid-recovery contract: recovery was recorded before settlement success, and a companion alias could borrow a second budget. Both were verified against the source and fixed the same day; the companion alias was later removed entirely because a public content hash must never be a replay credential. The regression tests remain in the suite.</p>
-        <div class="proof-grid" data-ui style="margin-top:24px">
-          <div class="pcard2" data-ui>
-            <h3>The audit trace: public harness, public failure</h3>
-            <p><a href="https://gist.github.com/epistemedeus/e08c29a2dbf0ba67cb8777315c979e29" rel="noopener">The gist</a> runs against commit <code class="inline">cd59b105</code> and shows the naive contract returning 200 where it should have stopped at the paywall.</p>
-          </div>
-          <div class="pcard2" data-ui>
-            <h3>The fix: fail-closed, then re-tested</h3>
-            <p>Commit <a href="https://github.com/a32116150-ctrl/verify402/commit/4bf3c9c" rel="noopener">4bf3c9c</a>: settlement stages inert, promotion only on the official <code class="inline">onAfterSettle</code> hook matched on the actual response bytes; one projection everywhere; per-operation replay cap. Suite 34/34.</p>
-          </div>
-        </div>
-      </article>
-
-      <article>
-        <h2>Proposed, not adopted: an x402 extension</h2>
-        <p class="lead" style="margin-top:14px">The recovery contract was written up as an optional extension to the x402 spec: declared evidence projection plus settled-response retry recovery, with the fail-closed rule as the normative core. It is a proposal, not a standard.</p>
-        <p class="small muted" style="margin-top:16px"><a class="textlink" href="https://github.com/x402-foundation/x402/issues/3847" rel="noopener">Issue #3847</a> · <a class="textlink" href="https://github.com/x402-foundation/x402/pull/3848" rel="noopener">Draft spec PR #3848</a> — pending maintainer review. If it is rejected, this page will say so.</p>
-      </article>
-
-      <article>
-        <h2>Outside demand — two paid calls, on the record.</h2>
-        <p class="lead" style="margin-top:14px">Two outside wallets have paid for a call — 0.03 USDC each, from automated x402 agents. The free tier and the RPC calls are operator-funded. The first outside payments are recorded above, with their transactions, on the day they landed.</p>
-        <div class="callout warn" style="margin-top:22px">
-          <h3>Donation ledger</h3>
-          <p><b>Hosting ledger.</b> Every contribution will be acknowledged here with a transaction link, if the donor wants it named. <a href="/donate">Donation options</a> · <a href="/sponsor">Sponsor hosting</a>.</p>
-        </div>
-
-        <h3 id="traction" style="margin-top:34px">Traction ledger — dated, monthly</h3>
-        <p class="small muted" style="margin-top:8px">The numbers to check before believing the ledger: a paid call counts only when the payer is not the operator; a repeat payer is an outside payer with two or more settled calls; a disputed verdict is one a payer formally contested with evidence. Counts come from settlement records reviewed by hand, so a zero month stays visible instead of being quietly dropped.</p>
-        <div class="table-wrap" style="margin-top:18px">
-          <table class="table">
+  <section class="soft">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="traction">Outside customers, month by month</h2><p class="lead">A call counts only when the payer is not us. Zero months stay in the table.</p></div>
+      <div class="table-wrap" style="margin-top:32px">
+        <table class="table">
             <thead><tr><th>Month</th><th>Outside paid calls</th><th>Repeat payers</th><th>Disputed verdicts</th><th>Records checked</th></tr></thead>
             <tbody>
               <tr><td class="mono">2026-10 <span class="muted">(from 19 Oct)</span></td><td class="mono">0</td><td class="mono">0</td><td class="mono">0</td><td class="muted">2026-11-10</td></tr>
@@ -139,23 +104,37 @@
               <tr><td class="mono">2026-11 <span class="muted">(11–19 Nov)</span></td><td class="mono">2</td><td class="mono">0</td><td class="mono">0</td><td class="muted">2026-11-19</td></tr>
             </tbody>
           </table>
-        </div>
-        <p class="small muted" style="margin-top:12px">First published 10 November 2026, after the 1 November date first promised in public. The first outside payments landed on 19 November 2026; both transactions are above. This table is maintained from reviewed settlement records, not read from a dashboard, so a zero month stays visible.</p>
-      </article>
+      </div>
+      <p class="small muted" style="margin-top:20px">A repeat payer is an outside payer with two or more settled calls. A disputed verdict is one a payer contested with evidence. The counts come from settlement records checked by hand, not from a dashboard. First published on 10 November 2026, after the 1 November date first promised in public.</p>
+    </div>
+  </section>
 
-      <article id="recompute">
-        <h2>Reproduce it: don't trust this page.</h2>
-        <p class="lead" style="margin-top:14px">Everything here is public: the source, the tests, the chain. The suite runs offline against recorded fixtures, and the settlement is on a public explorer.</p>
-        <div class="btn-row" style="margin-top:22px">
-          <a class="btn" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open the source</a>
-          <a class="btn ghost" href="/live">Watch it answer live</a>
-        </div>
-        <figure class="proof-receipt">
-          <img src="/assets/preflight-receipt.png" alt="A verify402 receipt showing a BLOCK verdict, with the intent, spender, allowance and pinned block." width="445" height="650">
-          <figcaption>A preflight receipt. A settlement carries the same intent, request, block and expiry fields.</figcaption>
-        </figure>
-      </article>
+  <section>
+    <div class="wrap">
+      <div class="sec-head"><h2>Audited. It lost.</h2><p class="lead">An independent agent tested our payment recovery and found two real defects. Both were fixed the same day, and the tests that catch them stayed.</p></div>
+      <div class="tells">
+        <div class="tell"><h3>Recorded too early</h3><p>Recovery was saved before the payment had settled</p><q class="good">Now saved as inactive until settlement is confirmed</q></div>
+        <div class="tell"><h3>A borrowed budget</h3><p>A second name for the same purchase could use up a second budget</p><q class="good">The second name was removed entirely</q></div>
+      </div>
+      <p style="margin-top:26px;max-width:68ch">See <a class="textlink" href="https://gist.github.com/epistemedeus/e08c29a2dbf0ba67cb8777315c979e29" rel="noopener">the public test that broke it</a>, run against commit <code class="inline">cd59b105</code>, and <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/commit/4bf3c9c" rel="noopener">the fix</a>.</p>
+    </div>
+  </section>
 
+  <section class="dark">
+    <div class="wrap">
+      <h2>Not proven</h2>
+      <ul class="nevers">
+        <li><b>Steady demand</b><span>Two outside calls are in the table above. That is a start, not a market.</span></li>
+        <li><b>An x402 standard</b><span>Our recovery design is a proposal, in <a class="textlink" href="https://github.com/x402-foundation/x402/issues/3847" rel="noopener">issue 3847</a> and <a class="textlink" href="https://github.com/x402-foundation/x402/pull/3848" rel="noopener">draft 3848</a>. If it is rejected, this page will say so.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="recompute">
+    <div class="wrap">
+      <h2>Check it without us</h2>
+      <div class="doors"><a href="https://github.com/a32116150-ctrl/verify402" rel="noopener"><b>Read and run the source</b><span>The tests run offline, against recorded data</span></a><a href="/live"><b>Watch it answer live</b><span>Current verdicts, free, mostly no</span></a><a href="/accuracy"><b>Compare our prices</b><span>Measured every day against an independent aggregator</span></a><a href="/donate"><b>Help with hosting</b><span>Contributions are listed with their transaction if the donor wants</span></a></div>
+      <p class="small muted" style="margin-top:22px">Want to cover a hosting bill? See <a class="textlink" href="/sponsor">sponsor hosting</a>.</p>
     </div>
   </section>
 </main>
@@ -204,5 +183,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

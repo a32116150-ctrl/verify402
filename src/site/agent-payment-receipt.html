@@ -18,9 +18,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Agent payment receipt — verify before you trust it","description":"How verify402 receipts bind a verdict to the exact agent intent, request body and pinned block, how to recompute hashes locally, and how to validate signatures through POST /preflight/verify or the shared secret.","url":"https://vex402.online/agent-payment-receipt","isPartOf":{"@type":"WebSite","name":"verify402","url":"https://vex402.online/"},"publisher":{"@type":"Organization","name":"verify402","url":"https://vex402.online/"}}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,61 +72,68 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Receipts · evidence · verification</p>
-    <h1>An agent payment receipt should be checkable, not just printable.</h1>
-    <p class="lead">verify402 returns two kinds of proof. The free gate issues an HMAC-signed receipt bound to the exact intent and request. Paid checks return an evidence bundle with request and response hashes. Both are records you can recompute — neither is a promise that the trade was safe or profitable.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/start#receipt">Verify a receipt in Node</a>
-      <a class="btn ghost" href="/proof">See public receipts</a>
+  <div class="tool-head">
+    <div>
+      <h1>Change the payment. The receipt stops matching.</h1>
+      <p class="lead">This receipt was made for the request below. Edit any field and see what happens.</p>
+      <form class="tool-form" data-bind novalidate>
+        <div><label for="b-amount">Amount, in USDC</label><input id="b-amount" name="amount" value="0.01" inputmode="decimal" autocomplete="off"></div>
+        <div><label for="b-resource">What is being bought</label><input id="b-resource" name="resource" value="https://shop.example/report" autocomplete="off" spellcheck="false"></div>
+        <div class="wide"><label for="b-payto">Address being paid</label><input id="b-payto" name="payTo" value="0x1111111111111111111111111111111111111111" autocomplete="off" spellcheck="false"></div>
+        <div class="tool-actions"><button class="btn" type="reset">Put it back</button><a class="tool-link" href="/preflight#try">Get a real receipt, free</a></div>
+      </form>
+      <p class="tool-note">A demonstration that runs in your browser with SHA-256. A real receipt covers more fields and is signed.</p>
     </div>
+    <div class="slip-field"><div class="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Demonstration</span></div>
+        <p class="slip-word good" data-out="word">Matches</p>
+        <p class="slip-say" data-out="say">This is the request the receipt was made for.</p>
+        <dl class="slip-rows"><div><dt>On the receipt</dt><dd data-out="receipt">…</dd></div><div><dt>This request</dt><dd data-out="now">…</dd></div></dl>
+        <p class="slip-note">The two codes are fingerprints of the request. One changed character changes the whole code.</p>
+      </div></div>
   </div>
 
-  <section>
-    <div class="wrap stack">
-      <article id="preflight">
-        <p class="eyebrow">01 · The free receipt</p>
-        <h2 style="margin-top:14px">Bound to the intent, the request and the block.</h2>
-        <p class="lead" style="margin-top:14px">Every <code class="inline">POST /preflight</code> verdict carries a receipt with an <code class="inline">intentHash</code>, a <code class="inline">requestHash</code>, a pinned block and an HMAC signature. It expires after 90 seconds by default; 15–300 seconds are configurable. If the chain cannot be read, there is no receipt at all.</p>
-        <p class="small muted" style="margin-top:14px">The receipt proves the gate answered that normalized intent and that request body at that block. It does not prove the bytes were executed, that a seller was honest, or that a token is safe.</p>
-      </article>
-
-      <article id="verify">
-        <p class="eyebrow">02 · Verification boundary</p>
-        <h2 style="margin-top:14px">Recompute hashes locally. Validate the signature at the issuer.</h2>
-        <p class="lead" style="margin-top:14px">You can recompute <code class="inline">intentHash</code> and <code class="inline">requestHash</code> locally from the exact intent and request. Signature validation needs the issuer's <code class="inline">POST /preflight/verify</code> or the shared <code class="inline">PREFLIGHT_SECRET</code>. That endpoint checks expiry, re-hashes what you sent, and returns <code class="inline">bad_signature</code> for a tampered signature or <code class="inline">request_mismatch</code> for an altered request. Require both <code class="inline">intentBound</code> and <code class="inline">requestBound</code> before your signer moves.</p>
-        <div class="callout good" style="margin-top:22px">
-          <h3>Executor rule</h3>
-          <p>Refuse on BLOCK. Refuse on a missing, expired or unverifiable receipt. Treat CAUTION as an explicit decision, not a pass. The <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/blob/master/examples/preflight-guard.mjs" rel="noopener">reference guard</a> implements that order and holds no key.</p>
-        </div>
-      </article>
-
-      <article id="paid">
-        <p class="eyebrow">03 · Paid evidence</p>
-        <h2 style="margin-top:14px">The same idea, one layer deeper.</h2>
-        <p class="lead" style="margin-top:14px">Paid responses carry an evidence bundle: the hash of the canonical request, the hash of the response body excluding envelope fields such as <code class="inline">cache</code> and <code class="inline">recovery</code>, the pinned block and the verdict. A third party can recompute the measurement inputs without trusting the service's prose. The <a class="textlink" href="/checks#assure">/assure</a> bundle adds a recomputable <code class="inline">sha256</code> over the checks actually supplied at that block.</p>
-        <p class="small muted" style="margin-top:14px">A receipt is a falsifiable record. If the bytes changed, the hash changes. That is the whole point.</p>
-      </article>
-
-      <article id="limits">
-        <p class="eyebrow">04 · What it does not mean</p>
-        <h2 style="margin-top:14px">Not settlement, not reputation, not profit.</h2>
-        <p class="lead" style="margin-top:14px">A verified preflight receipt does not mean the x402 facilitator settled the payment, that the seller delivered the resource, that the payee wallet is controlled by the seller, or that the quoted trade would make money. Those facts are either outside the gate's reach or listed in <code class="inline">notChecked</code>.</p>
-        <p class="small muted" style="margin-top:14px">Receipts are short-lived by design. Re-call the gate for a fresh decision instead of caching a PASS. For the broader policy, read <a class="textlink" href="/ai-agent-payment-security">AI agent payment security</a>.</p>
-      </article>
+  <section id="preflight">
+    <div class="wrap">
+      <div class="sec-head"><h2>What a real receipt carries</h2></div>
+      <div class="tells">
+        <div class="tell"><h3>The payment</h3><p>A fingerprint of what would be signed: <code class="inline">intentHash</code></p><q class="good">Proves which payment was checked</q></div>
+        <div class="tell"><h3>Your question</h3><p>A fingerprint of the request you sent: <code class="inline">requestHash</code></p><q class="good">Proves it answers you, not someone else</q></div>
+        <div class="tell"><h3>The block</h3><p>The point in the chain where it was read</p><q class="good">Proves when it was true</q></div>
+        <div class="tell"><h3>An expiry</h3><p>90 seconds by default. You can ask for 15 to 300.</p><q class="warn">After that, check again</q></div>
+        <div class="tell"><h3>A signature</h3><p>An HMAC, checked with <code class="inline">POST /preflight/verify</code></p><q class="good">Shows if anyone edited it</q></div>
+      </div>
     </div>
   </section>
 
-  <section class="soft">
+  <section class="soft" id="verify">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Next</p>
-        <h2>Store the request with the receipt.</h2>
-        <p class="lead">A receipt without the request it was bound to is hard to audit. Keep them together, then verify before you act.</p>
+      <h2>Before your code signs</h2>
+      <ol class="run">
+        <li><h3>Ask</h3><p>Send the exact request to the gate. No answer means no signature.</p></li>
+        <li><h3>Stop on BLOCK</h3><p>Treat CAUTION as a decision someone has to make, not as a pass.</p></li>
+        <li><h3>Verify</h3><p>Send the receipt back with the request. Require <code class="inline">intentBound</code> and <code class="inline">requestBound</code>.</p></li>
+        <li><h3>Sign</h3><p>Only now, and only this request. Keep the two together for your records.</p></li>
+      </ol>
+      <p style="margin-top:32px;max-width:68ch">A changed signature comes back as <code class="inline">bad_signature</code> and a changed request as <code class="inline">request_mismatch</code>. The <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/blob/master/examples/preflight-guard.mjs" rel="noopener">reference guard</a> follows this order, and the <a class="textlink" href="/start#receipt">quickstart</a> has the code to copy.</p>
+    </div>
+  </section>
+
+  <section id="paid">
+    <div class="wrap pair">
+      <div>
+        <h2>Paid answers carry more</h2>
+        <p>A paid check returns the hash of your request, the hash of the answer, the block and the verdict, so someone else can check the record. The <a class="textlink" href="/checks#assure">bundle</a> adds one hash over every check it ran.</p>
+        <p><a class="textlink" href="/proof">See real payments and their receipts</a></p>
       </div>
-      <div class="btn-row" style="margin-top:28px">
-        <a class="btn" href="/start#receipt">Copy the verify example</a>
-        <a class="btn ghost" href="/docs#receipts">Evidence fields</a>
+      <div id="limits">
+        <h2>What a receipt can’t prove</h2>
+        <ul class="plain-list">
+          <li>That the payment went through</li>
+          <li>That the seller delivered, or owns the address</li>
+          <li>That your code obeyed the verdict</li>
+          <li>That the trade was a good idea</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -172,5 +181,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Put a pre-signing gate in an MCP agent in 15 minutes", "description": "Install the free verify402 MCP server, call the gate on a payment intent, and make the signature unreachable until the receipt verifies.", "datePublished": "2026-11-13", "dateModified": "2026-11-13", "author": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online"}, "mainEntityOfPage": "https://vex402.online/blog/pre-signing-gate-in-an-mcp-agent", "image": "https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,34 +72,58 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Integration · 10 min read · Nov 13, 2026</p>
-    <h1>Put a pre-signing gate in an MCP agent in 15 minutes.</h1>
-    <p class="lead">Three free tools, one config block, and one hook that makes the signature unreachable until the gate answers. No key, no wallet, no account.</p>
+  <div class="post-top">
+    <div>
+      <h1>Put a pre-signing gate in an MCP agent in 15 minutes.</h1>
+      <p class="lead">Three free tools, one config block, and one hook that makes the signature unreachable until the gate answers. No key, no wallet, no account.</p>
+      <p class="when"><a href="/blog#how">How to</a>, <time datetime="2026-11-13">Nov 13, 2026</time>, 10 min read</p>
+    </div>
+    <svg class="cover" viewBox="0 0 480 300" role="img" aria-label="The agent asks the gate; pass goes on to the signer, block stops."><rect x="28" y="72" width="112" height="64" fill="#efefec" /><text x="84" y="111" font-size="20" fill="#10110d" text-anchor="middle">Agent</text><path d="M142 104L180 104" stroke="#efefec" stroke-width="3" fill="none" /><path d="M171 96L184 104L171 112" stroke="#efefec" stroke-width="3" fill="none"/><rect x="188" y="54" width="104" height="100" fill="#c9f24d" /><text x="240" y="111" font-size="26" fill="#10110d" text-anchor="middle" class="big">Gate</text><path d="M294 104L332 104" stroke="#efefec" stroke-width="3" fill="none" /><path d="M323 96L336 104L323 112" stroke="#efefec" stroke-width="3" fill="none"/><rect x="340" y="72" width="112" height="64" fill="#efefec" /><text x="396" y="111" font-size="20" fill="#10110d" text-anchor="middle">Signer</text><text x="315" y="86" font-size="16" fill="#c9f24d" text-anchor="middle">pass</text><path d="M240 156L240 196" stroke="#c73822" stroke-width="3" fill="none" /><rect x="152" y="198" width="176" height="54" fill="#c73822" /><text x="240" y="232" font-size="18" fill="#fff" text-anchor="middle">BLOCK stops here</text></svg>
   </div>
 
-  <article class="wrap prose">
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#run-it">Run it</a>
+      <a href="#add-it-to-the-client">Add it to the client</a>
+      <a href="#call-the-gate-on-the-intent-you-are-about-to-sig">Call the gate on the intent you are about to sign</a>
+      <a href="#make-the-signature-depend-on-it">Make the signature depend on it</a>
+      <a href="#what-the-guard-actually-enforces">What the guard actually enforces</a>
+      <a href="#the-mistakes-that-make-it-theatre">The mistakes that make it theatre</a>
+      <a href="#what-it-costs">What it costs</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>The free tools need no key, no wallet and no account.</li>
+        <li>Calling the tool from a prompt is not enough. The signing code has to require the receipt.</li>
+        <li>If the gate can’t be reached, nothing gets signed.</li>
+      </ul>
+    </div>
+
+
     <p>A check that runs after the signature is an audit. A check that runs before it is a gate. The difference is one line of control flow, and it is the only line that matters.</p>
 
     <p>This is the shortest version that is still honest: install the server, call the gate on the intent, and wire the refusal so that a BLOCK cannot reach the signer. Everything below runs against the free tier.</p>
 
-    <h2>Step 1 — run it</h2>
+    <h2 id="run-it" class="step-h"><span>1</span>Run it</h2>
 
 <pre>npx -y verify402-mcp</pre>
 
-    <p>Without <code class="inline">EVM_PRIVATE_KEY</code> the bridge starts in free-only mode. It registers three tools and nothing else:</p>
+    <p>Without <code>EVM_PRIVATE_KEY</code> the bridge starts in free-only mode. It registers three tools and nothing else:</p>
 
-    <ul>
-      <li><b>preflight_gate</b> — the gate itself, for a payment challenge or an EVM transaction.</li>
-      <li><b>inspect_402</b> — read any public 402 before you pay it.</li>
-      <li><b>directory_402</b> — the watched list of public x402 endpoints.</li>
+    <ul class="terms">
+      <li><b>preflight_gate</b><span>The gate itself, for a payment challenge or an EVM transaction.</span></li>
+      <li><b>inspect_402</b><span>Read any public 402 before you pay it.</span></li>
+      <li><b>directory_402</b><span>The watched list of public x402 endpoints.</span></li>
     </ul>
 
     <p>None of the three can spend. The five paid measurement tools only appear when a wallet is configured, which is a separate decision you do not need to make today.</p>
 
-    <h2>Step 2 — add it to the client</h2>
+    <h2 id="add-it-to-the-client" class="step-h"><span>2</span>Add it to the client</h2>
 
-    <p>Claude Desktop reads <code class="inline">claude_desktop_config.json</code>. Cursor reads <code class="inline">.cursor/mcp.json</code>. The block is the same:</p>
+    <p>Claude Desktop reads <code>claude_desktop_config.json</code>. Cursor reads <code>.cursor/mcp.json</code>. The block is the same:</p>
 
 <pre>{
   "mcpServers": {
@@ -111,9 +137,9 @@
   }
 }</pre>
 
-    <p>Restart the client. The three tools appear in the model's tool list. If you want to run your own instance instead of the public one, point <code class="inline">VERIFY402_URL</code> at it — the receipt is signed by whichever instance answered, so pinning the URL is pinning the trust boundary.</p>
+    <p>Restart the client. The three tools appear in the model's tool list. If you want to run your own instance instead of the public one, point <code>VERIFY402_URL</code> at it — the receipt is signed by whichever instance answered, so pinning the URL is pinning the trust boundary.</p>
 
-    <h2>Step 3 — call the gate on the intent you are about to sign</h2>
+    <h2 id="call-the-gate-on-the-intent-you-are-about-to-sig" class="step-h"><span>3</span>Call the gate on the intent you are about to sign</h2>
 
     <p>The gate takes the decoded intent, not a summary of it. For an x402 payment, that means the fields out of the challenge itself:</p>
 
@@ -137,17 +163,17 @@
   }
 })</pre>
 
-    <p>It returns a verdict, the reasons behind it, the list of checks that ran, the list that did not, and a receipt. For a transaction intent, send <code class="inline">kind: "transaction"</code> with <code class="inline">to</code>, <code class="inline">data</code> and an optional <code class="inline">value</code> instead of <code class="inline">payment</code>.</p>
+    <p>It returns a verdict, the reasons behind it, the list of checks that ran, the list that did not, and a receipt. For a transaction intent, send <code>kind: "transaction"</code> with <code>to</code>, <code>data</code> and an optional <code>value</code> instead of <code>payment</code>.</p>
 
-    <p>Pass <code class="inline">policy</code> or you get structural checks only. A structural PASS on an intent with no policy says the shape is coherent, not that it matches what you wanted.</p>
+    <p>Pass <code>policy</code> or you get structural checks only. A structural PASS on an intent with no policy says the shape is coherent, not that it matches what you wanted.</p>
 
-    <h2>Step 4 — make the signature depend on it</h2>
+    <h2 id="make-the-signature-depend-on-it" class="step-h"><span>4</span>Make the signature depend on it</h2>
 
     <p>Calling the tool from a prompt is not enforcement. A model can skip a tool call; it cannot skip a function you removed from the path. Two ways to wire it, depending on whether you hold the signer directly.</p>
 
-    <h3>If you call the signer yourself</h3>
+    <h3 id="if-you-call-the-signer-yourself">If you call the signer yourself</h3>
 
-    <p>The reference guard is <code class="inline">examples/preflight-guard.mjs</code> in the repository. It is not in the npm tarball — copy it into your project, or read it and write the twenty lines yourself. It runs the gate, verifies the receipt, and returns only after both bindings match. On BLOCK it throws <code class="inline">PreflightBlockedError</code>, so the line after it never runs.</p>
+    <p>The reference guard is <code>examples/preflight-guard.mjs</code> in the repository. It is not in the npm tarball — copy it into your project, or read it and write the twenty lines yourself. It runs the gate, verifies the receipt, and returns only after both bindings match. On BLOCK it throws <code>PreflightBlockedError</code>, so the line after it never runs.</p>
 
 <pre>// copied from examples/preflight-guard.mjs in the repository
 import { guardX402Payment } from "./preflight-guard.mjs";
@@ -162,9 +188,9 @@ const { verdict, receipt } = await guardX402Payment({
 // unreachable on BLOCK, on an unverified receipt, or on an expired one
 const signature = await wallet.signTypedData(receipt.intent, domain, types);</pre>
 
-    <h3>If you use the x402 client SDK</h3>
+    <h3 id="if-you-use-the-x402-client-sdk">If you use the x402 client SDK</h3>
 
-    <p><code class="inline">createX402PreflightHook()</code> returns a hook for <code class="inline">onBeforePaymentCreation</code>. It blocks on BLOCK, refuses CAUTION unless you set <code class="inline">acknowledgeCaution</code>, verifies the receipt, and attaches it to <code class="inline">context.verify402</code> before the SDK can sign.</p>
+    <p><code>createX402PreflightHook()</code> returns a hook for <code>onBeforePaymentCreation</code>. It blocks on BLOCK, refuses CAUTION unless you set <code>acknowledgeCaution</code>, verifies the receipt, and attaches it to <code>context.verify402</code> before the SDK can sign.</p>
 
 <pre>// copied from examples/preflight-guard.mjs in the repository
 import { createX402PreflightHook } from "./preflight-guard.mjs";
@@ -175,39 +201,38 @@ client.onBeforePaymentCreation(createX402PreflightHook({
   onBlocked: (e) => console.error("blocked:", e.message)
 }));</pre>
 
-    <h2>What the guard actually enforces</h2>
+    <h2 id="what-the-guard-actually-enforces">What the guard actually enforces</h2>
 
-    <ul>
-      <li><b>BLOCK</b> — throws. The signer is not called.</li>
-      <li><b>CAUTION</b> — throws unless you passed <code class="inline">acknowledgeCaution: true</code>. A warning that is silently ignored is not a warning.</li>
-      <li><b>No receipt, or an expired one</b> — throws. The default lifetime is 90 seconds.</li>
-      <li><b>Receipt bound to different bytes</b> — throws. The request hash is recomputed locally, so a receipt that names another intent cannot be reused.</li>
-      <li><b>Gate unreachable</b> — throws. It fails closed, not open.</li>
+    <ul class="terms">
+      <li><b>BLOCK</b><span>Throws. The signer is not called.</span></li>
+      <li><b>CAUTION</b><span>Throws unless you passed <code>acknowledgeCaution: true</code>. A warning that is silently ignored is not a warning.</span></li>
+      <li><b>No receipt, or an expired one</b><span>Throws. The default lifetime is 90 seconds.</span></li>
+      <li><b>Receipt bound to different bytes</b><span>Throws. The request hash is recomputed locally, so a receipt that names another intent cannot be reused.</span></li>
+      <li><b>Gate unreachable</b><span>Throws. It fails closed, not open.</span></li>
     </ul>
 
-    <p>There is deliberately no <code class="inline">verify: false</code> switch. A caller-controlled option that can reach the signer without the checks would be the first thing an injected prompt turns off.</p>
+    <p>There is deliberately no <code>verify: false</code> switch. A caller-controlled option that can reach the signer without the checks would be the first thing an injected prompt turns off.</p>
 
-    <h2>The mistakes that make it theatre</h2>
+    <h2 id="the-mistakes-that-make-it-theatre">The mistakes that make it theatre</h2>
 
-    <ul>
-      <li><b>Calling the gate after signing.</b> That is a log line. Useful, not a gate.</li>
-      <li><b>Treating a structural PASS as a policy PASS.</b> No policy, no comparison — only coherence.</li>
-      <li><b>Reusing a receipt across intents.</b> It is bound to one request; a second intent needs a second call.</li>
-      <li><b>Swallowing the error to "keep the agent running".</b> Then the gate is decoration and the next failure is irreversible.</li>
-      <li><b>Reading only the verdict.</b> <code class="inline">notChecked</code> is the part that tells you what the PASS did not cover.</li>
+    <ul class="terms">
+      <li><b>Calling the gate after signing</b><span>That is a log line. Useful, not a gate.</span></li>
+      <li><b>Treating a structural PASS as a policy PASS</b><span>No policy, no comparison — only coherence.</span></li>
+      <li><b>Reusing a receipt across intents</b><span>It is bound to one request; a second intent needs a second call.</span></li>
+      <li><b>Swallowing the error to "keep the agent running"</b><span>Then the gate is decoration and the next failure is irreversible.</span></li>
+      <li><b>Reading only the verdict</b><span><code>notChecked</code> is the part that tells you what the PASS did not cover.</span></li>
     </ul>
 
-    <h2>What it costs</h2>
+    <h2 id="what-it-costs">What it costs</h2>
 
     <p>The first 10 gate checks a day are free; after that the same check costs $0.01. The receipt is short-lived by design. The five paid measurements — arbitrage, token safety, route, quote fairness, depth — are separate tools, off unless you configure a wallet, and priced per call in testnet USDC on the public demo.</p>
 
     <div class="callout good">
       <h3>Try to break it</h3>
-      <p>Run a payment you expect to pass. Then change <code class="inline">payTo</code>, the asset, or the resource host and run it again. If a swapped version still passes, that is the finding worth reporting — and it is exactly the kind of thing the tester kit exists for.</p>
+      <p>Run a payment you expect to pass. Then change <code>payTo</code>, the asset, or the resource host and run it again. If a swapped version still passes, that is the finding worth reporting — and it is exactly the kind of thing the tester kit exists for.</p>
     </div>
 
-    <div class="post-cta">
-      <p class="eyebrow">The ask</p>
+    <div class="post-end">
       <h2>Wire it, then send three intents.</h2>
       <p>One you expect to pass, one you are unsure about, one you think should be blocked. I will run all three and reply with the raw verdict and the reason codes.</p>
       <div class="btn-row">
@@ -216,8 +241,34 @@ client.onBeforePaymentCreation(createX402PreflightHook({
       </div>
     </div>
 
-    <p class="post-foot">Previous: <a class="textlink" href="/blog/check-an-x402-endpoint-before-you-pay">Check an x402 endpoint before you pay it.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/check-an-x402-endpoint-before-you-pay" data-topic="how">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><g transform="rotate(-3 240 150)"><path d="M40 150L112 42H438V258H112Z" fill="#efefec"/><circle cx="92" cy="150" r="13" fill="#c9f24d"/><text x="140" y="92" font-size="46" fill="#10110d" text-anchor="start" class="big">402</text><rect x="140" y="118" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="168" y="133" font-size="18" fill="#10110d" text-anchor="start">network</text><rect x="288" y="118" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="316" y="133" font-size="18" fill="#10110d" text-anchor="start">asset</text><rect x="140" y="160" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="168" y="175" font-size="18" fill="#10110d" text-anchor="start">amount</text><rect x="288" y="160" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="316" y="175" font-size="18" fill="#10110d" text-anchor="start">payTo</text><rect x="140" y="202" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="168" y="217" font-size="18" fill="#10110d" text-anchor="start">resource</text><rect x="288" y="202" width="18" height="18" fill="#efefec" stroke="#10110d" stroke-width="2.5"/><text x="316" y="217" font-size="18" fill="#10110d" text-anchor="start">timeout</text></g></svg>
+          <h3>Check an x402 endpoint before you pay it</h3>
+          <p>A 402 is a price tag. Six fields decide what your agent signs, and you can read them without a wallet.</p>
+          <p class="when"><time datetime="2026-11-13">Nov 13, 2026</time>, 8 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/three-ways-a-paid-x402-call-goes-wrong" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M40 62L40 276" stroke="#10110d" stroke-width="4" fill="none" /><path d="M440 62L440 276" stroke="#10110d" stroke-width="4" fill="none" /><text x="40" y="44" font-size="20" fill="#10110d" text-anchor="start">Buyer</text><text x="440" y="44" font-size="20" fill="#10110d" text-anchor="end">Seller</text><text x="240" y="86" font-size="19" fill="#10110d" text-anchor="middle">pays once</text><path d="M48 98L428 98" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 90L432 98L419 106" stroke="#10110d" stroke-width="3" fill="none"/><text x="340" y="140" font-size="19" fill="#c73822" text-anchor="middle">answer lost</text><path d="M432 152L254 152" stroke="#c73822" stroke-width="3" fill="none" /><path d="M228 144L244 160M244 144L228 160" stroke="#c73822" stroke-width="4" fill="none"/><text x="240" y="194" font-size="19" fill="#10110d" text-anchor="middle">asks again</text><path d="M48 206L428 206" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 198L432 206L419 214" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="248" font-size="19" fill="#10110d" text-anchor="middle">same answer, no second charge</text><path d="M432 260L52 260" stroke="#10110d" stroke-width="3" fill="none" /><path d="M61 252L48 260L61 268" stroke="#10110d" stroke-width="3" fill="none"/></svg>
+          <h3>Three ways a paid x402 call can fail the buyer, and how we protect against them</h3>
+          <p>A lost reply, a payment on another network, a blockchain that can’t be read. What happens to the money in each case.</p>
+          <p class="when"><time datetime="2026-12-18">Dec 18, 2026</time>, 4 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/testing-lcx-liberty-dex-swaps" data-topic="measure">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="44" width="30" height="30" fill="#c9f24d" /><path d="M48 59L53.6 64.6L62 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="77" y="44" width="30" height="30" fill="#c9f24d" /><path d="M85 59L90.6 64.6L99 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="114" y="44" width="30" height="30" fill="#c9f24d" /><path d="M122 59L127.6 64.6L136 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="151" y="44" width="30" height="30" fill="#c9f24d" /><path d="M159 59L164.6 64.6L173 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="188" y="44" width="30" height="30" fill="#c9f24d" /><path d="M196 59L201.6 64.6L210 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="225" y="44" width="30" height="30" fill="#c9f24d" /><path d="M233 59L238.6 64.6L247 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="262" y="44" width="30" height="30" fill="#c9f24d" /><path d="M270 59L275.6 64.6L284 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="299" y="44" width="30" height="30" fill="#c9f24d" /><path d="M307 59L312.6 64.6L321 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="336" y="44" width="30" height="30" fill="#c9f24d" /><path d="M344 59L349.6 64.6L358 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="373" y="44" width="30" height="30" fill="#c9f24d" /><path d="M381 59L386.6 64.6L395 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="410" y="44" width="30" height="30" fill="#c9f24d" /><path d="M418 59L423.6 64.6L432 53.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="40" y="81" width="30" height="30" fill="#c9f24d" /><path d="M48 96L53.6 101.6L62 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="77" y="81" width="30" height="30" fill="#c9f24d" /><path d="M85 96L90.6 101.6L99 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="114" y="81" width="30" height="30" fill="#c9f24d" /><path d="M122 96L127.6 101.6L136 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="151" y="81" width="30" height="30" fill="#c9f24d" /><path d="M159 96L164.6 101.6L173 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="188" y="81" width="30" height="30" fill="#c9f24d" /><path d="M196 96L201.6 101.6L210 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="225" y="81" width="30" height="30" fill="#c9f24d" /><path d="M233 96L238.6 101.6L247 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="262" y="81" width="30" height="30" fill="#c9f24d" /><path d="M270 96L275.6 101.6L284 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="299" y="81" width="30" height="30" fill="#c9f24d" /><path d="M307 96L312.6 101.6L321 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="336" y="81" width="30" height="30" fill="#c9f24d" /><path d="M344 96L349.6 101.6L358 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="373" y="81" width="30" height="30" fill="#c9f24d" /><path d="M381 96L386.6 101.6L395 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><rect x="410" y="81" width="30" height="30" fill="#c9f24d" /><path d="M418 96L423.6 101.6L432 90.4" stroke="#10110d" stroke-width="3.5" fill="none"/><text x="40" y="192" font-size="56" fill="#efefec" text-anchor="start" class="big">22 networks</text><text x="40" y="232" font-size="19" fill="#efefec" text-anchor="start">Every swap we tested matched its quote.</text><text x="40" y="260" font-size="19" fill="#8d9084" text-anchor="start">11 of 11 quotes rated fair.</text></svg>
+          <h3>Testing LCX Liberty DEX swaps before the signature</h3>
+          <p>How the gate compares a swap with its quote, and what it found on a live exchange.</p>
+          <p class="when"><time datetime="2026-12-06">Dec 6, 2026</time>, 4 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -262,5 +313,6 @@ client.onBeforePaymentCreation(createX402PreflightHook({
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>

@@ -19,9 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Three ways a paid x402 call can fail the buyer, and how we protect against them","description":"Three ways a paid x402 call can fail its buyer, how verify402 handles each one, and the public tests and real payments that show it.","datePublished":"2026-12-18","dateModified":"2026-12-18","author":{"@type":"Organization","name":"verify402","url":"https://vex402.online"},"publisher":{"@type":"Organization","name":"verify402","url":"https://vex402.online"},"mainEntityOfPage":"https://vex402.online/blog/three-ways-a-paid-x402-call-goes-wrong","image":"https://vex402.online/assets/logo-400.png"}</script>
 </head>
-<body>
+<body class="still">
 
 <header class="site-head">
   <a class="brand" href="/" aria-label="verify402 home">verify<span>[</span>402<span>]</span></a>
@@ -70,38 +72,65 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Payment safety · 4 min read · Dec 18, 2026</p>
-    <h1>Three ways a paid x402 call can fail the buyer, and how we protect against them</h1>
-    <p class="lead">An agent pays, the connection drops, and the agent tries again. What happens next decides whether it gets its answer or pays twice.</p>
+  <div class="post-top">
+    <div>
+      <h1>Three ways a paid x402 call can fail the buyer, and how we protect against them</h1>
+      <p class="lead">An agent pays, the connection drops, and the agent tries again. What happens next decides whether it gets its answer or pays twice.</p>
+      <p class="when"><a href="/blog#safety">Payment safety</a>, <time datetime="2026-12-18">Dec 18, 2026</time>, 4 min read</p>
+    </div>
+    <svg class="cover lime" viewBox="0 0 480 300" role="img" aria-label="A buyer pays, the answer is lost, the buyer asks again and gets the same answer without a second charge."><path d="M40 62L40 276" stroke="#10110d" stroke-width="4" fill="none" /><path d="M440 62L440 276" stroke="#10110d" stroke-width="4" fill="none" /><text x="40" y="44" font-size="20" fill="#10110d" text-anchor="start">Buyer</text><text x="440" y="44" font-size="20" fill="#10110d" text-anchor="end">Seller</text><text x="240" y="86" font-size="19" fill="#10110d" text-anchor="middle">pays once</text><path d="M48 98L428 98" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 90L432 98L419 106" stroke="#10110d" stroke-width="3" fill="none"/><text x="340" y="140" font-size="19" fill="#c73822" text-anchor="middle">answer lost</text><path d="M432 152L254 152" stroke="#c73822" stroke-width="3" fill="none" /><path d="M228 144L244 160M244 144L228 160" stroke="#c73822" stroke-width="4" fill="none"/><text x="240" y="194" font-size="19" fill="#10110d" text-anchor="middle">asks again</text><path d="M48 206L428 206" stroke="#10110d" stroke-width="3" fill="none" /><path d="M419 198L432 206L419 214" stroke="#10110d" stroke-width="3" fill="none"/><text x="240" y="248" font-size="19" fill="#10110d" text-anchor="middle">same answer, no second charge</text><path d="M432 260L52 260" stroke="#10110d" stroke-width="3" fill="none" /><path d="M61 252L48 260L61 268" stroke="#10110d" stroke-width="3" fill="none"/></svg>
   </div>
 
-  <article class="wrap prose">
+  <div class="post-page">
+    <nav class="post-nav" aria-label="On this page">
+      <p>On this page</p>
+      <a href="#the-buyer-retries-right-after-paying">The buyer retries right after paying</a>
+      <a href="#the-buyer-paid-on-one-network-and-asked-about-an">The buyer paid on one network and asked about another</a>
+      <a href="#the-blockchain-cant-be-read-for-a-moment">The blockchain can't be read for a moment</a>
+      <a href="#check-it-yourself">Check it yourself</a>
+      <a href="#the-limits">The limits</a>
+    </nav>
+    <article class="post">
+    <div class="short">
+      <h2>The short version</h2>
+      <ul>
+        <li>The answer is saved before the payment settles, so a retry gets the same answer with no second charge.</li>
+        <li>A lost payment is looked up on the network where it was made.</li>
+        <li>When the chain can’t be read, the buyer is told to stop. Nobody guesses, and the key stays blocked.</li>
+      </ul>
+    </div>
+
+
     <p>Retries are normal for software. An agent that gets no answer simply asks again. On a paid endpoint, that second request is the risky one: the money may already have moved.</p>
     <p>verify402 handles three failures that a normal "does it work?" test never reaches. Each protection below has a public test behind it.</p>
 
-    <h2>1. The buyer retries right after paying</h2>
+    <h2 id="the-buyer-retries-right-after-paying" class="step-h"><span>1</span>The buyer retries right after paying</h2>
     <p><b>The risk:</b> the payment went through, but the buyer never saw the answer. A weak server asks for a second payment, or keeps the buyer waiting.</p>
     <p><b>What verify402 does:</b> the paid answer is saved before we settle the payment. When the buyer retries with the same key, the same answer comes back at once, with no second charge.</p>
     <p><b>Proof on the live service:</b> we made <a class="textlink" href="https://basescan.org/tx/0x54b8ea12e06bcbc976ca95359ecc735868eb786b684dc456ff87bb6eb929c553" rel="noopener">one real payment of 0.01 USDC</a>, then sent the same key again without paying. The answer was <code>200</code>, marked <code>replayed: true</code>, with the same verdict.</p>
 
-    <h2>2. The buyer paid on one network and asked about another</h2>
+    <ol class="wire"><li><span>Buyer</span>Pays $0.01 with a key<em class="">paid</em></li><li><span>Seller</span>Sends the answer, the connection drops<em class="bad">lost</em></li><li><span>Buyer</span>Asks again with the same key, no payment<em class="">retry</em></li><li><span>Seller</span>Returns the saved answer<em class="good">200, replayed</em></li></ol>
+
+    <h2 id="the-buyer-paid-on-one-network-and-asked-about-an" class="step-h"><span>2</span>The buyer paid on one network and asked about another</h2>
     <p><b>The risk:</b> a buyer pays on Base to ask a question about Ethereum. If the payment confirmation gets lost, the server has to look the payment up. Look on Ethereum and it isn't there, so the buyer could be asked to pay again.</p>
     <p><b>What verify402 does:</b> it looks on the network where the payment was made, whatever the question was about. If the payment is there, the buyer gets the saved answer.</p>
 
-    <h2>3. The blockchain can't be read for a moment</h2>
+    <ol class="wire"><li><span>Buyer</span>Pays on Base, asks about Ethereum<em class="">paid</em></li><li><span>Seller</span>Loses the payment confirmation<em class="bad">unsure</em></li><li><span>Seller</span>Looks for the payment on Base, not Ethereum<em class="">found</em></li><li><span>Seller</span>Returns the saved answer<em class="good">200</em></li></ol>
+
+    <h2 id="the-blockchain-cant-be-read-for-a-moment" class="step-h"><span>3</span>The blockchain can't be read for a moment</h2>
     <p><b>The risk:</b> the server can't confirm whether the money moved. It can guess, and maybe charge twice. Or it can say "please wait" forever.</p>
     <p><b>What verify402 does:</b> it keeps checking. If the network comes back in time, the buyer gets the answer. If not, the buyer gets a clear <code>503 payment_unresolved</code>, the key stays blocked, and the case is flagged for a person to check. A retry with that key is not asked for a second payment.</p>
     <p><b>Proof with test money:</b> on Base Sepolia we dropped the confirmation on purpose and kept retrying. The server said "in progress" for about ten minutes, then gave the clear stop. There was <a class="textlink" href="https://sepolia.basescan.org/tx/0xecdcca5eabb2b4bb14d2cd26a9764b37d414cb0b5f7769e69f21a4934c500d0d" rel="noopener">one payment</a>, not two.</p>
 
-    <h2>Check it yourself</h2>
+    <ol class="wire"><li><span>Seller</span>Can’t read the blockchain yet<em class="">409, wait</em></li><li><span>Seller</span>Keeps checking for about ten minutes<em class="">409, wait</em></li><li><span>Seller</span>Stops, blocks the key, flags a person<em class="bad">503, stop</em></li></ol>
+
+    <h2 id="check-it-yourself">Check it yourself</h2>
     <p>All three cases run in <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/blob/master/test/settlement-rail.test.mjs" rel="noopener">one public test</a>, against the real server code with a simulated payment service and blockchain. We strengthened all three protections in December 2026, after putting our own payment path through the same kind of review we sell. The code changes are public too.</p>
 
-    <h2>The limits</h2>
+    <h2 id="the-limits">The limits</h2>
     <p>The protection works for buyers who keep their key. A saved answer can be replayed up to three times, within ten minutes of the payment. After that, the same request counts as a new purchase. Looking up a lost payment on-chain works for payments made on Base. On Solana, a payment we can't confirm stays blocked until a person checks it.</p>
 
-    <div class="post-cta">
-      <p class="eyebrow">For x402 sellers</p>
+    <div class="post-end">
       <h2>What does your service do with a paid retry?</h2>
       <p>We check one route for $190: where a payment could be lost or charged twice, with written findings and a test you can run yourself.</p>
       <div class="btn-row">
@@ -110,8 +139,34 @@
       </div>
     </div>
 
-    <p class="post-foot">Previous: <a class="textlink" href="/blog/testing-lcx-liberty-dex-swaps">Testing LCX Liberty DEX swaps on 22 networks.</a> · <a class="textlink" href="/blog">All notes</a></p>
-  </article>
+    </article>
+  </div>
+
+  <section class="soft post-more">
+    <div class="wrap">
+      <h2>Read next</h2>
+      <div class="post-grid">
+        <a class="post-tile" href="/blog/x402-attack-shapes" data-topic="safety">
+          <svg class="cover" viewBox="0 0 480 300" aria-hidden="true"><rect x="40" y="40" width="400" height="62" fill="#efefec" /><text x="60" y="78" font-size="21" fill="#10110d" text-anchor="start">Overcharge</text><text x="422" y="79" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text><rect x="40" y="118" width="400" height="62" fill="#33352b" /><text x="60" y="156" font-size="21" fill="#efefec" text-anchor="start">Solana approval</text><text x="422" y="157" font-size="26" fill="#efefec" text-anchor="end" class="big">not seen</text><rect x="40" y="196" width="400" height="62" fill="#efefec" /><text x="60" y="234" font-size="21" fill="#10110d" text-anchor="start">Wrong sign-in site</text><text x="422" y="235" font-size="26" fill="#c73822" text-anchor="end" class="big">BLOCK</text></svg>
+          <h3>What a pre-signing gate can see in three x402 attack shapes</h3>
+          <p>An overcharge, a token approval accepted as payment, and a sign-in from the wrong site. What the gate caught and what it missed.</p>
+          <p class="when"><time datetime="2026-11-23">Nov 23, 2026</time>, 6 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/what-a-pre-signing-gate-can-check" data-topic="safety">
+          <svg class="cover paper" viewBox="0 0 480 300" aria-hidden="true"><rect x="0" y="0" width="240" height="300" fill="#c9f24d" /><text x="34" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Checked</text><text x="268" y="46" font-size="24" fill="#10110d" text-anchor="start" class="big">Not checked</text><path d="M36 82L41.6 87.6L50 76.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="89" font-size="18" fill="#10110d" text-anchor="start">Payment</text><path d="M269 82L285 82" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="89" font-size="18" fill="#10110d" text-anchor="start">Honest seller</text><path d="M36 116L41.6 121.6L50 110.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="123" font-size="18" fill="#10110d" text-anchor="start">Your limits</text><path d="M269 116L285 116" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="123" font-size="18" fill="#10110d" text-anchor="start">Agent’s goal</text><path d="M36 150L41.6 155.6L50 144.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="157" font-size="18" fill="#10110d" text-anchor="start">Calldata</text><path d="M269 150L285 150" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="157" font-size="18" fill="#10110d" text-anchor="start">Later changes</text><path d="M36 184L41.6 189.6L50 178.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="191" font-size="18" fill="#10110d" text-anchor="start">Freshness</text><path d="M269 184L285 184" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="191" font-size="18" fill="#10110d" text-anchor="start">Delivery</text><path d="M36 218L41.6 223.6L50 212.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="225" font-size="18" fill="#10110d" text-anchor="start">Repeat spend</text><path d="M269 218L285 218" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="225" font-size="18" fill="#10110d" text-anchor="start">Profit</text><path d="M36 252L41.6 257.6L50 246.4" stroke="#10110d" stroke-width="4" fill="none"/><text x="62" y="259" font-size="18" fill="#10110d" text-anchor="start">Receipt</text><path d="M269 252L285 252" stroke="#c73822" stroke-width="4" fill="none" /><text x="296" y="259" font-size="18" fill="#10110d" text-anchor="start">Unset limits</text></svg>
+          <h3>What a pre-signing gate can check — and what it can't</h3>
+          <p>The list of things a check before signing can catch, next to the list of things it has to admit it doesn’t know.</p>
+          <p class="when"><time datetime="2026-10-25">Oct 25, 2026</time>, 8 min read</p>
+        </a>
+        <a class="post-tile" href="/blog/a-receipt-is-a-falsifiable-record" data-topic="safety">
+          <svg class="cover lime" viewBox="0 0 480 300" aria-hidden="true"><path d="M28 40H224V236L215.8 244L207.7 236L199.5 244L191.3 236L183.2 244L175.0 236L166.8 244L158.7 236L150.5 244L142.3 236L134.2 244L126.0 236L117.8 244L109.7 236L101.5 244L93.3 236L85.2 244L77.0 236L68.8 244L60.7 236L52.5 244L44.3 236L36.2 244L28.0 236Z" fill="#efefec"/><text x="46" y="72" font-size="20" fill="#10110d" text-anchor="start" class="big">Receipt</text><text x="46" y="124" font-size="44" fill="#10110d" text-anchor="start" class="big">0.01</text><text x="46" y="164" font-size="17" fill="#494c42" text-anchor="start">One block</text><text x="46" y="192" font-size="17" fill="#494c42" text-anchor="start">Expires in 90 s</text><text x="46" y="220" font-size="17" fill="#494c42" text-anchor="start">Signed</text><text x="240" y="146" font-size="44" fill="#c73822" text-anchor="middle" class="big">≠</text><rect x="258" y="40" width="194" height="204" fill="#10110d" /><text x="276" y="72" font-size="20" fill="#efefec" text-anchor="start" class="big">About to sign</text><text x="276" y="124" font-size="44" fill="#efefec" text-anchor="start" class="big">100</text><text x="276" y="164" font-size="17" fill="#8d9084" text-anchor="start">Different payee</text><text x="276" y="220" font-size="20" fill="#ff7a66" text-anchor="start">Refused</text></svg>
+          <h3>A receipt is not a guarantee. It's a falsifiable record</h3>
+          <p>What a receipt has to contain before a stranger can use it to prove you right or wrong.</p>
+          <p class="when"><time datetime="2026-10-25">Oct 25, 2026</time>, 7 min read</p>
+        </a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -156,5 +211,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/pages.js"></script>
 </body>
 </html>
