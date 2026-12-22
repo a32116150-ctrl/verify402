@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Honeypot checker for Base and BNB Chain tokens · verify402</title>
-<meta name="description" content="Can this Base or BNB Chain token be sold? Simulated sell, buy/sell tax, blacklist, pause, mint and owner powers, plus a real sell quote. $0.25 a report.">
+<meta name="description" content="Can this Base or BNB Chain token be sold? Simulated sell, buy/sell tax, blacklist, pause, mint and owner powers, plus a real sell quote. Verdict free, full report $0.25.">
 <link rel="canonical" href="https://vex402.online/honeypot-checker">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Honeypot checker for Base and BNB Chain">
@@ -18,7 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Honeypot checker for Base and BNB Chain", "description": "Check if a Base or BNB Chain token can be sold: simulated sell, buy and sell tax, blacklist, pause, mint, proxy and owner powers, plus a real sell quote. $0.25 per report, paid from your wallet.", "url": "https://vex402.online/honeypot-checker", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/"}}</script>
+<link rel="stylesheet" href="/assets/tools.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Honeypot checker for Base and BNB Chain", "description": "Check if a Base or BNB Chain token can be sold: simulated sell, buy and sell tax, blacklist, pause, mint, proxy and owner powers, plus a real sell quote. The verdict is free; the full report costs $0.25, paid from your wallet.", "url": "https://vex402.online/honeypot-checker", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/"}}</script>
 </head>
 <body>
 
@@ -70,65 +71,85 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Base · BNB Chain · four.meme · $0.25 per report</p>
-    <h1>Honeypot checker for Base and BNB Chain tokens.</h1>
-    <p class="lead">A honeypot lets you buy but not sell, or takes most of your sale as tax. Paste the contract and see, in plain words, whether selling works, what it costs, and what the contract owner can still change.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/token">Check a token · $0.25</a>
+  <div class="tool-head">
+    <div>
+      <h1>Can you sell it after you buy it?</h1>
+      <p class="lead">A honeypot token lets you buy but blocks the sale, or takes most of it as tax. Paste a Base or BNB Chain token and find out first.</p>
+      <form class="tool-form" action="/token/check" method="get">
+        <div class="wide">
+          <label for="tk-q">Token address or link</label>
+          <input id="tk-q" type="text" name="q" placeholder="0x… or a BscScan, PancakeSwap or four.meme link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        </div>
+        <div class="wide">
+          <label for="tk-c">Network</label>
+          <select id="tk-c" name="chain"><option value="">Find it for me</option><option value="base">Base</option><option value="bsc">BNB Chain</option></select>
+        </div>
+        <div class="tool-actions"><button class="btn" type="submit">Check it free</button></div>
+      </form>
+      <p class="tool-note">The verdict and safety score are free, with no account. The full report, with every reason, costs $0.25 in USDC from your wallet.</p>
+    </div>
+    <div class="slip-field">
+      <div class="slip is-example" id="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Example report</span></div>
+        <p class="slip-word bad">AVOID</p>
+        <p class="slip-say">A test sale of this token failed.</p>
+        <ul class="slip-lines">
+          <li class="bad"><i>✗</i><span>You probably can't sell it: a test sale failed</span></li>
+          <li class="bad"><i>✗</i><span>You pay 99% tax when you sell, and the owner can raise it</span></li>
+          <li class="bad"><i>✗</i><span>The owner can still block wallets from selling</span></li>
+          <li class="warn"><i>!</i><span>10 wallets own 41%</span></li>
+        </ul>
+        <p class="slip-note">Invented token, shown to explain the format.</p>
+      </div>
     </div>
   </div>
 
   <section>
-    <div class="wrap stack">
-      <article id="traps">
-        <p class="eyebrow">01 · The usual traps</p>
-        <h2 style="margin-top:14px">Most EVM memecoin scams are written into the contract.</h2>
-        <p class="lead" style="margin-top:14px">Unlike a plain Solana token, an EVM token is a program, and its owner can give themselves powers buyers never see on the chart:</p>
-        <ul class="lead" style="margin-top:14px;padding-left:22px;display:grid;gap:8px">
-          <li><b>Sell blocked or taxed.</b> Buying works; selling fails, or a 50–99% "tax" goes to the owner.</li>
-          <li><b>Adjustable tax.</b> Low at launch, raised after people buy in.</li>
-          <li><b>Blacklist and pause.</b> The owner can stop chosen wallets, or everyone, from trading.</li>
-          <li><b>Mint and balance control.</b> New supply printed on demand, or balances edited directly.</li>
-          <li><b>Upgradeable proxy or hidden owner.</b> The rules can be swapped after you buy.</li>
-          <li><b>Unlocked liquidity.</b> The pool can be pulled, leaving holders with nothing to sell into.</li>
-        </ul>
-      </article>
-
-      <article id="how">
-        <p class="eyebrow">02 · How the check works</p>
-        <h2 style="margin-top:14px">A simulated sell, the contract's powers, and a real quote.</h2>
-        <p class="lead" style="margin-top:14px">The check combines a buy-and-sell simulation (honeypot.is) with the contract analysis from GoPlus: buy and sell tax, whether tax can change, mint, blacklist, pause, proxy, hidden owner, owner renounced, source verified, liquidity lock, and the deployer's history of earlier honeypots. It adds a real sell quote from KyberSwap at $100, $1,000 and $5,000, the top holders, and, for four.meme launches, whether the token is still on its launch curve.</p>
-        <div class="callout" style="margin-top:22px">
-          <h3>Old tokens are judged as old tokens</h3>
-          <p>A token that has traded for months with deep liquidity and many holders is not marked risky because of a launch-day signal. The check says so, and keeps the note visible.</p>
-        </div>
-      </article>
-
-      <article id="limits">
-        <p class="eyebrow">03 · What it cannot see</p>
-        <h2 style="margin-top:14px">A clean result is a narrow statement.</h2>
-        <p class="lead" style="margin-top:14px">It means the listed checks passed at that moment. Owners can change settings later, simulations can differ from a real sale, and a token with no red flags can still go to zero. The report never tells you to buy.</p>
-      </article>
-
-      <article id="price">
-        <p class="eyebrow">04 · Price</p>
-        <h2 style="margin-top:14px">$0.25 per report. No account.</h2>
-        <p class="lead" style="margin-top:14px">Connect your wallet and sign one $0.25 USDC payment on Base: no approval, no access to the rest of your wallet, no ETH needed for fees. The report opens with TRUST, CAUTION or AVOID and four plain lines, then every detail. If the check cannot run, you are not charged. Choose BNB Chain in the form, or paste a BscScan, PancakeSwap or four.meme link, for BNB tokens.</p>
-        <p class="small muted" style="margin-top:14px">Trading on Solana? See the <a class="textlink" href="/pump-fun-rug-checker">pump.fun rug checker</a>.</p>
-      </article>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Six tricks, and how the report names them.</h2>
+        <p class="lead">A token on Base or BNB Chain is a program. Its owner can keep powers that never show on the price chart.</p>
+      </div>
+      <div class="tells">
+        <div class="tell"><h3>Blocked sale</h3><p>Buying works. Selling fails.</p><q>You probably can't sell it: a test sale failed</q></div>
+        <div class="tell"><h3>Moving tax</h3><p>Low on launch day, raised once people have bought.</p><q>You pay 25% tax when you sell, and the owner can raise it</q></div>
+        <div class="tell"><h3>Blacklist or pause</h3><p>The owner stops your wallet, or everyone, from trading.</p><q>The owner can still block wallets from selling and pause all trading</q></div>
+        <div class="tell"><h3>Printing tokens</h3><p>New supply appears and yours is worth less.</p><q>The owner can still print new tokens</q></div>
+        <div class="tell"><h3>Swapped rules</h3><p>The contract's code is replaced after you buy.</p><q>The owner can still replace the contract's code</q></div>
+        <div class="tell"><h3>Thin market</h3><p>You can sell, but there is not enough money in the pool.</p><q class="warn">You can sell, but selling $1,000 loses 38%: the market is thin</q></div>
+      </div>
     </div>
   </section>
 
   <section class="soft">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Try it</p>
-        <h2>Paste a contract. See if you can get out.</h2>
-        <p class="lead">No sign-up. We never ask for your seed phrase and never ask you to approve tokens: you sign one $0.25 payment, nothing else.</p>
+    <div class="wrap pair">
+      <div>
+        <h2>How it is checked</h2>
+        <ul class="plain-list">
+          <li><b>A simulated buy and sell</b>, from honeypot.is.</li>
+          <li><b>The contract's powers</b>, from GoPlus: tax, mint, blacklist, pause, hidden owner, liquidity lock, and earlier honeypots by the same creator.</li>
+          <li><b>Real sell quotes</b> from KyberSwap for $100, $1,000 and $5,000.</li>
+          <li><b>The largest holders</b>, and the launch stage for four.meme tokens.</li>
+        </ul>
       </div>
-      <div class="btn-row" style="margin-top:28px">
-        <a class="btn" href="/token">Check a token · $0.25</a>
+      <div>
+        <h2>What it cannot tell you</h2>
+        <p>A clean result means these checks passed at that moment. The owner can change settings later, a real sale can differ from a simulated one, and a token with no red flags can still go to zero.</p>
+        <p>A token that has traded for months with deep liquidity is not marked risky for a launch-day signal. The report never tells you to buy.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap pair">
+      <div>
+        <h2>What it costs</h2>
+        <p>Verdict and safety score: free. Full report: $0.25 in USDC, on Solana or Base. You sign one payment and nothing else. We never ask for your seed phrase or for permission to move your tokens. If the check cannot run, you are not charged.</p>
+      </div>
+      <div>
+        <h2>Trading on Solana?</h2>
+        <p>Solana tokens work differently, so they get their own checks.</p>
+        <div class="btn-row" style="margin-top:22px"><a class="btn ghost" href="/pump-fun-rug-checker">Check a pump.fun token</a></div>
       </div>
     </div>
   </section>

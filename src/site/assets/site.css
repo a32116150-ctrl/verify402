@@ -506,6 +506,7 @@ select.try-input-sm { max-width: 220px; }
 .brand span { color: var(--accent); }
 .site-nav { display: flex; align-items: center; gap: 28px; margin-left: 18px; }
 .site-nav a {
+  white-space: nowrap;
   color: rgba(239, 239, 236, .7);
   font-size: 14px;
   font-weight: 500;
@@ -597,7 +598,10 @@ select.try-input-sm { max-width: 220px; }
   text-transform: uppercase;
 }
 .site-menu .menu-label:first-child { margin-top: 4px; }
-@media (max-width: 1120px) { .site-status { display: none; } }
+.site-head .btn, .site-menu summary { white-space: nowrap; }
+@media (max-width: 1400px) { .site-status { display: none; } }
+/* Between phone and laptop the menu already has "Free check", so the button makes room. */
+@media (min-width: 901px) and (max-width: 1160px) { .site-nav { gap: 18px; margin-left: 0; } .site-head .btn.sm { display: none; } }
 @media (max-width: 900px) {
   .site-nav, .site-status { display: none; }
   .site-menu .menu-more { display: none; }

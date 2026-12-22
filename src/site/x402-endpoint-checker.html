@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"x402 endpoint checker — read a 402 before you pay","description":"A free tool that fetches an x402 402 challenge and runs structural payment preflight on every payment option before an agent pays.","url":"https://vex402.online/x402-endpoint-checker","isPartOf":{"@type":"WebSite","name":"verify402","url":"https://vex402.online/"},"publisher":{"@type":"Organization","name":"verify402","url":"https://vex402.online/"}}</script>
 </head>
 <body>
@@ -70,70 +71,84 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Free · read-only · no wallet</p>
-    <h1>Check the 402 before your agent pays it.</h1>
-    <p class="lead">An x402 endpoint asks for money by returning HTTP 402 with a payment challenge. The <a class="textlink" href="/inspect">verify402 inspector</a> fetches that challenge once, reads every payment option, and runs the same structural payment preflight an agent should run. Nothing is signed, paid or settled.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/inspect#try">Inspect an endpoint</a>
-      <a class="btn ghost" href="/verify-usdc-payment-request">Verify a USDC request</a>
+  <div class="tool-head">
+    <div>
+      <h1>Read the price tag before your agent pays.</h1>
+      <p class="lead">A paid x402 service answers with a request for money. Paste its address to see what it asks for, who gets paid, and whether anything looks wrong.</p>
+      <form class="tool-form" data-check="endpoint" novalidate>
+        <div class="wide">
+          <label for="t-url">Paid endpoint address</label>
+          <input id="t-url" name="url" type="url" inputmode="url" placeholder="https://…" value="" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="wide">
+          <label for="t-method">How it is called</label>
+          <select id="t-method" name="method"><option value="GET">GET</option><option value="POST">POST</option></select>
+        </div>
+        <div class="tool-actions">
+          <button class="btn" type="submit">Check the endpoint</button>
+          <button class="tool-link" type="button" data-sample='{"url":"https://vex402.online/verify","method":"POST"}'>Fill in an example</button>
+          <span class="tool-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+      <p class="tool-note">Free, no wallet. One unpaid request is sent. The example is our own paid service. Never paste private keys or seed phrases.</p>
+    </div>
+    <div class="slip-field">
+      <div class="slip is-example" id="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Example</span></div>
+        <p class="slip-word warn">CAUTION</p>
+        <p class="slip-say">Read the reasons before paying: some of it could not be confirmed.</p>
+        <dl class="slip-rows">
+          <div><dt>Price</dt><dd>$0.50 USDC</dd></div>
+          <div><dt>Network</dt><dd>Base</dd></div>
+          <div><dt>Pays</dt><dd>0x7c1f…e09b</dd></div>
+        </dl>
+        <p class="slip-note">Your result prints here. Nothing is signed or paid.</p>
+      </div>
     </div>
   </div>
 
   <section>
-    <div class="wrap stack">
-      <article id="why">
-        <p class="eyebrow">01 · Why inspect first</p>
-        <h2 style="margin-top:14px">A 402 is a request from a server you do not control.</h2>
-        <p class="lead" style="margin-top:14px">The challenge names a price, asset, network, payee and resource. Those fields can be wrong, stale, or aimed at a different service. A browser shows a price tag; an agent sees instructions. The inspector turns those instructions into a plain verdict before the wallet does anything.</p>
-        <p class="small muted" style="margin-top:14px">The public sample points at this service's own paid endpoint, so you can see a real 402 without setting anything up. You can also paste a challenge you already captured with <code class="inline">curl -i</code>.</p>
-      </article>
-
-      <article id="reads">
-        <p class="eyebrow">02 · What it reads</p>
-        <h2 style="margin-top:14px">Price, token, network, payee, expiry, resource.</h2>
-        <p class="lead" style="margin-top:14px">For each payment option, the inspector reports the amount and token, the CAIP-2 network, the payee address, the resource, the timeout and expiry, and the structural verdict. It uses canonical USDC recognition, a payee allowlist, resource-identity policy and block freshness where available. It lists <code class="inline">checked</code> and <code class="inline">notChecked</code> on every result.</p>
-        <div class="table-wrap" data-ui style="margin-top:22px">
-          <table class="table">
-            <thead><tr><th>Verdict</th><th>Plain meaning</th></tr></thead>
-            <tbody>
-              <tr><td class="mono">PASS</td><td>The listed structural checks passed at that moment. Not a seller audit.</td></tr>
-              <tr><td class="mono">CAUTION</td><td>Something could not be bound or was outside policy. A human or agent must decide.</td></tr>
-              <tr><td class="mono">BLOCK</td><td>The request failed a hard rule, such as payee mismatch or a burn address.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-
-      <article id="safe">
-        <p class="eyebrow">03 · Safe by construction</p>
-        <h2 style="margin-top:14px">One fetch. No redirects. No private hosts.</h2>
-        <p class="lead" style="margin-top:14px">The URL mode fetches a public http(s) host once, refuses localhost and private ranges, refuses redirects, caps the response at 64 KB, and does not forward cookies or auth headers. If the endpoint is slow or unreachable, you get a clear error instead of a guessed verdict.</p>
-        <p class="small muted" style="margin-top:14px">Paste mode makes no network request at all. It reads the JSON challenge or the base64 <code class="inline">PAYMENT-REQUIRED</code> header you supply.</p>
-      </article>
-
-      <article id="limits">
-        <p class="eyebrow">04 · Honest limits</p>
-        <h2 style="margin-top:14px">A 402 is not a receipt and not a promise.</h2>
-        <p class="lead" style="margin-top:14px">The inspector reads one moment. The endpoint can change its challenge a second later. It does not prove that the seller controls the payee wallet, that the resource will be delivered, that the token is safe to sell, or that settlement succeeded. For the exact request you are about to sign, run it through <a class="textlink" href="/verify-usdc-payment-request">the payment preflight gate</a> with your own policy.</p>
-        <div class="callout warn" style="margin-top:22px">
-          <h3>Do not paste secrets</h3>
-          <p>Use a public endpoint URL or a challenge header. Never paste private keys, seed phrases, wallet signatures or authenticated session tokens into the inspector.</p>
-        </div>
-      </article>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>The seller writes the request. You decide whether to believe it.</h2>
+        <p class="lead">Every part of it can be wrong, out of date, or aimed at someone else.</p>
+      </div>
+      <div class="tells">
+        <div class="tell"><h3>Who gets paid</h3><p>The address may be empty, a burn address, or not the one you expect.</p><q>BLOCK when the money would go to a burn address</q></div>
+        <div class="tell"><h3>Which token</h3><p>A copy can carry the name USDC.</p><q class="warn">CAUTION when it is not a dollar token we recognize</q></div>
+        <div class="tell"><h3>How much</h3><p>Prices are written in tiny units, so a wrong zero is easy to miss.</p><q class="good">Shown in dollars, for every way to pay</q></div>
+        <div class="tell"><h3>What you are buying</h3><p>The request can name a different service than the one you called.</p><q class="warn">CAUTION when it cannot be matched</q></div>
+      </div>
     </div>
   </section>
 
   <section class="soft">
+    <div class="wrap pair">
+      <div>
+        <h2>What each answer means</h2>
+        <ul class="plain-list">
+          <li><b>PASS:</b> the listed checks passed at that moment.</li>
+          <li><b>CAUTION:</b> something could not be confirmed. A person or a rule must decide.</li>
+          <li><b>BLOCK:</b> a hard rule failed. Do not pay.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>What it cannot prove</h2>
+        <p>It reads one moment. It does not prove who owns the wallet being paid, that the service will deliver, or that a later payment will settle. The seller can change the request a second later.</p>
+        <p>Only public addresses are read, once. Redirects and private networks are refused, and no cookies or logins are sent.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow">Keep going</p>
-        <h2>Inspect, then gate, then sign.</h2>
-        <p class="lead">The checker is the first read. The pre-signing gate is the decision your executor can verify.</p>
+        <h2>Checking from code, or many at once?</h2>
+        <p class="lead">The same check is available to agents, and we watch a public list of endpoints.</p>
       </div>
       <div class="btn-row" style="margin-top:28px">
-        <a class="btn" href="/inspect#try">Inspect an endpoint</a>
-        <a class="btn ghost" href="/preflight">Run the gate</a>
+        <a class="btn" href="/inspect#try">Paste a captured request</a>
+        <a class="btn ghost" href="/docs">Read the docs</a>
         <a class="btn ghost" href="/directory">See watched endpoints</a>
       </div>
     </div>
@@ -182,5 +197,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/check-tool.js"></script>
 </body>
 </html>

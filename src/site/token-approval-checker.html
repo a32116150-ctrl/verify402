@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Token approval checker before signing","description":"A free token approval checker that decodes approve() calldata and flags unlimited allowances and unknown spenders before a signature.","url":"https://vex402.online/token-approval-checker","isPartOf":{"@type":"WebSite","name":"verify402","url":"https://vex402.online/"},"publisher":{"@type":"Organization","name":"verify402","url":"https://vex402.online/"}}</script>
 </head>
 <body>
@@ -70,65 +71,97 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Free · no wallet · before the signature</p>
-    <h1>Check a token approval before you sign it.</h1>
-    <p class="lead">An approval lets another address move your tokens. The <a class="textlink" href="/preflight#try">free checker</a> builds the classic unlimited <code class="inline">approve(spender, max)</code> from a token address and spender, asks the pre-signing gate to decode it, and shows the verdict in plain language. Nothing is signed, sent or paid. The first 10 checks a day are free; after that the same check costs $0.01.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/preflight#try">Check an approval</a>
-      <a class="btn ghost" href="/blog/three-intents-never-sign-unchecked">Three intents to refuse</a>
+  <div class="tool-head">
+    <div>
+      <h1>What could they take if you approve this?</h1>
+      <p class="lead">An approval lets another address move your tokens, now or later. Paste what your wallet is showing and get a plain answer before you sign.</p>
+      <form class="tool-form" data-check="approval" novalidate>
+        <div>
+          <label for="t-token">Token address</label>
+          <input id="t-token" name="token" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="t-spender">Spender address</label>
+          <input id="t-spender" name="spender" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="t-from">Your public wallet <span>(optional)</span></label>
+          <input id="t-from" name="from" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="t-limit">Most you would risk, in $ <span>(optional)</span></label>
+          <input id="t-limit" name="limit" type="text" inputmode="decimal" placeholder="500" autocomplete="off">
+        </div>
+        <div class="wide">
+          <label for="t-chain">Network</label>
+          <select id="t-chain" name="chain"><option value="8453">Base</option><option value="1">Ethereum</option><option value="42161">Arbitrum One</option></select>
+        </div>
+        <div class="tool-actions">
+          <button class="btn" type="submit">Check the approval</button>
+          <button class="tool-link" type="button" data-sample='{"token":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","spender":"0x1111111111111111111111111111111111111111","chain":"8453"}'>Fill in an example</button>
+          <span class="tool-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+      <p class="tool-note">10 free checks a day, then $0.01 each. No wallet connection. We test an unlimited approval, the kind many apps ask for. That always gets BLOCK; the answer tells you who the spender is, and how much they could take if you add your public wallet. Never paste a private key.</p>
+    </div>
+    <div class="slip-field">
+      <div class="slip is-example" id="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Example</span></div>
+        <p class="slip-word bad">BLOCK</p>
+        <p class="slip-say">Do not sign this approval.</p>
+        <dl class="slip-rows">
+          <div><dt>Token</dt><dd>USDC</dd></div>
+          <div><dt>Spender</dt><dd>0x4e20…91c4</dd></div>
+          <div><dt>Amount</dt><dd>Unlimited</dd></div>
+        </dl>
+        <p class="slip-note">Your result prints here. Nothing is signed or sent.</p>
+      </div>
     </div>
   </div>
 
   <section>
-    <div class="wrap stack">
-      <article id="why">
-        <p class="eyebrow">01 · Why approvals matter</p>
-        <h2 style="margin-top:14px">“Approve” is not the same as “send”, but it can be as powerful.</h2>
-        <p class="lead" style="margin-top:14px">A wallet prompt usually shows a token and a spender. It rarely explains that an unlimited allowance lets that spender move the whole balance, now or later. If the spender is a new or unverified contract, the signature can outlive the trade you thought you were making.</p>
-        <p class="small muted" style="margin-top:14px">The checker does not connect to your wallet. Paste the token contract, the spender from the signature prompt, and the network. It constructs the approval calldata locally in the browser and sends that intent to the free gate.</p>
-      </article>
-
-      <article id="checks">
-        <p class="eyebrow">02 · What the gate reads</p>
-        <h2 style="margin-top:14px">Calldata, contract, spender, simulation, block.</h2>
-        <p class="lead" style="margin-top:14px">The transaction preflight decodes the call and reports the action, token, spender and amount. It checks the recipient, reads contract bytecode, applies the approval and spender policy, checks swap fields where present, runs an <code class="inline">eth_call</code> simulation when a <code class="inline">from</code> address is supplied, and reads a fresh block. Every response lists what ran and what did not.</p>
-        <div class="callout warn" style="margin-top:22px">
-          <h3>With the sample, expect a BLOCK</h3>
-          <p>The simple form builds an unlimited approval. With <code class="inline">forbidUnlimitedApproval</code> set, the gate returns <b>BLOCK</b> <code class="inline">unlimited_approval</code>. With an unknown spender you also get <code class="inline">approval_unverified_spender</code>; without a <code class="inline">from</code> address simulation is skipped and named as such. That is the gate telling the truth about its reach.</p>
-        </div>
-        <div class="callout" style="margin-top:16px">
-          <h3>See it in dollars, with the fix</h3>
-          <p>Add your public wallet address and the answer also says, in plain words, how much the spender could take today (for example <i>“the spender could take your whole USDC balance: about $1.97 today, and anything you receive later”</i>), whether the spender is a known protocol, an unknown contract, or a plain wallet (a common drainer pattern), and how to fix it: approve only the amount you need. Add a dollar risk limit and anything above it is a <b>BLOCK</b>.</p>
-        </div>
-      </article>
-
-      <article id="verdict">
-        <p class="eyebrow">03 · Reading the result</p>
-        <h2 style="margin-top:14px">A PASS is narrow by design.</h2>
-        <p class="lead" style="margin-top:14px">PASS means the listed checks passed at that block. It does not mean the token is a good investment, the spender has a good reputation, or the allowance is appropriate for your workflow. CAUTION means a decision is still required. BLOCK means a hard rule failed and an executor should refuse the signature.</p>
-        <p class="small muted" style="margin-top:14px">If you want a separate pre-trade judgment on the token itself, the paid <a class="textlink" href="/checks#safety">/safety</a> check charges $0.02 and returns TRUST, CAUTION or AVOID from a quote-based sellability check. Transfer restrictions stay in <code class="inline">notChecked</code>.</p>
-      </article>
-
-      <article id="habit">
-        <p class="eyebrow">04 · A safer habit</p>
-        <h2 style="margin-top:14px">Prefer a bounded allowance you can explain.</h2>
-        <p class="lead" style="margin-top:14px">Use the smallest allowance that supports the task, verify the spender's contract address from a trusted source, and review old approvals in your wallet or a reputable revocation tool. verify402 does not revoke approvals and does not hold keys. It gives your executor a checkable answer before the signature is made.</p>
-        <p class="small muted" style="margin-top:14px">For the raw request shape and a curl example, see <a class="textlink" href="/docs#preflight">the preflight section of the docs</a>. For an agent-safe enforcement pattern, see <a class="textlink" href="/ai-agent-payment-security">AI agent payment security</a>.</p>
-      </article>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>One signature can outlive the trade.</h2>
+        <p class="lead">A wallet shows a token and a spender. It rarely says how much they could take, or for how long.</p>
+      </div>
+      <div class="tells">
+        <div class="tell"><h3>Unlimited amount</h3><p>The spender can move your whole balance, and whatever you receive later.</p><q>BLOCK: the approval has no limit</q></div>
+        <div class="tell"><h3>Unknown spender</h3><p>A new contract nobody has checked, or a plain wallet. Drainers often use a plain wallet.</p><q class="warn">CAUTION: the spender is not a known protocol</q></div>
+        <div class="tell"><h3>Wrong network</h3><p>The address has no contract where you are signing.</p><q>BLOCK: nothing at that address on this network</q></div>
+        <div class="tell"><h3>A limit you set</h3><p>You decide the most you would risk.</p><q class="good">BLOCK when more than your limit is at risk</q></div>
+      </div>
     </div>
   </section>
 
   <section class="soft">
+    <div class="wrap pair">
+      <div>
+        <h2>A safer habit</h2>
+        <ul class="plain-list">
+          <li><b>Approve only what this trade needs.</b> Most wallets let you edit the amount.</li>
+          <li><b>Get the spender's address from the project's own site</b>, not from a message.</li>
+          <li><b>Remove old approvals</b> with your wallet or a revocation tool you trust. verify402 does not hold keys or revoke for you.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>What PASS does not mean</h2>
+        <p>PASS means the listed checks passed at that block. It does not rate the token or vouch for the spender. Every answer lists what was not checked.</p>
+        <p>To check the token itself, use the <a class="textlink" href="/token">token check</a>. Its verdict is free.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow">Try it</p>
-        <h2>One token. One spender. One honest answer.</h2>
-        <p class="lead">The browser form needs no account, no API key and no wallet. The Base USDC sample returns a BLOCK so you can see the reason codes immediately.</p>
+        <h2>Do this automatically.</h2>
+        <p class="lead">An agent can ask the same question before every signature, and refuse to sign without a good answer.</p>
       </div>
       <div class="btn-row" style="margin-top:28px">
-        <a class="btn" href="/preflight#try">Check an approval</a>
-        <a class="btn ghost" href="/agent-payment-receipt">Verify the receipt</a>
+        <a class="btn" href="/docs#preflight">See the request</a>
+        <a class="btn ghost" href="/ai-agent-payment-security">Protect an agent</a>
+        <a class="btn ghost" href="/blog/three-intents-never-sign-unchecked">Three things never to sign unchecked</a>
       </div>
     </div>
   </section>
@@ -176,5 +209,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/check-tool.js"></script>
 </body>
 </html>

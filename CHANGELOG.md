@@ -5,6 +5,15 @@ not imply a deploy or an npm publish.
 
 ## Unreleased
 
+Site:
+
+- The endpoint, approval and payment request pages run the check on the page and
+  print the answer in plain words. The honeypot and pump.fun pages take a token
+  directly and say that the verdict is free.
+- The payment review page shows a failed payment step by step, a self-check and an
+  example report. The docs have a side menu, copy buttons and a live check.
+- The menu stays on one line between 1024 and 1440 px.
+
 Free gate:
 
 - Reads the 402 fields that change what the wallet signs. `permit2` or an unknown

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pump.fun rug checker: check a token before you trade · verify402</title>
-<meta name="description" content="Paste a pump.fun mint for a plain verdict: bundled launch, serial creator, holder concentration, real sell loss and bonding-curve stage. $0.25 a report.">
+<meta name="description" content="Paste a pump.fun mint for a plain verdict: bundled launch, serial creator, holder concentration, real sell loss and bonding-curve stage. Verdict free, full report $0.25.">
 <link rel="canonical" href="https://vex402.online/pump-fun-rug-checker">
 <meta property="og:type" content="website">
 <meta property="og:title" content="pump.fun rug checker">
@@ -18,7 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "pump.fun rug checker", "description": "Paste a pump.fun mint and get a plain verdict: bundled launch, serial creator, holder concentration, real sell loss and bonding-curve stage. $0.25 per report, paid from your wallet.", "url": "https://vex402.online/pump-fun-rug-checker", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/"}}</script>
+<link rel="stylesheet" href="/assets/tools.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "pump.fun rug checker", "description": "Paste a pump.fun mint and get a plain verdict: bundled launch, serial creator, holder concentration, real sell loss and bonding-curve stage. The verdict is free; the full report costs $0.25, paid from your wallet.", "url": "https://vex402.online/pump-fun-rug-checker", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/"}}</script>
 </head>
 <body>
 
@@ -70,64 +71,81 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Solana · pump.fun · $0.25 per report</p>
-    <h1>Check a pump.fun token before you trade it.</h1>
-    <p class="lead">Most pump.fun tokens are launched, pumped and dumped within hours. Paste the mint address and get one plain verdict, TRUST, CAUTION or AVOID, with the reasons: can you sell it, how much the creator and the first buyers hold, how many tokens the creator launched before, and where it is on the launch curve.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/token">Check a token · $0.25</a>
+  <div class="tool-head">
+    <div>
+      <h1>Check a pump.fun token before you trade it.</h1>
+      <p class="lead">Most are launched, pumped and dumped within hours. Paste the token and see whether you can sell it, who holds it, and what its creator launched before.</p>
+      <form class="tool-form" action="/token/check" method="get">
+        <div class="wide">
+          <label for="tk-q">Token address or link</label>
+          <input id="tk-q" type="text" name="q" placeholder="Mint address or pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+        </div>
+        <input type="hidden" name="chain" value="solana">
+        <div class="tool-actions"><button class="btn" type="submit">Check it free</button></div>
+      </form>
+      <p class="tool-note">The verdict and safety score are free, with no account. The full report, with every reason, costs $0.25 in USDC from your wallet.</p>
+    </div>
+    <div class="slip-field">
+      <div class="slip is-example" id="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Example report</span></div>
+        <p class="slip-word warn">CAUTION</p>
+        <p class="slip-say">Still on its launch curve, with a crowded launch.</p>
+        <ul class="slip-lines">
+          <li class="warn"><i>!</i><span>Selling not tested: it still trades on its launch curve</span></li>
+          <li class="good"><i>✓</i><span>No owner controls found that could hurt you</span></li>
+          <li class="bad"><i>✗</i><span>10 wallets own 58%: they could crash the price; the creator holds 12%</span></li>
+        </ul>
+        <p class="slip-note">Invented token, shown to explain the format.</p>
+      </div>
     </div>
   </div>
 
   <section>
-    <div class="wrap stack">
-      <article id="signals">
-        <p class="eyebrow">01 · What a rug looks like on-chain</p>
-        <h2 style="margin-top:14px">The warning signs are usually there before the dump.</h2>
-        <p class="lead" style="margin-top:14px">A pump.fun token cannot hide much: the mint, the bonding curve and every early buy are public. The problem is that reading them takes a block explorer, a holder list, the creator's history and a few minutes you do not have when a chart is moving. These are the signals that matter most:</p>
-        <ul class="lead" style="margin-top:14px;padding-left:22px;display:grid;gap:8px">
-          <li><b>Bundled or sniped launch.</b> A handful of wallets buying a large share of supply in the first one or two blocks, often the creator's own wallets.</li>
-          <li><b>A serial creator.</b> The same wallet launching dozens or thousands of tokens is a factory, not a project.</li>
-          <li><b>Concentrated holders.</b> The top ten wallets (with the curve, pools and burns taken out) holding a large share can end the chart with one sell.</li>
-          <li><b>A thin exit.</b> What a $100 or $1,000 sell actually returns right now, not the price on the chart.</li>
-          <li><b>Mint or freeze authority still set.</b> Rare on pump.fun itself, common on copies: someone can print more tokens or freeze your wallet.</li>
-        </ul>
-      </article>
-
-      <article id="how">
-        <p class="eyebrow">02 · How the check works</p>
-        <h2 style="margin-top:14px">Paste the address. Read one verdict.</h2>
-        <p class="lead" style="margin-top:14px">The check reads the mint and its authorities, the largest holders and who owns them, the pump.fun bonding curve (how full it is, or whether it graduated), the transactions in the launch block, the creator's wallet and earlier launches, and real sell quotes from Jupiter at $100, $1,000 and $5,000. It then gives one verdict, <b>TRUST</b>, <b>CAUTION</b> or <b>AVOID</b>, with four plain lines on top (can you sell it, what the owner can still do, who holds it) and every detail underneath.</p>
-        <div class="callout" style="margin-top:22px">
-          <h3>Still on the curve means CAUTION</h3>
-          <p>A token that has not graduated from the pump.fun bonding curve is never rated better than <b>CAUTION</b>. Price can move tens of percent per trade, and most tokens never graduate. That is a fact about the stage, not about the creator.</p>
-        </div>
-      </article>
-
-      <article id="limits">
-        <p class="eyebrow">03 · What it cannot see</p>
-        <h2 style="margin-top:14px">TRUST is not "safe".</h2>
-        <p class="lead" style="margin-top:14px">The check reports facts from the chain and public data at the moment you ask. It cannot see who controls a wallet, what is said in private chats, or whether a team will abandon the token tomorrow. Memecoins can go to zero for reasons no tool can detect. Use the verdict to skip the obvious traps, not as a reason to buy.</p>
-      </article>
-
-      <article id="price">
-        <p class="eyebrow">04 · Price</p>
-        <h2 style="margin-top:14px">$0.25 per report. No account.</h2>
-        <p class="lead" style="margin-top:14px">Connect your wallet and sign one $0.25 USDC payment on Base: no approval, no access to the rest of your wallet, no ETH needed for fees. The full report (verdict, exit test, holders, creator record, launch buyers) opens in about 10 seconds and its link works for 14 days. If the check cannot run, you are not charged.</p>
-        <p class="small muted" style="margin-top:14px">Also checks Base and BNB Chain tokens, including four.meme launches: see the <a class="textlink" href="/honeypot-checker">honeypot checker for Base and BNB</a>.</p>
-      </article>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>The warning signs are there before the dump.</h2>
+        <p class="lead">The mint, the launch curve and every early buy are public. Reading them by hand takes longer than you have while the chart is moving.</p>
+      </div>
+      <div class="tells">
+        <div class="tell"><h3>Bundled launch</h3><p>A few wallets buy a large share in the first one or two blocks. Often they belong to the creator.</p><q class="warn">Look for: who bought in the launch block</q></div>
+        <div class="tell"><h3>Serial creator</h3><p>The same wallet has launched dozens or thousands of tokens. That is a factory.</p><q class="warn">Look for: the creator’s earlier launches</q></div>
+        <div class="tell"><h3>Few holders</h3><p>Ten wallets can end the chart with one sale.</p><q>10 wallets own 58%: they could crash the price</q></div>
+        <div class="tell"><h3>Thin exit</h3><p>The chart shows a price. It does not show what you would get back.</p><q>You can sell, but selling $1,000 loses 22%: the market is thin</q></div>
+        <div class="tell"><h3>Mint or freeze left on</h3><p>Rare on pump.fun itself, common on copies.</p><q>The owner can still print new tokens and freeze your tokens</q></div>
+      </div>
     </div>
   </section>
 
   <section class="soft">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Try it</p>
-        <h2>Paste a mint. Get the answer in seconds.</h2>
-        <p class="lead">No sign-up. We never ask for your seed phrase and never ask you to approve tokens: you sign one $0.25 payment, nothing else.</p>
+    <div class="wrap pair">
+      <div>
+        <h2>How it is checked</h2>
+        <ul class="plain-list">
+          <li><b>The token itself:</b> who can still mint or freeze.</li>
+          <li><b>The holders:</b> the largest wallets, without the curve, pools and burns.</li>
+          <li><b>The launch:</b> how full the curve is, and who bought in the first block.</li>
+          <li><b>The creator:</b> their wallet and earlier launches.</li>
+          <li><b>The exit:</b> real sell quotes from Jupiter for $100, $1,000 and $5,000.</li>
+        </ul>
       </div>
-      <div class="btn-row" style="margin-top:28px">
-        <a class="btn" href="/token">Check a token · $0.25</a>
+      <div>
+        <h2>TRUST does not mean safe</h2>
+        <p>The check cannot see who controls a wallet, what is said in private chats, or whether the team will leave tomorrow. Use it to skip obvious traps, not as a reason to buy.</p>
+        <p>A token still on the launch curve is never rated better than CAUTION. Its price can move tens of percent per trade, and most tokens never leave the curve.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap pair">
+      <div>
+        <h2>What it costs</h2>
+        <p>Verdict and safety score: free. Full report: $0.25 in USDC, on Solana or Base. You sign one payment and nothing else. We never ask for your seed phrase or for permission to move your tokens. If the check cannot run, you are not charged.</p>
+      </div>
+      <div>
+        <h2>Trading on Base or BNB Chain?</h2>
+        <p>Those tokens can block your sale in the contract itself.</p>
+        <div class="btn-row" style="margin-top:22px"><a class="btn ghost" href="/honeypot-checker">Check for a honeypot</a></div>
       </div>
     </div>
   </section>

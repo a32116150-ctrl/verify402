@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
 </head>
 <body>
 
@@ -62,21 +63,53 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">For agents and their humans</p>
-    <h1>Ten minutes.<br>One verdict.</h1>
-    <p class="lead">No signup, no API key: the payment is the authentication. New here? The <a class="textlink" href="/start">five-minute quickstart</a> gets you a PASS, a BLOCK and a verified receipt first. This page then shows the free pre-signing gate, the exact handshake, the recovery contract, and every machine endpoint. Plain-language version: <a class="textlink" href="/checks">the checks page</a>.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/start">Start the quickstart</a>
-      <a class="btn ghost" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">Open the source</a>
+  <div class="tool-head">
+    <div>
+      <h1>Check it from code in ten minutes.</h1>
+      <p class="lead">No sign-up and no API key. Start here: run a real check on our own paid service and see the answer your agent would get.</p>
+      <form class="tool-form" data-check="endpoint" novalidate>
+        <div class="wide">
+          <label for="t-url">Paid endpoint address</label>
+          <input id="t-url" name="url" type="url" inputmode="url" placeholder="https://…" value="https://vex402.online/verify" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="wide">
+          <label for="t-method">How it is called</label>
+          <select id="t-method" name="method"><option value="GET">GET</option><option value="POST" selected>POST</option></select>
+        </div>
+        <div class="tool-actions">
+          <button class="btn" type="submit">Run it</button>
+
+          <span class="tool-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+      <p class="tool-note">Free, nothing is paid. New here? The <a class="textlink" href="/start">five-minute quickstart</a> is the shortest path. The code is <a class="textlink" href="https://github.com/a32116150-ctrl/verify402" rel="noopener">on GitHub</a>.</p>
+    </div>
+    <div class="slip-field">
+      <div class="slip is-example" id="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Example</span></div>
+        <p class="slip-word good">PASS</p>
+        <p class="slip-say">The price tag checks out.</p>
+        <dl class="slip-rows">
+          <div><dt>Price</dt><dd>$0.05 USDC</dd></div>
+          <div><dt>Network</dt><dd>Base</dd></div>
+          <div><dt>Ways to pay</dt><dd>2</dd></div>
+        </dl>
+        <p class="slip-note">Press “Run it” to print the live answer here.</p>
+      </div>
     </div>
   </div>
-
   <section>
-    <div class="wrap stack">
+    <div class="wrap docs">
+      <nav class="docs-nav" aria-label="On this page">
+        <a href="#quickstart">Pay for a check</a>
+        <a href="#receipts">Receipts and retries</a>
+        <a href="#preflight">The free check</a>
+        <a href="#endpoints">All endpoints</a>
+        <a href="#humans">Ask a person</a>
+      </nav>
+      <div>
 
       <article id="quickstart">
-        <p class="eyebrow">01 · The handshake</p>
         <h2 style="margin-top:14px">Ask, get 402, pay, retry once.</h2>
         <p class="lead" style="margin-top:14px">First call without payment. The service answers <b>402 Payment Required</b> with everything your agent needs: scheme, network, asset, amount, recipient, and the per-call cap.</p>
         <div style="margin-top:24px">
@@ -104,7 +137,6 @@
       </article>
 
       <article id="receipts">
-        <p class="eyebrow">02 · Receipts</p>
         <h2 style="margin-top:14px">Every paid response can be rechecked.</h2>
         <p class="lead" style="margin-top:14px">The response carries an evidence bundle so a third party can recompute the measurement without trusting the service: the hash of the canonical request, the hash of the actual response body, and the pinned block.</p>
         <div class="table-wrap" data-ui style="margin-top:22px">
@@ -118,14 +150,13 @@
             </tbody>
           </table>
         </div>
-        <h3 style="margin-top:32px">The recovery contract, in one paragraph</h3>
-        <p class="small" style="margin-top:10px">A settlement is <b>staged</b>, not recorded, when payment succeeds. It is <b>promoted</b> only by the official <code class="inline">onAfterSettle</code> hook, keyed on a server-generated <code class="inline">operationId</code> carried in the response and requiring a confirmed settle with a transaction reference — with the hash of the actual response bytes as an additional check. <b>Equal output does not identify an operation</b>: two requests that both return <code class="inline">no_match</code> are still distinct, and settling one never promotes the other. A failed or pending settlement promotes nothing; settling/stuck records stay pending until reconciliation proves <code class="inline">not_settled</code>; the replay cap is per operation, bound to the caller's key. Reusing a key with changed request content is a <code class="inline">409</code> conflict resolved before the paywall — never the other operation's answer, never a charge. A concurrent same-key request is also a <code class="inline">409</code> (<code class="inline">operation_in_flight</code>, or <code class="inline">settlement_pending</code> while a staged settlement is unresolved), issued before the paywall. The reservation is in-process and lost on restart unless the operator runs a durable store (<code class="inline">RECOVERY_DB_PATH</code>), in which case the staged record survives the restart and stays unreplayable until reconciliation resolves it. The original idempotency key is the only replay credential; no payer identity is read from <code class="inline">x-payment</code> or <code class="inline">authorization.from</code>, and the old content-hash companion alias has been removed. The key is a bearer secret: a leaked key allows replay until the TTL/replay cap, and recovery does not prove payment; durability covers the verdict record and its replay budget only, and only when the operator configures a durable store. Two parts of this were broken in public by an independent auditor and fixed the same day: commit <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/commit/4bf3c9c" rel="noopener"><code class="inline">4bf3c9c</code></a>, then hardened after the x402 spec review (<a class="textlink" href="https://github.com/x402-foundation/x402/pull/3848" rel="noopener"><code class="inline">#3848</code></a>).</p>
+        <details class="fold"><summary>What happens when a payment settles and the reply is lost</summary><p class="small" style="margin-top:10px">A settlement is <b>staged</b>, not recorded, when payment succeeds. It is <b>promoted</b> only by the official <code class="inline">onAfterSettle</code> hook, keyed on a server-generated <code class="inline">operationId</code> carried in the response and requiring a confirmed settle with a transaction reference — with the hash of the actual response bytes as an additional check. <b>Equal output does not identify an operation</b>: two requests that both return <code class="inline">no_match</code> are still distinct, and settling one never promotes the other. A failed or pending settlement promotes nothing; settling/stuck records stay pending until reconciliation proves <code class="inline">not_settled</code>; the replay cap is per operation, bound to the caller's key. Reusing a key with changed request content is a <code class="inline">409</code> conflict resolved before the paywall — never the other operation's answer, never a charge. A concurrent same-key request is also a <code class="inline">409</code> (<code class="inline">operation_in_flight</code>, or <code class="inline">settlement_pending</code> while a staged settlement is unresolved), issued before the paywall. The reservation is in-process and lost on restart unless the operator runs a durable store (<code class="inline">RECOVERY_DB_PATH</code>), in which case the staged record survives the restart and stays unreplayable until reconciliation resolves it. The original idempotency key is the only replay credential; no payer identity is read from <code class="inline">x-payment</code> or <code class="inline">authorization.from</code>, and the old content-hash companion alias has been removed. The key is a bearer secret: a leaked key allows replay until the TTL/replay cap, and recovery does not prove payment; durability covers the verdict record and its replay budget only, and only when the operator configures a durable store. Two parts of this were broken in public by an independent auditor and fixed the same day: commit <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/commit/4bf3c9c" rel="noopener"><code class="inline">4bf3c9c</code></a>, then hardened after the x402 spec review (<a class="textlink" href="https://github.com/x402-foundation/x402/pull/3848" rel="noopener"><code class="inline">#3848</code></a>).</p></details>
       </article>
 
       <article id="preflight">
-        <p class="eyebrow">03 · Before you sign</p>
         <h2 style="margin-top:14px">One free gate, one short-lived receipt.</h2>
-        <p class="lead" style="margin-top:14px"><code class="inline">POST /preflight</code> is free for 10 checks a day; after that, <code class="inline">POST /preflight/paid</code> runs the same check for $0.01. Give it an x402 payment request, a chain transaction, or a sign-in message; it returns <b>PASS / CAUTION / BLOCK</b>, typed reasons, the checks that actually ran, and the checks that did not. Every response carries an HMAC-signed receipt bound to the exact normalized intent, the exact request body, and, where the chain is readable, a fresh pinned block. On EVM, a block older than 30s is CAUTION; older than 120s is BLOCK; a block with no timestamp is a 503. <code class="inline">requestHash</code> is additive within <code class="inline">@1</code>: receipts issued before it existed stay signature-valid but are not caller-bound, and a supplied <code class="inline">request</code> verifies with <code class="inline">missing_request_hash</code>. A missing <code class="inline">intentHash</code> returns <code class="inline">missing_intent_hash</code>. The reference executor requires both <code class="inline">intentBound</code> and <code class="inline">requestBound</code>; receipt-only verification remains compatible but reports both as false.</p>
+        <p class="lead" style="margin-top:14px"><code class="inline">POST /preflight</code> is free for 10 checks a day; after that, <code class="inline">POST /preflight/paid</code> runs the same check for $0.01. Give it an x402 payment request, a chain transaction, or a sign-in message; it returns <b>PASS / CAUTION / BLOCK</b>, typed reasons, the checks that actually ran, and the checks that did not.</p>
+        <details class="fold"><summary>How the receipt is bound, and when a block is too old</summary><p class="small">Every response carries an HMAC-signed receipt bound to the exact normalized intent, the exact request body, and, where the chain is readable, a fresh pinned block. On EVM, a block older than 30s is CAUTION; older than 120s is BLOCK; a block with no timestamp is a 503. <code class="inline">requestHash</code> is additive within <code class="inline">@1</code>: receipts issued before it existed stay signature-valid but are not caller-bound, and a supplied <code class="inline">request</code> verifies with <code class="inline">missing_request_hash</code>. A missing <code class="inline">intentHash</code> returns <code class="inline">missing_intent_hash</code>. The reference executor requires both <code class="inline">intentBound</code> and <code class="inline">requestBound</code>; receipt-only verification remains compatible but reports both as false.</p></details>
         <p class="small muted" style="margin-top:12px">Use it from an agent: <a class="textlink" href="/mcp">verify402-mcp</a> exposes the gate (no wallet) and the six paid checks (hot wallet, per-call x402) over MCP.</p>
         <div class="table-wrap" data-ui style="margin-top:22px">
           <table class="table">
@@ -137,9 +168,9 @@
             </tbody>
           </table>
         </div>
-        <p class="small muted" style="margin-top:16px">Optional caller-supplied checks: <code class="inline">payment.idempotencyKey</code> + <code class="inline">policy.obligation.settledKeys</code> rejects an already-settled key; <code class="inline">policy.obligation.spentUsd</code> + <code class="inline">grantUsd</code> rejects cumulative spend over the grant. <code class="inline">policy.sellerPayoutWallets</code> is only a payout allowlist; <code class="inline">policy.sellerPayoutManifest</code> fetches a seller-signed manifest from a caller-pinned HTTPS origin and is the only source of <code class="inline">payee_payout_binding</code>. The gate does not persist this state, and neither form independently proves the seller controls the wallet.</p>
-        <p class="small muted" style="margin-top:12px">For <code class="inline">transaction</code>, the response also carries <code class="inline">advice</code>: <code class="inline">explanation</code> (one plain sentence), <code class="inline">preview</code> (what leaves and enters the wallet, the minimum received, and the network fee when <code class="inline">from</code> is given), <code class="inline">fixes</code> (how to repair each flagged problem, with suggested values), <code class="inline">upgrades</code> (the paid check that fits), and on the hosted service <code class="inline">involved</code> (who the transaction touches) and <code class="inline">risk</code> (dollars at risk). <code class="inline">policy.maxRiskUsd</code> sets the owner's dollar limit: more at risk is <b>BLOCK</b> <code class="inline">risk_over_limit</code>; risk that cannot be priced is <b>CAUTION</b> <code class="inline">risk_unmeasured</code>. An optional <code class="inline">quote</code> (the quote the transaction came with) binds the transaction to its terms; any difference is <b>BLOCK</b>. Apart from the risk limit, advice never changes the verdict and is not covered by the receipt.</p>
-        <p class="small muted" style="margin-top:12px">For <code class="inline">sign-in</code>, a PASS means the stated message fields agreed with the caller's expected host, chain and address. The response still lists as <code class="inline">notChecked</code>: whether the site is legitimate, whether the nonce was issued by the server, replay state, and what the login grants. The gate does not verify a signature or grant a session.</p>
+        <details class="fold"><summary>Optional: spending limits, seller lists and used payments</summary><p class="small muted" style="margin-top:16px">Optional caller-supplied checks: <code class="inline">payment.idempotencyKey</code> + <code class="inline">policy.obligation.settledKeys</code> rejects an already-settled key; <code class="inline">policy.obligation.spentUsd</code> + <code class="inline">grantUsd</code> rejects cumulative spend over the grant. <code class="inline">policy.sellerPayoutWallets</code> is only a payout allowlist; <code class="inline">policy.sellerPayoutManifest</code> fetches a seller-signed manifest from a caller-pinned HTTPS origin and is the only source of <code class="inline">payee_payout_binding</code>. The gate does not persist this state, and neither form independently proves the seller controls the wallet.</p></details>
+        <details class="fold"><summary>For transactions: the plain-words advice in the answer</summary><p class="small muted" style="margin-top:12px">For <code class="inline">transaction</code>, the response also carries <code class="inline">advice</code>: <code class="inline">explanation</code> (one plain sentence), <code class="inline">preview</code> (what leaves and enters the wallet, the minimum received, and the network fee when <code class="inline">from</code> is given), <code class="inline">fixes</code> (how to repair each flagged problem, with suggested values), <code class="inline">upgrades</code> (the paid check that fits), and on the hosted service <code class="inline">involved</code> (who the transaction touches) and <code class="inline">risk</code> (dollars at risk). <code class="inline">policy.maxRiskUsd</code> sets the owner's dollar limit: more at risk is <b>BLOCK</b> <code class="inline">risk_over_limit</code>; risk that cannot be priced is <b>CAUTION</b> <code class="inline">risk_unmeasured</code>. An optional <code class="inline">quote</code> (the quote the transaction came with) binds the transaction to its terms; any difference is <b>BLOCK</b>. Apart from the risk limit, advice never changes the verdict and is not covered by the receipt.</p></details>
+        <details class="fold"><summary>For sign-in messages: what PASS means</summary><p class="small muted" style="margin-top:12px">For <code class="inline">sign-in</code>, a PASS means the stated message fields agreed with the caller's expected host, chain and address. The response still lists as <code class="inline">notChecked</code>: whether the site is legitimate, whether the nonce was issued by the server, replay state, and what the login grants. The gate does not verify a signature or grant a session.</p></details>
         <div style="margin-top:24px">
           <p class="code-cap">Payment request · abbreviated</p>
 <pre data-ui><span class="c">curl -X POST</span> https://vex402.online/preflight \
@@ -172,7 +203,6 @@
       </article>
 
       <article id="endpoints">
-        <p class="eyebrow">04 · Endpoints</p>
         <h2 style="margin-top:14px">Everything the machine answers.</h2>
         <div class="table-wrap" data-ui style="margin-top:22px">
           <table class="table">
@@ -202,7 +232,6 @@
       </article>
 
       <article id="humans">
-        <p class="eyebrow">05 · If you're a human</p>
         <h2 style="margin-top:14px">You don't need to run curl.</h2>
         <p class="lead" style="margin-top:14px">Watch the service answer live on <a class="textlink" href="/live">the live page</a>, see what has actually been proven on <a class="textlink" href="/proof">the receipts page</a>, or ask a question before paying anything.</p>
         <div class="btn-row" style="margin-top:22px">
@@ -210,6 +239,7 @@
           <a class="btn ghost" href="/live">Watch it answer</a>
         </div>
       </article>
+      </div>
 
     </div>
   </section>
@@ -217,18 +247,17 @@
   <section class="soft">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow">Related guides</p>
         <h2>Plain-language entry points.</h2>
         <p class="lead">Short guides for the questions people ask before they call an endpoint or sign a request.</p>
       </div>
       <div class="proof-grid" style="margin-top:32px">
-        <div class="pcard2"><p class="tag">Agents</p><h3><a class="textlink" href="/ai-agent-payment-security">AI agent payment security</a></h3><p>The pre-signing gate, MCP payment safety, and what the executor must enforce.</p></div>
-        <div class="pcard2"><p class="tag">Endpoints</p><h3><a class="textlink" href="/x402-endpoint-checker">x402 endpoint checker</a></h3><p>Read a live 402 before an agent pays it. No wallet, no signature.</p></div>
-        <div class="pcard2"><p class="tag">USDC</p><h3><a class="textlink" href="/verify-usdc-payment-request">Verify a USDC payment request</a></h3><p>Network, asset, amount, payee, resource, timeout and the short-lived receipt.</p></div>
-        <div class="pcard2"><p class="tag">Approvals</p><h3><a class="textlink" href="/token-approval-checker">Token approval checker</a></h3><p>Decode an unlimited approval before the wallet asks you to sign it.</p></div>
-        <div class="pcard2"><p class="tag">Receipts</p><h3><a class="textlink" href="/agent-payment-receipt">Agent payment receipt</a></h3><p>What a receipt binds, how to verify it, and why it is not a guarantee.</p></div>
-        <div class="pcard2"><p class="tag">Trading</p><h3><a class="textlink" href="/crypto-arbitrage-verification">Crypto arbitrage verification</a></h3><p>Pinned block, router math, flash-loan premium and gas — before you fund a trade.</p></div>
-        <div class="pcard2"><p class="tag">Solana</p><h3><a class="textlink" href="/solana-x402-payments">Solana x402 payments</a></h3><p>Pay in Solana USDC, check a Solana payment request free, and how lost settlements are recovered.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/ai-agent-payment-security">AI agent payment security</a></h3><p>The pre-signing gate, MCP payment safety, and what the executor must enforce.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/x402-endpoint-checker">x402 endpoint checker</a></h3><p>Read a live 402 before an agent pays it. No wallet, no signature.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/verify-usdc-payment-request">Verify a USDC payment request</a></h3><p>Network, asset, amount, payee, resource, timeout and the short-lived receipt.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/token-approval-checker">Token approval checker</a></h3><p>Decode an unlimited approval before the wallet asks you to sign it.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/agent-payment-receipt">Agent payment receipt</a></h3><p>What a receipt binds, how to verify it, and why it is not a guarantee.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/crypto-arbitrage-verification">Crypto arbitrage verification</a></h3><p>Pinned block, router math, flash-loan premium and gas — before you fund a trade.</p></div>
+        <div class="pcard2"><h3><a class="textlink" href="/solana-x402-payments">Solana x402 payments</a></h3><p>Pay in Solana USDC, check a Solana payment request free, and how lost settlements are recovered.</p></div>
       </div>
     </div>
   </section>
@@ -276,5 +305,7 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/check-tool.js"></script>
+<script src="/assets/docs.js"></script>
 </body>
 </html>

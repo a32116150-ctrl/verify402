@@ -59,3 +59,27 @@ test("withCanonical pins public pages to the mainnet origin without duplicating 
   const htmlExtension = withCanonical(plain, "/start.html");
   assert.ok(htmlExtension.includes('<link rel="canonical" href="https://vex402.online/start">'));
 });
+
+test("checker pages carry a working form, the result slip and their scripts", () => {
+  const fields = {
+    "x402-endpoint-checker": ["endpoint", ["url", "method"]],
+    "docs": ["endpoint", ["url", "method"]],
+    "token-approval-checker": ["approval", ["token", "spender", "from", "limit", "chain"]],
+    "verify-usdc-payment-request": ["payment", ["amount", "cap", "payTo", "resource", "host"]],
+  };
+  for (const [page, [kind, names]] of Object.entries(fields)) {
+    const html = read(`${page}.html`);
+    assert.ok(html.includes(`data-check="${kind}"`), `${page} has no check form`);
+    for (const name of names) assert.ok(html.includes(`name="${name}"`), `${page} is missing ${name}`);
+    for (const part of ['id="slip"', 'class="tool-status"', "/assets/check-tool.js", "/assets/tools.css"]) assert.ok(html.includes(part), `${page} is missing ${part}`);
+  }
+  for (const page of ["honeypot-checker", "pump-fun-rug-checker"]) {
+    const html = read(`${page}.html`);
+    assert.ok(html.includes('action="/token/check" method="get"') && html.includes('name="q"') && html.includes('name="chain"'), `${page} has no token form`);
+  }
+});
+
+test("links into the docs still land on a section", () => {
+  const docs = read("docs.html");
+  for (const id of ["quickstart", "receipts", "preflight", "endpoints", "humans"]) assert.equal(docs.split(`id="${id}"`).length, 2, id);
+});

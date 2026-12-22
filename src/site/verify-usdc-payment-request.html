@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Verify a USDC payment request before signing","description":"How to validate an x402 USDC payment request with verify402's free pre-signing gate before an agent signs it.","url":"https://vex402.online/verify-usdc-payment-request","isPartOf":{"@type":"WebSite","name":"verify402","url":"https://vex402.online/"},"publisher":{"@type":"Organization","name":"verify402","url":"https://vex402.online/"}}</script>
 </head>
 <body>
@@ -70,74 +71,101 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Free · x402 · USDC · Base mainnet</p>
-    <h1>Verify a USDC payment request, field by field.</h1>
-    <p class="lead">A payment request is a signed authorization waiting to happen. Before an agent signs, verify402's free <a class="textlink" href="/preflight">/preflight</a> gate checks the exact request against your policy and the chain, then returns PASS, CAUTION or BLOCK with a receipt bound to that intent.</p>
-    <div class="btn-row" style="margin-top:24px">
-      <a class="btn" href="/start">Copy the curl example</a>
-      <a class="btn ghost" href="/docs#preflight">Full request shape</a>
+  <div class="tool-head">
+    <div>
+      <h1>Is this USDC payment request what you agreed to?</h1>
+      <p class="lead">Type what the request says and what you expect. You get PASS, CAUTION or BLOCK before any money moves.</p>
+      <form class="tool-form" data-check="payment" novalidate>
+        <div>
+          <label for="t-amount">It asks for, in USDC</label>
+          <input id="t-amount" name="amount" type="text" inputmode="decimal" placeholder="0.05" autocomplete="off">
+        </div>
+        <div>
+          <label for="t-cap">The most you would pay, in $</label>
+          <input id="t-cap" name="cap" type="text" inputmode="decimal" placeholder="0.25" autocomplete="off">
+        </div>
+        <div class="wide">
+          <label for="t-payto">Address being paid</label>
+          <input id="t-payto" name="payTo" type="text" placeholder="0x…" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="t-resource">What is being sold (its web address)</label>
+          <input id="t-resource" name="resource" type="url" placeholder="https://…" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="t-host">Site you expect <span>(optional)</span></label>
+          <input id="t-host" name="host" type="text" placeholder="example.com" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="tool-actions">
+          <button class="btn" type="submit">Check the request</button>
+          <button class="tool-link" type="button" data-sample='{"amount":"0.05","cap":"0.25","payTo":"0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb","resource":"https://vex402.online/verify","host":"vex402.online"}'>Fill in an example</button>
+          <span class="tool-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+      <p class="tool-note">For USDC on Base. 10 free checks a day, then $0.01 each. No wallet needed. The example is a real request from our own service.</p>
+    </div>
+    <div class="slip-field">
+      <div class="slip is-example" id="slip" aria-live="polite">
+        <div class="slip-top"><b>verify[402]</b><span>Example</span></div>
+        <p class="slip-word bad">BLOCK</p>
+        <p class="slip-say">Do not pay this request.</p>
+        <dl class="slip-rows">
+          <div><dt>Asks for</dt><dd>$5.00 USDC</dd></div>
+          <div><dt>Your limit</dt><dd>$0.25</dd></div>
+          <div><dt>Sold by</dt><dd>a different site</dd></div>
+        </dl>
+        <p class="slip-note">Your result prints here. Nothing is signed or paid.</p>
+      </div>
     </div>
   </div>
 
   <section>
-    <div class="wrap stack">
-      <article id="fields">
-        <p class="eyebrow">01 · What you are checking</p>
-        <h2 style="margin-top:14px">Six fields decide what gets paid.</h2>
-        <p class="lead" style="margin-top:14px">A canonical x402 request names the scheme, network, asset, amount, payee (<code class="inline">payTo</code>), and resource. It also carries a timeout. Your own policy adds the maximum amount and the resource hosts you allow. On Base mainnet, USDC uses <code class="inline">eip155:8453</code> and the canonical asset address; amounts are raw units, not dollars.</p>
-        <div class="table-wrap" data-ui style="margin-top:22px">
-          <table class="table">
-            <thead><tr><th>Field</th><th>What the gate asks</th></tr></thead>
-            <tbody>
-              <tr><td class="mono">network</td><td>Is this a supported CAIP-2 network on this instance?</td></tr>
-              <tr><td class="mono">asset</td><td>Is it canonical USDC, or another recognized dollar stable named in the registry?</td></tr>
-              <tr><td class="mono">amount</td><td>Is it inside your <code class="inline">maxAmountUsd</code> cap?</td></tr>
-              <tr><td class="mono">payTo</td><td>Is it inside your payee allowlist, and not a burn address?</td></tr>
-              <tr><td class="mono">resource</td><td>Is the URL valid and its host allowed or exactly bound?</td></tr>
-              <tr><td class="mono">timeout</td><td>Is the authorization window still open and reasonable?</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-
-      <article id="chain">
-        <p class="eyebrow">02 · Chain facts, not vibes</p>
-        <h2 style="margin-top:14px">Balance and block age are part of the verdict.</h2>
-        <p class="lead" style="margin-top:14px">For an EVM request the gate reads the payer's USDC balance where a <code class="inline">from</code> address is supplied. It also reads a fresh block and its timestamp: a block older than 30 seconds is CAUTION, older than 120 seconds is BLOCK, and a block with no timestamp returns 503 with no receipt. If the chain cannot be read, the answer is not invented.</p>
-        <p class="small muted" style="margin-top:14px">Caller-supplied <code class="inline">payment.idempotencyKey</code> and obligation state can reject an already-settled key or spending above a grant. Those checks only see the state you pass in; the gate does not persist a ledger.</p>
-      </article>
-
-      <article id="verdict">
-        <p class="eyebrow">03 · Reading the result</p>
-        <h2 style="margin-top:14px">PASS, CAUTION, BLOCK — and the reasons.</h2>
-        <p class="lead" style="margin-top:14px">A non-canonical asset is CAUTION by default and BLOCK if you explicitly allowlist only canonical assets. A foreign resource host with no binding is CAUTION <code class="inline">resource_identity_unverified</code>; an explicit allowlist mismatch is BLOCK. A payee outside your allowlist is BLOCK. Every response names the checks that ran and the ones that did not.</p>
-        <div class="callout good" style="margin-top:22px">
-          <h3>Pair it with a receipt check</h3>
-          <p>The response includes an HMAC-signed receipt bound to the normalized intent, the request body and the block. <code class="inline">POST /preflight/verify</code> recomputes it without a chain call. Require <code class="inline">intentBound</code> and <code class="inline">requestBound</code> before allowing a signature. See <a class="textlink" href="/agent-payment-receipt">the receipt guide</a>.</p>
-        </div>
-      </article>
-
-      <article id="limits">
-        <p class="eyebrow">04 · Honest limits</p>
-        <h2 style="margin-top:14px">A verified request is still not a seller audit.</h2>
-        <p class="lead" style="margin-top:14px">The gate does not prove who controls <code class="inline">payTo</code>, confirm that the facilitator settled the payment, check sanctions or counterparty reputation, or enforce an off-chain promise. A signed seller manifest from a caller-pinned HTTPS origin can bind the request to the seller's published payout list, but wallet ownership still remains in <code class="inline">notChecked</code>.</p>
-        <p class="small muted" style="margin-top:14px">If you need the endpoint's price and payee read from a live 402 first, start with <a class="textlink" href="/x402-endpoint-checker">the x402 endpoint checker</a>.</p>
-      </article>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Six fields decide what gets paid.</h2>
+        <p class="lead">An x402 request looks like code, but it answers six simple questions.</p>
+      </div>
+      <div class="table-wrap" data-ui style="margin-top:32px">
+        <table class="table">
+          <thead><tr><th>Field</th><th>The question</th><th>What we look for</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">network</td><td>Where does it settle?</td><td>A network this service supports</td></tr>
+            <tr><td class="mono">asset</td><td>Paid in what?</td><td>Real USDC, or another dollar token we recognize</td></tr>
+            <tr><td class="mono">amount</td><td>How much?</td><td>Not above your limit</td></tr>
+            <tr><td class="mono">payTo</td><td>To whom?</td><td>On your list if you gave one, and never a burn address</td></tr>
+            <tr><td class="mono">resource</td><td>For what?</td><td>A real address, on the site you expect</td></tr>
+            <tr><td class="mono">timeout</td><td>Until when?</td><td>Still open, and not open for too long</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
   <section class="soft">
+    <div class="wrap pair">
+      <div>
+        <h2>Every answer comes with a receipt</h2>
+        <p>It is signed and tied to the exact request and a recent block. Your agent can confirm it before signing, so nobody can swap the request in between.</p>
+        <p>If the chain cannot be read, you get an error and no receipt. We don't guess. See <a class="textlink" href="/agent-payment-receipt">how the receipt works</a>.</p>
+      </div>
+      <div>
+        <h2>What it cannot prove</h2>
+        <p>It does not prove who owns the address, whether the seller is honest, or that the payment settled. Those stay listed as not checked.</p>
+        <p>Have a live address instead of the details? <a class="textlink" href="/x402-endpoint-checker">Check the endpoint</a> and we read the request for you.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow">One more read</p>
-        <h2>Check the bytes you will actually sign.</h2>
-        <p class="lead">The free gate takes the same request shape your agent uses. No account, no API key, no wallet needed. The first 10 checks a day are free; after that the same check costs $0.01.</p>
+        <h2>Check it from code.</h2>
+        <p class="lead">Your agent can send the same request before every payment.</p>
       </div>
       <div class="btn-row" style="margin-top:28px">
-        <a class="btn" href="/preflight#try">Run the gate</a>
+        <a class="btn" href="/start">Copy the example</a>
+        <a class="btn ghost" href="/docs#preflight">Full request</a>
         <a class="btn ghost" href="/token-approval-checker">Check an approval</a>
-        <a class="btn ghost" href="/docs">Read the docs</a>
       </div>
     </div>
   </section>
@@ -185,5 +213,6 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/check-tool.js"></script>
 </body>
 </html>
