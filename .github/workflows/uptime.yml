@@ -1,16 +1,19 @@
 name: uptime
 
-# Outside check every 30 minutes, free, no secrets. A red run makes GitHub
-# email the repo owner, so an outage is noticed without anyone watching.
+# Outside check, free, no secrets. A red run makes GitHub email the repo owner.
+# It is asked for every 30 minutes, but GitHub skips most scheduled runs: 62 ran
+# in 24 days (22 Dec 2026). Treat it as a second pair of eyes, not the alarm.
 #
 # Red means one of:
 #   * the site or /health is down (VPS, tunnel or app),
+#   * payment recovery cannot store records, or Base cannot be read,
+#   * a paid route does not answer 402,
 #   * the daily accuracy scan has not run for more than 30 hours,
 #   * the sitemap or robots.txt stopped answering.
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "13,43 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +30,20 @@ jobs:
             code=$(curl -s -o /dev/null -m 20 --retry 2 --retry-delay 10 -w "%{http_code}" "https://vex402.online$path")
             echo "$path -> $code"
             [ "$code" = "200" ] || { echo "::error::$path returned $code"; exit 1; }
+          done
+      - name: Recovery storage and chain reads work
+        run: |
+          store=$(curl -s -m 20 --retry 2 --retry-delay 10 https://vex402.online/health | jq -r .recoveryStore)
+          ready=$(curl -s -m 20 --retry 2 --retry-delay 10 https://vex402.online/ready | jq -r .ready)
+          echo "recoveryStore=$store ready=$ready"
+          [ "$store" = "ok" ] || { echo "::error::recovery store is $store"; exit 1; }
+          [ "$ready" = "true" ] || { echo "::error::/ready is $ready"; exit 1; }
+      - name: Paid routes ask for payment
+        run: |
+          for path in /verify /safety /route /quotecheck /depth /assure /watch /preflight/paid; do
+            code=$(curl -s -o /dev/null -m 20 --retry 2 --retry-delay 10 -w "%{http_code}" -X POST -H "content-type: application/json" -d "{}" "https://vex402.online$path")
+            echo "$path -> $code"
+            [ "$code" = "402" ] || { echo "::error::$path returned $code instead of 402"; exit 1; }
           done
       - name: Accuracy scan is fresh
         run: |

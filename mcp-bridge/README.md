@@ -13,7 +13,7 @@ wallet. The analysis reads mainnet chain data. The public Base Sepolia testnet d
 retired on 2026-11-19 — the live service at https://vex402.online is the only
 public endpoint. The bridge never signs or sends a trade.
 
-> **Published package note:** `verify402-mcp@3.7.0` is published to npm. The
+> **Published package note:** `verify402-mcp@3.7.1` is published to npm. The
 > full tool surface is listed for every install (free tools work immediately;
 > the eight paid tools refuse with a clear error until `EVM_PRIVATE_KEY` is
 > set). The public testnet demo was retired on 2026-11-19; the live service is
@@ -232,8 +232,17 @@ Once configured, your agent automatically sees the tools in its context. You can
 - Each paid tool call mints one `crypto.randomUUID()` idempotency key and sends it
   as `x-idempotency-key`. A timeout or lost response is retried with the **same**
   key, so the server replays the settled verdict (`recovery.replayed: true`)
-  instead of charging twice. A 402 or 409 is never auto-retried; the error is
-  surfaced to the MCP client. The key is a secret and is never logged or returned.
+  instead of charging twice. One purchase signs one payment: if it must be sent
+  again, the same signature is sent. The key is a secret and is never logged or
+  returned.
+- If the server is still checking a payment (`409 operation_in_flight`), the bridge
+  waits up to 20 seconds. After that the tool answers `DO NOT PAY AGAIN`. Call the
+  same tool with exactly the same arguments: that continues the first payment.
+- **Known limit:** an unfinished payment is remembered in memory only, not on disk.
+  If the bridge or the MCP client restarts before the answer arrives, the next call
+  is a new purchase and can pay again. Check the wallet first.
+- `STOP: check the wallet` means the server no longer has a record of the payment.
+  Nothing new was signed, but the next call is a new purchase.
 - Before signing, the paid client requires the 402 to come from the configured
   server and a known paid route, on an allowlisted EVM network, to the
   verify402 payee. It accepts only recognized default assets (USDC), caps the

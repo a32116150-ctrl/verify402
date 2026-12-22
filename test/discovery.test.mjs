@@ -172,6 +172,9 @@ test("discovery: openapi specification defines all public routes and response co
     assert.ok(postOp.responses["409"], `${r} must describe 409 response`);
     assert.ok(postOp.responses["429"], `${r} must describe 429 response`);
     assert.ok(postOp.responses["503"], `${r} must describe 503 response`);
+    assert.match(postOp.responses["502"].description, /MAY have been charged/, `${r} 502 must not read as free`);
+    assert.match(postOp.responses["503"].description, /payment_unresolved[^.]*MAY have been charged/, `${r} 503 must not read as always free`);
+    assert.match(postOp.responses["409"].description, /operation_in_flight[^]*do not sign a new one/, `${r} 409 must explain a pending payment`);
 
     const paramNames = postOp.parameters.map((p) => p.name);
     assert.ok(paramNames.includes("x-idempotency-key"), `${r} must document x-idempotency-key`);

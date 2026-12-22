@@ -16,7 +16,7 @@ verify402 is a preflight gate for agents before they sign or pay. Send it the pa
 
 ## Scope and safety
 
-- The only public endpoint is the mainnet service at vex402.online, settling real USDC (from $0.03 per paid call).
+- The public service is vex402.online. Paid calls there settle real USDC, from $0.01 per call.
 - The analysis reads mainnet chain data.
 - The preflight gate itself never moves funds; it is the free way to try the product.
 - **Start with the free gate. A paid call is the cheapest honest live test.**
@@ -46,7 +46,7 @@ curl -sS -X POST https://vex402.online/preflight \
 
 Expected: `PASS`, marked `structural_only` because no payer or signature is supplied. Remove `allowedResourceHosts` and the same intent returns `CAUTION` (`resource_identity_unverified`): the gate will not pass a host you did not name.
 
-Expect JSON with `verdict`, `checked`, `notChecked`, `block`, and `receipt`. A first call after idle can take ~30 seconds on the free host.
+Expect JSON with `verdict`, `checked`, `notChecked`, `block`, and `receipt`.
 
 ## 2. Try intents your agent would actually sign
 
@@ -76,7 +76,7 @@ Expected: `BLOCK` with `unlimited_approval`. No payment is made.
 
 ## 3. Optional: use the MCP tool
 
-The free tools need no wallet. All nine tools are listed; the six paid ones refuse clearly without one. Add this to your MCP client:
+The free tools need no wallet. All eleven tools are listed; the eight paid ones refuse clearly without one. Add this to your MCP client:
 
 ```json
 {
@@ -90,7 +90,7 @@ The free tools need no wallet. All nine tools are listed; the six paid ones refu
 }
 ```
 
-With no `EVM_PRIVATE_KEY`, only the free `preflight_gate` tool is registered. Paid tools are separate and not needed for this test.
+With no `EVM_PRIVATE_KEY`, the free tools work and nothing can be charged. Paid tools are not needed for this test.
 
 ## 4. Send feedback
 
@@ -110,10 +110,9 @@ If you prefer, reply in the thread where you found this.
 
 ## Limits
 
-- Free gate: 60 requests/min per IP, 8 concurrent.
+- Free gate: 10 checks a day per IP; after that the same check costs $0.01.
 - Receipts expire after 90 seconds by default.
-- The free host may sleep; the first call can take ~30 seconds.
-- The paid endpoints (`/verify`, `/safety`, `/route`, `/quotecheck`, `/depth`) are separate and not required.
+- The paid endpoints (`/verify`, `/safety`, `/route`, `/quotecheck`, `/depth`, `/assure`, `/watch`, `/preflight/paid`) are separate and not required.
 
 ## What I will do with the feedback
 

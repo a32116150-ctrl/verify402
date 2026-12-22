@@ -170,6 +170,7 @@ export function buildLlmsText({
     `Live: ${baseUrl}`,
     `Quickstart: ${baseUrl}/start`,
     `Tester kit: ${baseUrl}/testers`,
+    `Paid review of your own x402 route, $190: ${baseUrl}/audit`,
     `Blog: ${baseUrl}/blog`,
     `About: ${baseUrl}/about`,
     `Contact: ${baseUrl}/contact`,

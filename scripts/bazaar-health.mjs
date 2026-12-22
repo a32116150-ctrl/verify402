@@ -30,6 +30,8 @@ export const LIVE_ORIGIN = "https://vex402.online";
 export const CDP_BASE = "https://api.cdp.coinbase.com/platform/v2/x402";
 export const DEFAULT_PAY_TO = "0xAeEF086DD4e436c69d6d0F684b4c9F43392df9cb";
 export const PAID_PATHS = ["/verify", "/safety", "/route", "/quotecheck", "/depth", "/assure"];
+// Paid too, but not meant for the catalog: only their 402 is checked.
+export const UNLISTED_PAID_PATHS = ["/watch", "/preflight/paid"];
 
 // CDP rejects verify/settle when the resource description is longer than this.
 export const MAX_DESCRIPTION = 500;
@@ -163,7 +165,7 @@ async function main() {
   console.log(`probing 402s at ${probeOrigin}`);
   console.log(`validating listings at ${publicOrigin} (CDP)\n`);
 
-  for (const path of PAID_PATHS) {
+  for (const path of [...PAID_PATHS, ...UNLISTED_PAID_PATHS]) {
     const res = await getJson(`${probeOrigin}${path}`, { method: "POST", body: {} }).catch((e) => ({ error: e }));
     if (res.error) {
       problems.push(`${path}: could not reach the service (${res.error.message})`);
@@ -178,6 +180,11 @@ async function main() {
     const challenge = decodeChallenge(res.headers.get("payment-required"));
     const found = checkChallenge(path, probeOrigin, challenge);
     problems.push(...found);
+
+    if (UNLISTED_PAID_PATHS.includes(path)) {
+      console.log(`  ${path.padEnd(15)} ${found.length === 0 ? "ok" : `${found.length} problem(s)`}`);
+      continue;
+    }
 
     // CDP's own validator, free and keyless, on the public origin.
     const validated = await getJson(`${CDP_BASE}/validate`, {

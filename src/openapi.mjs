@@ -64,7 +64,7 @@ const ERROR_SCHEMA = {
   type: "object",
   required: ["error", "message", "requestId"],
   properties: {
-    error: { type: "string", description: "Stable public code: bad_request, weak_idempotency_key, missing_chain, invalid_chain, unsupported_chain, rate_limited, busy, rpc_unavailable, rpc_rate_limited, internal_error." },
+    error: { type: "string", description: "Stable public code: bad_request, weak_idempotency_key, missing_chain, invalid_chain, unsupported_chain, rate_limited, busy, rpc_unavailable, rpc_rate_limited, internal_error, recovery_conflict, payment_unresolved, payment_service_unavailable." },
     code: { type: "string", description: "Machine-readable sub-code (for example invalid_size)." },
     message: { type: "string", description: "Public-safe message. Never contains a provider error, RPC URL, or API key." },
     requestId: { type: "string", description: "Correlates this response with the server-side log line. Also returned as x-request-id." },
@@ -184,15 +184,18 @@ function paidOperation({ price, operationId, summary, tag, inputSchema, outputSc
         content: { "application/json": { schema: paymentRequiredSchema(rail) } },
       },
       409: {
-        description: "Conflict: the same idempotency key was reused with different request parameters. Recovery binds one key to one canonical request body.",
+        description: "Conflict; read `code`. `request_mismatch`: this idempotency key was used with different request parameters; use a new key for a new operation. `settlement_pending` or `operation_in_flight` (`conflict: operation_in_flight`): this same operation is still running, or its payment is still being checked on chain. Wait for Retry-After, then send the SAME key and the SAME signed payment again; do not sign a new one. `payment_in_use`: the payment already belongs to a call made with another key; it was not charged again.",
         content: { "application/json": { schema: ERROR_SCHEMA } },
       },
       429: {
         description: "Too Many Requests: Rate limit exceeded.",
         content: { "application/json": { schema: ERROR_SCHEMA } },
       },
+      502: {
+        description: "The payment was sent for settlement and its result did not come back: it MAY have been charged. The body can be a gateway's HTML page instead of JSON. Send the SAME x-idempotency-key and the SAME signed payment again; do not sign a new one.",
+      },
       503: {
-        description: "Service Unavailable: transport/decode failure, RPC rate limit, or facilitator unavailability. No verdict is issued. The x402 middleware cancels settlement for any response >=400, so a 503 is not charged. The body never contains the provider message, RPC URL, or API key.",
+        description: "Service Unavailable; read `code`. `rpc_unavailable`, `rpc_rate_limited`, `payment_service_unavailable`, `recovery_unavailable`: no verdict was issued and this call was not charged. `payment_unresolved`: it cannot be proven yet whether an earlier payment for this key settled, so it MAY have been charged. Do not pay again with a new key: a later retry of the same payment can still return the paid answer. `unresolved` says when the chain was last read and what it showed. The body never contains the provider message, RPC URL, or API key.",
         content: { "application/json": { schema: ERROR_SCHEMA } },
       },
     },
@@ -949,7 +952,7 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
           summary: "The pre-signing gate without the free daily limit",
           tag: "Truth",
           guidance:
-            "Same request body, checks and receipt as the free POST /preflight. Use it after the free gate answers 429 free_gate_daily_limit. A request that gets no verdict (400 or 503) is not charged.",
+            "Same request body, checks and receipt as the free POST /preflight. Use it after the free gate answers 429 free_gate_daily_limit. A request refused as invalid (400) is not charged.",
           inputSchema: { type: "object", required: ["kind"], properties: { kind: { type: "string", enum: ["payment", "transaction", "sign-in"] } }, additionalProperties: true },
           exampleRequest: { kind: "transaction", chainId: 8453, from: "0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b", to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", data: "0x", value: "0" },
         }),

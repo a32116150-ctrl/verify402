@@ -32,7 +32,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { config } from "dotenv";
 import { z } from "zod";
 import { installConsoleRedaction, logInfo, logError } from "./log.mjs";
-import { paidPost } from "./paid-call.mjs";
+import { createPurchases, paidPost } from "./paid-call.mjs";
 import { CLIENT_HEADERS, VERSION } from "./client-id.mjs";
 import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
@@ -207,9 +207,11 @@ const dailyBudget = createDailyBudget({
   maxDailyUsd: process.env.MAX_DAILY_USD,
 });
 
-async function guardedPaidCall(tool, run) {
+async function guardedPaidCall(tool, run, { resumed = false } = {}) {
   const context = paidCallContext(tool);
-  if (dailyBudget.enabled) dailyBudget.assert(context.route);
+  // A resumed purchase was counted when it started and never signs again.
+  if (resumed) logInfo(`${context.route}: continuing an earlier payment, no new one is signed`);
+  else if (dailyBudget.enabled) dailyBudget.assert(context.route);
   const res = await paymentContext.run(context, run);
   if (res?.data?.recovery?.replayed) {
     // Visible to the operator without exposing the bearer key. The same flag
@@ -219,19 +221,31 @@ async function guardedPaidCall(tool, run) {
   return res;
 }
 
+const purchasesByClient = new WeakMap();
+
 /**
- * Run one paid MCP tool. The route is resolved from local tool configuration
+ * Run one paid MCP tool. The same tool with the same arguments continues a
+ * purchase that is running or has no clear outcome (createPurchases) instead of
+ * paying again.
+ *
+ * The route is resolved from local tool configuration
  * (PAID_TOOL_ROUTES), recorded in the async context, and used for both the HTTP
  * request and the pre-sign expected-resource check, so the 402 challenge can
  * never redirect a tool to a different paid resource.
  */
-export async function runPaidTool({ tool, client, body }) {
+export async function runPaidTool({ tool, client, body, signal }) {
   if (!Object.hasOwn(PAID_TOOL_ROUTES, tool)) {
     throw new Error(`unknown paid tool: ${String(tool)}`);
   }
   if (!client) throw new Error(`paid client is not configured for tool ${tool}`);
   const route = PAID_TOOL_ROUTES[tool];
-  return guardedPaidCall(tool, () => paidPost(client, route, body));
+  if (!purchasesByClient.has(client)) purchasesByClient.set(client, createPurchases());
+  return purchasesByClient.get(client)({
+    route,
+    body,
+    signal,
+    run: (operation, state) => guardedPaidCall(tool, () => paidPost(client, route, body, { operation }), state),
+  });
 }
 
 // ------------------------------------------------------------------ tools ---
@@ -318,7 +332,7 @@ const DESCRIPTIONS = {
   preflight_gate_paid:
     "The same pre-signing check as preflight_gate, with the same inputs, verdict and receipt, without the free daily limit. " +
     "Use it only after preflight_gate answers free_gate_daily_limit. If sign_allowed is false, DO NOT SIGN. " +
-    "A request that gets no verdict is not charged. Costs $0.01 per call.",
+    "A request refused as invalid (400) is not charged. Costs $0.01 per call.",
 };
 
 const INSTRUCTIONS = `verify402 leads with a $0.02 token safety check for AI agents before they swap: quote-based sellability, round-trip cost, TRUST / CAUTION / AVOID. The free pre-signing gate is included; the other paid x402 checks are supporting measurements.
@@ -340,7 +354,7 @@ Paid tools are always listed. Without EVM_PRIVATE_KEY they return a clear error 
 How to call them safely:
 1. Never sign a payment, transaction, or sign-in message without preflight_gate. If it returns BLOCK, do not sign; fix the intent.
 2. A PASS is not a guarantee: it means the listed checks passed at one pinned block.
-3. If retrying a payment after a lost response, reuse the same x-idempotency-key so you are not charged twice.
+3. If a paid tool answers DO NOT PAY AGAIN, wait and call the same tool with exactly the same arguments. That continues the first payment; different arguments start a new one. If it answers STOP, ask the user to check the wallet first.
 4. Prices and network are enforced by the 402 challenge you receive, not by these instructions. Paid calls settle in real USDC on Base mainnet (eip155:8453); the public testnet demo was retired on 2026-11-19.
 5. The paid analysis calls the chain for you; unconfigured venues and off-chain promises are not checked and are named in notChecked.`;
 
@@ -563,12 +577,13 @@ async function main() {
       base: z.string().optional().describe('Token to trade from, e.g. "USDC" (default USDC)'),
       size: z.number().optional().describe("Trade size in whole base units, e.g. 100000 (default 100000)"),
     },
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
         tool: "verify_arbitrage",
         client: await ensurePaidApi(),
+        signal: extra?.signal,
         body: {
           chainId: args.chainId,
           target: String(args.target ?? "WETH").toUpperCase(),
@@ -595,12 +610,13 @@ async function main() {
       intendedUsd: z.number().optional().describe("Size the agent plans to buy, in USD (default 500)"),
       offeredPriceUsd: z.number().optional().describe("Optional price per token someone offered you"),
     },
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
         tool: "check_token_safety",
         client: await ensurePaidApi(),
+        signal: extra?.signal,
         body: args.network === "solana"
           ? { network: "solana", tokenAddress: String(args.tokenAddress ?? "").trim() }
           : {
@@ -628,12 +644,13 @@ async function main() {
       amountIn: z.string().describe("RAW base units of tokenIn, wei-scale, as a string"),
       chainId: z.number().int().describe("REQUIRED. 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche. There is no default; omitting it returns 400 missing_chain."),
     },
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
         tool: "get_best_route",
         client: await ensurePaidApi(),
+        signal: extra?.signal,
         body: {
           chainId: args.chainId,
           tokenIn: args.tokenIn,
@@ -661,12 +678,13 @@ async function main() {
       venueClaimed: z.string().optional().describe("Optional: who gave you the offer"),
       chainId: z.number().int().describe("REQUIRED. 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche. There is no default; omitting it returns 400 missing_chain."),
     },
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
         tool: "verify_quote_fairness",
         client: await ensurePaidApi(),
+        signal: extra?.signal,
         body: {
           chainId: args.chainId,
           tokenIn: args.tokenIn,
@@ -695,12 +713,13 @@ async function main() {
       sizesUsd: z.array(z.number()).optional().describe("Ladder of sizes in USD, max 6 (default 100, 1000, 10000, 100000)"),
       maxRoundTripPct: z.number().optional().describe("Your round-trip cost tolerance, default 1%"),
     },
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
         tool: "get_trade_depth",
         client: await ensurePaidApi(),
+        signal: extra?.signal,
         body: {
           chainId: args.chainId,
           tokenAddress: args.tokenAddress,
@@ -748,12 +767,13 @@ async function main() {
         maxRoundTripPct: z.number().optional().describe("Your round-trip cost tolerance, default 1%"),
       }).optional().describe("Position sizing ladder (same work as get_trade_depth)"),
     },
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
           tool: "get_assurance",
           client: await ensurePaidApi(),
+        signal: extra?.signal,
           body: {
             chainId: args.chainId,
             safety: args.safety ?? null,
@@ -780,7 +800,7 @@ async function main() {
       webhookUrl: z.string().describe("Your public https URL; change events are POSTed here, signed with the key at /.well-known/verify402-signing-key"),
       label: z.string().max(80).optional().describe("Optional name echoed back in events"),
     },
-    async (args) => {
+    async (args, extra) => {
       if (MAX_PAYMENT_USD < 0.5) {
         return {
           isError: true,
@@ -792,6 +812,7 @@ async function main() {
         res = await runPaidTool({
           tool: "watch_contract",
           client: await ensurePaidApi(),
+        signal: extra?.signal,
           body: { chainId: args.chainId, address: args.address, webhookUrl: args.webhookUrl, ...(args.label ? { label: args.label } : {}) },
         });
         pingUsage("watch_contract", true);
@@ -807,12 +828,13 @@ async function main() {
     "preflight_gate_paid",
     DESCRIPTIONS.preflight_gate_paid,
     GATE_INPUT,
-    async (args) => {
+    async (args, extra) => {
       let res;
       try {
         res = await runPaidTool({
           tool: "preflight_gate_paid",
           client: await ensurePaidApi(),
+        signal: extra?.signal,
           body: gatePayload(args),
         });
         pingUsage("preflight_gate_paid", true);
@@ -820,7 +842,7 @@ async function main() {
         pingUsage("preflight_gate_paid", false);
         return {
           isError: true,
-          content: [{ type: "text", text: `paid preflight failed: ${JSON.stringify(err.response?.data ?? err.message)}. Do not sign without a verifiable receipt.` }],
+          content: [{ type: "text", text: `paid preflight failed: ${err.message} Do not sign without a verifiable receipt.` }],
         };
       }
       return { content: [{ type: "text", text: JSON.stringify(res.data, null, 2) }] };

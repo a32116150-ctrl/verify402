@@ -293,11 +293,27 @@ function paidRetryConfig(config) {
   };
 }
 
+// Leave the server time to settle a signature that is sent again.
+const RESEND_MARGIN_SECONDS = 10;
+
+function sendPaid(axiosInstance, originalConfig, header) {
+  const paidConfig = paidRetryConfig(originalConfig);
+  paidConfig.__is402Retry = true;
+  paidConfig.headers[PAYMENT_SIGNATURE_HEADER] = header;
+  paidConfig.headers["Access-Control-Expose-Headers"] = "PAYMENT-RESPONSE,X-PAYMENT-RESPONSE";
+  return axiosInstance.request(paidConfig);
+}
+
 /**
  * Axios wrapper: on a 402, parse PAYMENT-REQUIRED, ask the client for a signed
  * payload (policies + guard run there), and retry once with PAYMENT-SIGNATURE.
  * The payment request is never retried twice, and a retry that is still 402 is
  * returned to the caller instead of looping.
+ *
+ * With `config.paidOperation` (paid-call.mjs) one operation signs at most once:
+ * a later 402 for it gets the same signature again. The token contract accepts
+ * an authorization only once, so sending it twice cannot charge twice. When it
+ * is about to expire the 402 goes to the caller; no new payment is signed.
  */
 export function wrapAxiosWithPayment(axiosInstance, client) {
   axiosInstance.interceptors.response.use(
@@ -311,6 +327,13 @@ export function wrapAxiosWithPayment(axiosInstance, client) {
         return Promise.reject(new Error("Missing axios request configuration"));
       }
       if (originalConfig.__is402Retry) return Promise.reject(error);
+
+      const operation = originalConfig.paidOperation;
+      if (operation?.signed) {
+        const validBefore = Number(operation.signed.authorization?.validBefore);
+        if (validBefore <= Date.now() / 1000 + RESEND_MARGIN_SECONDS) return Promise.reject(error);
+        return sendPaid(axiosInstance, originalConfig, operation.signed.header);
+      }
 
       let paymentRequired;
       try {
@@ -338,11 +361,9 @@ export function wrapAxiosWithPayment(axiosInstance, client) {
         );
       }
 
-      const paidConfig = paidRetryConfig(originalConfig);
-      paidConfig.__is402Retry = true;
-      paidConfig.headers[PAYMENT_SIGNATURE_HEADER] = encodePaymentSignatureHeader(paymentPayload);
-      paidConfig.headers["Access-Control-Expose-Headers"] = "PAYMENT-RESPONSE,X-PAYMENT-RESPONSE";
-      return axiosInstance.request(paidConfig);
+      const header = encodePaymentSignatureHeader(paymentPayload);
+      if (operation) operation.signed = { header, authorization: paymentPayload.payload?.authorization };
+      return sendPaid(axiosInstance, originalConfig, header);
     },
   );
   return axiosInstance;

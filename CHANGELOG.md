@@ -5,6 +5,19 @@ not imply a deploy or an npm publish.
 
 ## Unreleased
 
+Documentation:
+
+- OpenAPI, `/info`, the manifest and the README no longer say that every `503` is
+  free of charge. `502`, `409 operation_in_flight` and `503 payment_unresolved` are
+  described, with the safe next step for each.
+- `llms.txt` lists the paid review. `TESTING.md` matches the live service.
+
+Checks:
+
+- The uptime workflow also checks recovery storage, chain reads and all eight paid
+  routes. The daily route check covers `/watch` and `/preflight/paid`. The
+  settlement statistics test is part of the offline suite.
+
 Site:
 
 - The endpoint, approval and payment request pages run the check on the page and
@@ -77,6 +90,24 @@ Payment recovery:
   lags, is now "unreadable". Before, it could count as proof that a payment never
   landed.
 - The 402 names the canonical resource for any accepted spelling of a path.
+
+## 3.7.1 — 2026-12-22
+
+MCP package `verify402-mcp` (`mcp-bridge/`):
+
+- After a lost answer the bridge waits while the server checks the payment
+  (`409 operation_in_flight`) instead of giving up. If it takes longer, the tool
+  answers `DO NOT PAY AGAIN`, and the same call later continues the same payment.
+  Before, the next call used a new key and could pay a second time.
+- One purchase signs one payment. A retry sends the same signature again; before,
+  it could sign a new one.
+- Two identical calls at the same time make one payment. An answer that arrives
+  after the client gave up is kept for ten minutes.
+- A `402` on the paid request is an error; before, its body was returned as if it
+  were the answer. Error messages now include what the server said.
+- Known limit: an unfinished payment is remembered in memory only. If the bridge
+  restarts before the answer arrives, the next call is a new purchase. Check the
+  wallet first.
 
 ## 3.7.0 — 2026-12-18
 

@@ -331,7 +331,7 @@ export function buildServiceManifest({
         publicCodes: ["bad_request", "weak_idempotency_key", "missing_chain", "invalid_chain", "unsupported_chain", "rate_limited", "busy", "rpc_unavailable", "rpc_rate_limited", "internal_error"],
         requestId: "Every error response carries requestId and x-request-id; the server log uses the same id.",
         noProviderDetail: "Provider messages, RPC URLs, and API keys are never returned to callers.",
-        settlementOnFailure: "x402 settlement is cancelled for any response >=400, so a 503 is not charged.",
+        settlementOnFailure: "A refused or failed check (400, or 503 with rpc_unavailable, rpc_rate_limited or payment_service_unavailable) is not charged. After 502, 409 operation_in_flight or 503 payment_unresolved the payment may have gone through: retry with the same x-idempotency-key and the same signed payment; do not sign a new one.",
       },
       receipts: {
         type: "HMAC-SHA256",

@@ -1,6 +1,6 @@
 {
   "name": "verify402-mcp",
-  "version": "3.7.0",
+  "version": "3.7.1",
   "mcpName": "io.github.a32116150-ctrl/verify402-mcp",
   "description": "Token safety check for AI agents before they swap: quote-based sellability, round-trip cost, TRUST / CAUTION / AVOID. $0.02 per call, free pre-signing gate included. MCP server with supporting x402 checks.",
   "type": "module",
@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "start": "node index.mjs",
-    "test": "node --test test/payment-policy.test.mjs test/first-payment.test.mjs test/paid-call.test.mjs test/bridge-client.test.mjs"
+    "test": "node --test test/payment-policy.test.mjs test/first-payment.test.mjs test/paid-call.test.mjs test/recovery-client.test.mjs test/bridge-client.test.mjs"
   },
   "engines": {
     "node": ">=20"
