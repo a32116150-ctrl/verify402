@@ -218,7 +218,7 @@ function suggestedMinimum(quote, tokenOut) {
   return { raw: raw.toString(), amount: formatAmount(raw, tokenOut), basis: "quoted output minus 0.5%" };
 }
 
-function buildFixes(reasons, { decoded, from, quote, tokens, to, nativeSymbol = "ETH" }) {
+function buildFixes(reasons, { decoded, from, quote, tokens, to, simulation, nativeSymbol = "ETH" }) {
   const fixes = [];
   const add = (code, action, extra = {}) => fixes.push({ for: code, action, ...extra });
   for (const r of reasons) {
@@ -234,6 +234,11 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, nativeSymbol = 
       case "insufficient_funds":
         add(r.code, `Add enough native token (${nativeSymbol}) to cover the value plus the network fee, then check again.`);
         break;
+      case "loose_min_out": {
+        const raw = (BigInt(simulation.amountOut) * (10_000n - DEFAULT_SLIPPAGE_BPS)) / 10_000n;
+        add(r.code, `Raise the minimum output to ${tokens.out ? `about ${formatAmount(raw, tokens.out)} ${label(tokens.out)}` : raw} (what the swap pays now minus 0.5%) and rebuild the transaction. Sending the original quote with the check also catches a changed minimum.`, { suggested: { amountOutMinimum: raw.toString() } });
+        break;
+      }
       case "zero_min_out":
       case "minimal_min_out": {
         const s = suggestedMinimum(quote, tokens.out);
@@ -353,7 +358,7 @@ export async function prepareAdvice({ decoded, chainId, from, to, data, value = 
       if (extra?.risk) enrichment.risk = { ...(enrichment.risk ?? {}), ...extra.risk };
     } catch { /* an enricher failure never affects the answer */ }
   }
-  return { decoded, chainId, from, to, value, quote, cache, effects, sentence, fee, enrichment };
+  return { decoded, chainId, from, to, value, quote, cache, effects, sentence, fee, enrichment, simulation };
 }
 
 /**
@@ -392,7 +397,7 @@ export function valueAtRiskUsd(prepared) {
 
 /** Phase 2: wording that depends on the final verdict and reasons. */
 export function finishAdvice(prepared, { verdict, reasons }) {
-  const { decoded, chainId, from, to, quote, cache, effects, sentence, fee, enrichment } = prepared;
+  const { decoded, chainId, from, to, quote, cache, effects, sentence, fee, enrichment, simulation } = prepared;
   const NATIVE = nativeFor(chainId);
   const swapIn = effects.find((e) => e.kind === "send" && e.token);
   const swapOut = effects.find((e) => e.kind === "receive_at_least");
@@ -414,7 +419,7 @@ export function finishAdvice(prepared, { verdict, reasons }) {
   const advice = {
     explanation,
     preview: { effects, ...(fee ? { networkFee: fee } : {}) },
-    fixes: buildFixes(reasons, { decoded, from, quote, tokens, to, nativeSymbol: NATIVE.symbol }),
+    fixes: buildFixes(reasons, { decoded, from, quote, tokens, to, simulation, nativeSymbol: NATIVE.symbol }),
     upgrades: buildUpgrades({ decoded, tokens, quote, chainId }),
     ...(enrichment.involved ? { involved: enrichment.involved } : {}),
     ...(enrichment.risk ? { risk: enrichment.risk } : {}),

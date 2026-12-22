@@ -33,6 +33,7 @@ import {
   erc20Abi,
   isAddress,
   parseAbi,
+  toEventSelector,
   verifyMessage,
 } from "viem";
 import { CHAINS, gateChain, gateChainIds } from "./config.mjs";
@@ -475,7 +476,7 @@ function normalizeSellerTermsManifest(raw) {
 export function parseNetwork(raw) {
   let s = String(raw ?? "").trim();
   if (!s) return null;
-  s = NETWORK_ALIASES[s.toLowerCase()] || s;
+  if (Object.hasOwn(NETWORK_ALIASES, s.toLowerCase())) s = NETWORK_ALIASES[s.toLowerCase()];
 
   if (s.startsWith("eip155:")) {
     const chainId = Number(s.slice(7));
@@ -800,6 +801,8 @@ export function decodeCalldata(data) {
       // Two of these methods pay the output out as native coin.
       ...(["0x18cbafe5", "0x791ac947"].includes(selector) ? { wrappedNative: args[2].at(-1)?.toLowerCase() } : {}),
       path: args[2].map((a) => a.toLowerCase()),
+      // The fee-on-transfer variants return nothing.
+      ...(["0x38ed1739", "0x18cbafe5"].includes(selector) ? { returnsAmountOut: "last" } : {}),
       recipient: args[3],
       deadline: Number(args[4]),
     };
@@ -815,6 +818,7 @@ export function decodeCalldata(data) {
       tokenOut: args[1].at(-1)?.toLowerCase(),
       wrappedNative: args[1][0]?.toLowerCase(),
       path: args[1].map((a) => a.toLowerCase()),
+      ...(selector === "0x7ff36ab5" ? { returnsAmountOut: "last" } : {}),
       recipient: args[2],
       deadline: Number(args[3]),
     };
@@ -832,6 +836,7 @@ export function decodeCalldata(data) {
       deadline: Number(p.deadline),
       amountIn: p.amountIn.toString(),
       amountOutMinimum: p.amountOutMinimum.toString(),
+      returnsAmountOut: true,
     };
   }
   if (UNVERIFIED_SWAP_SELECTORS.has(selector)) return { action: "swap", protocol: "unverified", selector };
@@ -860,6 +865,8 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
         reasons.push(caution("unlimited_approval", "approve grants an unlimited allowance; the spender can move the full balance"));
       }
     }
+    // Setting an allowance to zero only takes a permission away.
+    if (BigInt(decoded.amount) === 0n) return { reasons, notChecked };
     if (policy.allowedSpenders) {
       if (!matchesList(policy.allowedSpenders, decoded.spender, { family: "evm" })) {
         reasons.push(block("spender_not_allowed", "spender is outside policy.allowedSpenders"));
@@ -948,6 +955,49 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
   }
 
   return { reasons, notChecked };
+}
+
+// What the trial run of a swap would really pay its recipient, in raw units of
+// the output token; null when the node cannot say. Native coin is reported by
+// the node as transfers of the 0xeeee... placeholder.
+const TRANSFER_TOPIC = toEventSelector("Transfer(address,address,uint256)");
+const NATIVE_LOG = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+const LOOSE_MIN_OUT_BPS = 500n;
+const PAYOUT_WAIT_MS = 1_500; // the most this extra question may add to a check
+const after = (ms) => new Promise((done) => { setTimeout(() => done(null), ms).unref?.(); });
+async function simulatedPayout(client, { from, to, data, value, decoded }) {
+  if (typeof client?.request !== "function") return null;
+  const hex = (v) => `0x${v.toString(16)}`;
+  const res = await client.request({
+    method: "eth_simulateV1",
+    params: [{ blockStateCalls: [{ calls: [{ from, to, data, value: hex(value) }] }], traceTransfers: true }, "latest"],
+  }, { retryCount: 0 });
+  const call = res?.[0]?.calls?.[0];
+  if (call?.status !== "0x1" || !Array.isArray(call.logs)) return null;
+  const out = String(decoded.tokenOut).toLowerCase();
+  // A wrapped-coin output may be paid out as native coin; accept either.
+  const paidAs = /^0x(0{40}|e{40})$/.test(out) ? [NATIVE_LOG] : decoded.wrappedNative === out ? [out, NATIVE_LOG] : [out];
+  const who = String(decoded.recipient ?? from).toLowerCase();
+  let net = 0n;
+  let seen = false;
+  for (const log of call.logs) {
+    if (!paidAs.includes(String(log.address).toLowerCase()) || log.topics?.[0] !== TRANSFER_TOPIC || log.topics.length !== 3) continue;
+    const side = (i) => `0x${log.topics[i].slice(-40)}`.toLowerCase();
+    // Value sent in is not part of the payout, so only what arrives counts.
+    if (side(2) === who && side(1) !== who) { net += BigInt(log.data); seen = true; }
+  }
+  return seen ? net : null;
+}
+
+// Second choice, for nodes without eth_simulateV1: swap functions that return
+// the amount paid out, as one number or (Uniswap v2) as the last of a list.
+function returnedPayout(decoded, data) {
+  const words = /^0x([0-9a-f]{64})+$/i.test(data ?? "") ? data.slice(2).match(/.{64}/g).map((w) => BigInt(`0x${w}`)) : [];
+  let out = null;
+  if (decoded.returnsAmountOut === true && words.length === 1) out = words[0];
+  if (decoded.returnsAmountOut === "last" && words.length >= 4 && words[0] === 32n && words[1] === BigInt(words.length - 2)) out = words.at(-1);
+  // A run that succeeded cannot have paid less than its own minimum.
+  return out != null && out >= BigInt(decoded.amountOutMinimum) ? out : null;
 }
 
 // ---------------------------------------------------------------- receipt ---
@@ -1982,8 +2032,13 @@ async function signInPreflight(body, { now }) {
 
 // ---------------------------------------------------------------- payment ---
 
+// USDC's own EIP-712 name and version, for the chains payments settle on here.
+const USDC_SIGNING_DOMAIN = Object.fromEntries([1, 8453, 42161].map((id) => [id, { name: "USD Coin", version: "2" }]));
+const READ_EXTRA_KEYS = new Set(["validAfter", "validBefore", "facilitator", "assetTransferMethod", "paymentFlow", "name", "version"]);
+const MAX_READ_SPLITS = 32;
+
 async function paymentPreflight(body, { clientFactory, now, fetchImpl = globalThis.fetch, resolveHost = resolveManifestHost }) {
-  const raw = body.payment && typeof body.payment === "object" && !Array.isArray(body.payment)
+  let raw = body.payment && typeof body.payment === "object" && !Array.isArray(body.payment)
     ? body.payment
     : body;
   const policy = normalizePolicy(body.policy);
@@ -2000,6 +2055,16 @@ async function paymentPreflight(body, { clientFactory, now, fetchImpl = globalTh
     "obligation state (idempotency key, cumulative spend, grant balance)",
     "prompt injection / hidden Unicode in tool output",
   ];
+
+  // A list or an object where text belongs is a refusal, not a crash.
+  const notText = (from, keys) => keys.filter((key) => from?.[key] != null && !["string", "number"].includes(typeof from[key]));
+  const cleared = (keys) => Object.fromEntries(keys.map((key) => [key, null]));
+  const malformed = notText(raw, ["scheme", "network", "asset", "amount", "payTo", "resource", "maxTimeoutSeconds", "validAfter", "validBefore", "facilitator"]);
+  const malformedExtra = notText(raw.extra, ["validAfter", "validBefore", "facilitator"]);
+  if (malformed.length || malformedExtra.length) {
+    raw = { ...raw, ...cleared(malformed), ...(malformedExtra.length ? { extra: { ...raw.extra, ...cleared(malformedExtra) } } : {}) };
+    reasons.push(block("malformed_payment", `${[...malformed.map((k) => `payment.${k}`), ...malformedExtra.map((k) => `payment.extra.${k}`)].join(", ")} must be text or a number`));
+  }
 
   const net = parseNetwork(raw.network);
   const chainHint = body.chainId ?? raw.chainId ?? null;
@@ -2455,6 +2520,61 @@ async function paymentPreflight(body, { clientFactory, now, fetchImpl = globalTh
     }
   }
 
+  // These decide what the wallet signs, so a payment is not the same payment
+  // when they change. Left out, the SDK uses eip3009 and authorization.
+  const signingExtra = {};
+  for (const key of ["assetTransferMethod", "paymentFlow", "name", "version"]) {
+    if (extra[key] != null) signingExtra[key] = typeof extra[key] === "string" ? extra[key].slice(0, 128) : JSON.stringify(extra[key]).slice(0, 128);
+  }
+  // On Solana extra.splits divides the amount among more wallets than payTo:
+  // the client signs one transfer per recipient, so each one is a payee.
+  const splitsRead = net?.family === "svm" && extra.splits != null;
+  if (splitsRead && !(Array.isArray(extra.splits) && extra.splits.length === 0)) {
+    const parts = Array.isArray(extra.splits) ? extra.splits.slice(0, MAX_READ_SPLITS + 1) : [];
+    const read = parts.map((s) => ({ payTo: typeof s?.payTo === "string" ? s.payTo : "", amount: typeof s?.amount === "string" && /^[1-9]\d{0,19}$/.test(s.amount) ? BigInt(s.amount) : null }));
+    const total = read.reduce((n, s) => n + (s.amount ?? 0n), 0n);
+    const distinct = new Set([payTo, ...read.map((s) => s.payTo)]).size === read.length + 1;
+    signingExtra.splits = read.map((s) => ({ payTo: s.payTo.slice(0, 64), amount: s.amount == null ? null : String(s.amount) }));
+    if (!read.length || read.length > MAX_READ_SPLITS || !distinct || amount == null || total >= amount || read.some((s) => s.amount == null || !isSvmAddress(s.payTo))) {
+      reasons.push(block("invalid_splits", "extra.splits does not divide the amount among valid, different wallets"));
+    } else {
+      checked.push("split_recipients");
+      if (read.some((s) => SVM_BLOCKED_PAYEES.has(s.payTo) || sameAsset(net, s.payTo, asset))) {
+        reasons.push(block("burn_address", "extra.splits sends money to a program or the token itself, not a wallet"));
+      }
+      if (policy.allowedPayTo) {
+        const outside = read.find((s) => !matchesList(policy.allowedPayTo, s.payTo, net));
+        if (outside) reasons.push(block("payee_not_allowed", `extra.splits sends ${outside.amount} raw units to ${outside.payTo}, which is outside policy.allowedPayTo`));
+      } else {
+        reasons.push(caution("split_recipients", `only ${amount - total} of ${amount} raw units go to payTo; extra.splits sends the rest to ${read.length} other wallet${read.length === 1 ? "" : "s"}: ${read.slice(0, 3).map((s) => s.payTo).join(", ")}${read.length > 3 ? ", ..." : ""}`));
+      }
+    }
+  }
+  const { assetTransferMethod: method, paymentFlow: flow } = signingExtra;
+  if (net?.family === "evm") {
+    if (method === "permit2") {
+      reasons.push(caution("permit2_transfer", "the seller asks for a Permit2 signature instead of a one-time USDC transfer authorization; it relies on a standing token approval to Permit2, and the client may be asked to sign that approval too"));
+    } else if (method != null && method !== "eip3009") {
+      reasons.push(caution("unknown_transfer_method", "extra.assetTransferMethod is not one this gate knows; what would be signed was not checked"));
+    } else {
+      checked.push("transfer_method");
+    }
+  }
+  if (flow != null && flow !== "authorization") {
+    reasons.push(caution("payment_flow_not_authorization", "extra.paymentFlow is not the usual authorization flow; the money can be committed before the seller has done the work"));
+  } else {
+    checked.push("payment_flow");
+  }
+  if (signingExtra.name != null || signingExtra.version != null) {
+    const domain = sameAsset(net, asset, canonicalUsdc(net)) ? USDC_SIGNING_DOMAIN[net?.chainId] : null;
+    if (!domain) notChecked.push("signing domain (extra.name / extra.version)");
+    else if (signingExtra.name !== domain.name || signingExtra.version !== domain.version) {
+      reasons.push(caution("signing_domain_mismatch", `extra.name / extra.version do not match USDC on ${net.name} ("${domain.name}", "${domain.version}"); the signature would not be valid for that token`));
+    } else checked.push("signing_domain");
+  }
+  const unread = Object.keys(extra).filter((k) => !READ_EXTRA_KEYS.has(k) && !(splitsRead && k === "splits"));
+  if (unread.length) notChecked.push(`payment extra fields: ${unread.slice(0, 10).map((k) => k.slice(0, 40)).join(", ")}${unread.length > 10 ? ", ..." : ""}`);
+
   const facilitator = raw.facilitator ?? extra.facilitator;
   if (facilitator != null) {
     try {
@@ -2481,6 +2601,12 @@ async function paymentPreflight(body, { clientFactory, now, fetchImpl = globalTh
       from = normalizeEvmAddress(String(fromRaw));
       if (!from) reasons.push(block("invalid_payer", "from is not a valid EVM address (or has a bad checksum)"));
     }
+  }
+
+  if (payTo && assetValid && sameAsset(net, payTo, asset)) {
+    reasons.push(block("payee_is_token", "payTo is the token contract itself; money sent there cannot be recovered"));
+  } else if (payTo && from && sameAsset(net, payTo, from)) {
+    reasons.push(caution("payee_is_payer", "payTo is the paying wallet itself"));
   }
 
   let blockData = null;
@@ -2562,6 +2688,7 @@ async function paymentPreflight(body, { clientFactory, now, fetchImpl = globalTh
         validAfter: numberOrNull(validAfter),
         validBefore: numberOrNull(validBefore),
         facilitator: facilitator == null ? null : String(facilitator),
+        ...signingExtra,
       },
     },
     from: from ?? (fromRaw == null ? null : String(fromRaw)),
@@ -2735,11 +2862,13 @@ async function transactionPreflight(body, { clientFactory, now }) {
   // Optional: the quote the transaction was built from (swap APIs often
   // returns both). Binding proves the bytes to be signed are the quoted terms.
   const quoteRaw = body.quote ?? raw.quote;
+  let quoteBound = false;
   if (quoteRaw !== undefined && quoteRaw !== null) {
     const binding = bindQuote(quoteRaw, { to, decoded, value, nowMs: now });
     for (const p of binding.problems) {
       reasons.push(p.severity === "block" ? block(p.code, p.message) : caution(p.code, p.message));
     }
+    quoteBound = binding.bound;
     if (binding.bound) checked.push("quote_binding");
     else notChecked.push("quote_binding");
   }
@@ -2825,10 +2954,31 @@ async function transactionPreflight(body, { clientFactory, now }) {
     }
 
     if (from) {
+      const comparePayout = !quoteBound && decoded?.action === "swap" && !decoded.exactOutput && !decoded.bridge && decoded.tokenOut && BigInt(decoded.amountOutMinimum ?? 0) > 1n;
+      // Asked at the same time as the trial run, so it adds little waiting. A
+      // known router that returns the amount itself does not need it.
+      const fromLogs = comparePayout && !(decoded.router && decoded.returnsAmountOut)
+        ? simulatedPayout(client, { from, to, data, value, decoded }).catch(() => null) : null;
       try {
-        await client.call({ account: from, to, data: data === "0x" ? undefined : data, value });
+        const ran = await client.call({ account: from, to, data: data === "0x" ? undefined : data, value });
         simulation = { status: "ok" };
         checked.push("simulation");
+        // With no quote to compare against, compare the minimum with what the
+        // trial run pays: a far lower one leaves the difference to be taken.
+        if (comparePayout) {
+          const returned = returnedPayout(decoded, ran?.data);
+          const payout = (decoded.router ? returned : null) ?? await Promise.race([fromLogs, after(PAYOUT_WAIT_MS)]) ?? returned;
+          if (payout == null) notChecked.push("minimum output against the simulated output");
+          else {
+            checked.push("simulated_output");
+            simulation.amountOut = payout.toString();
+            const min = BigInt(decoded.amountOutMinimum);
+            if (min * 10_000n < payout * (10_000n - LOOSE_MIN_OUT_BPS)) {
+              const gap = Number(((payout - min) * 10_000n) / payout) / 100;
+              reasons.push(caution("loose_min_out", `the swap would pay ${payout} now but accepts as little as ${min}, ${gap.toFixed(2)}% less; that difference can be taken by a sandwich`));
+            }
+          }
+        }
       } catch (e) {
         const msg = errorMessage(e);
         if (isRevert(e)) {

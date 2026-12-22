@@ -5,6 +5,53 @@ not imply a deploy or an npm publish.
 
 ## Unreleased
 
+Free gate:
+
+- Reads the 402 fields that change what the wallet signs. `permit2` or an unknown
+  transfer method, an up-front or escrow payment flow, and a signing name or
+  version that is not USDC's are now `CAUTION`. Before, they were ignored and the
+  answer could be `PASS`. Extra fields the gate does not read are named in
+  `notChecked`. The receipt's intent now covers the signing fields.
+- Paying the token contract itself is `BLOCK` (`payee_is_token`); paying your own
+  wallet is `CAUTION` (`payee_is_payer`).
+- Setting an approval to zero is no longer warned about, or blocked by
+  `policy.allowedSpenders`: it only takes a permission away.
+- The example x402 client hook sends every `extra` field to the gate.
+
+Guard (new, in `guard/`, not published yet):
+
+- An installable guard for x402 clients that decides on the agent's own machine:
+  payment and day limits, a seller's wallet changing, one payment per purchase,
+  and a check that what was signed is what was approved. No dependency; an
+  optional live check asks the free gate. On Solana it decodes the signed
+  transaction and refuses anything but the approved transfers.
+
+Reliability:
+
+- A blockchain node that asks for a long pause (`Retry-After`) no longer holds a
+  check; the next node is asked instead.
+
+Payment checks (Solana):
+
+- `extra.splits` was only listed as not checked, so a payment that sends most of
+  the money to other wallets than `payTo` could pass, even with
+  `policy.allowedPayTo`. Every split recipient now has to be on that list
+  (`payee_not_allowed`). Without a list the answer is CAUTION
+  (`split_recipients`). Splits that do not add up are a BLOCK (`invalid_splits`).
+- A list or an object where text belongs is a clear BLOCK (`malformed_payment`)
+  instead of an error that blames the blockchain.
+
+Swap checks:
+
+- New caution `loose_min_out`: without a quote, the minimum output is compared
+  with what the trial run pays. More than 5% lower is flagged, with the amount
+  to use instead. Where the node cannot say, it is listed as not checked.
+
+Token check:
+
+- When the contract could not be read, the page says owner controls were not
+  checked. Before, it could say none were found.
+
 Payment recovery:
 
 - `/watch` and `/token/report` honour `x-idempotency-key` and state the waiting

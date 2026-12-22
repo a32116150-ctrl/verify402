@@ -124,6 +124,7 @@ export function reportSummary(r) {
   const s1k = sell.find((x) => x.usd === 1000 && x.ok);
   const onCurve = r.launch?.curve && !r.launch.curve.complete;
   if (has("honeypot")) lines.push({ state: "bad", text: "You probably can't sell it: a test sale failed" });
+  else if (has("honeypot_disputed")) lines.push({ state: "warn", text: "One scanner says you can't sell it, but test sales and real sales work: try a small amount first" });
   else if (has("no_sell_route")) lines.push({ state: "bad", text: "No way to sell it was found right now" });
   else if (has("cannot_sell_all")) lines.push({ state: "bad", text: "You may not be able to sell all of it" });
   else if (s1k && s1k.lossPct >= 15) lines.push({ state: "bad", text: `You can sell, but selling $1,000 loses ${pctText(s1k.lossPct)}: the market is thin` });
@@ -158,7 +159,7 @@ export function reportSummary(r) {
     // Red only for serious powers; an established token's owner switches are a caution.
     const serious = Object.keys(POWER).some((code) => ["critical", "high"].includes(has(code)?.severity)) || has("closed_source");
     lines.push({ state: serious ? "bad" : "warn", text: `The owner can still ${list}` });
-  } else if (r.evm || r.permissions) {
+  } else if (r.permissions || (r.evm && r.evm.contractRead !== false)) {
     lines.push({ state: "ok", text: "No owner controls found that could hurt you" });
   } else {
     lines.push({ state: "unknown", text: "Owner controls were not checked this time" });

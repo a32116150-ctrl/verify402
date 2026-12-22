@@ -121,11 +121,11 @@ export function x402PaymentIntent({ paymentRequired, requirements, from } = {}) 
     ...(resource ? { resource: String(resource) } : {}),
     ...(selected.maxTimeoutSeconds != null ? { maxTimeoutSeconds: selected.maxTimeoutSeconds } : {}),
   };
-  const extra = {};
-  for (const key of ["validAfter", "validBefore", "facilitator"]) {
-    if (selected.extra?.[key] != null) extra[key] = selected.extra[key];
+  // Every extra field goes along: some of them change what is signed, and the
+  // gate names the ones it does not read.
+  if (selected.extra && typeof selected.extra === "object" && Object.keys(selected.extra).length > 0) {
+    payment.extra = clone(selected.extra);
   }
-  if (Object.keys(extra).length > 0) payment.extra = extra;
 
   const chain = /^eip155:(\d+)$/.exec(String(selected.network));
   return {

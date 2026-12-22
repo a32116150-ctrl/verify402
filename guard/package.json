@@ -1,0 +1,15 @@
+{
+  "name": "verify402-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stops an AI agent from signing a bad x402 payment. Runs on your machine: spending limits, seller wallet changes, double payments, and a check of what was really signed.",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": { "types": "./index.d.ts", "default": "./index.mjs" },
+  "files": ["index.mjs", "index.d.ts", "solana.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "keywords": ["x402", "ai-agents", "payments", "guard", "usdc", "spending-limit"],
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/a32116150-ctrl/verify402.git", "directory": "guard" },
+  "homepage": "https://vex402.online"
+}

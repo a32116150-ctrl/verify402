@@ -9,6 +9,7 @@ import * as viemChains from "viem/chains";
 import { chain, readinessChain, GATE_CHAINS } from "./config.mjs";
 import { requirePaidLicense } from "./license.mjs";
 import { remoteEngine } from "./engine-client.mjs";
+import { rpcFetch } from "./rpc-fetch.mjs";
 
 const clients = new Map();
 
@@ -51,11 +52,11 @@ function buildClient(c) {
       : [c.rpcDefault, ...(c.rpcFallbacks || [])];
   const viemChain = viemChains[c.viemChain];
   const transport = offline
-    ? http(offlineUrl, { retryCount: 0, timeout: 1_000 })
+    ? http(offlineUrl, { fetchFn: rpcFetch, retryCount: 0, timeout: 1_000 })
     : urls.length === 1
-      ? http(urls[0], { retryCount: 2, timeout: 15_000 })
+      ? http(urls[0], { fetchFn: rpcFetch, retryCount: 2, timeout: 15_000 })
       : fallback(
-          urls.map((url) => http(url, { retryCount: 0, timeout: 5_000 })),
+          urls.map((url) => http(url, { fetchFn: rpcFetch, retryCount: 0, timeout: 5_000 })),
           { rank: false },
         );
   return createPublicClient({ chain: viemChain, transport });
@@ -78,7 +79,7 @@ export function readinessClientFor(chainId) {
   if (!viemChain) throw new Error(`readiness chain ${c.name} is not available in this viem build`);
   const client = createPublicClient({
     chain: viemChain,
-    transport: http(url, { retryCount: 0, timeout: 3_000 }),
+    transport: http(url, { fetchFn: rpcFetch, retryCount: 0, timeout: 3_000 }),
   });
   readinessClients.set(chainId, client);
   return client;
