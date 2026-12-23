@@ -183,7 +183,7 @@ test("form: an NFT approval says stop, and taking one away does not", async () =
   }
 });
 
-// The contact form only writes a message. These are the two parts that decide
+// The contact form, before anything is sent. These are the two parts that decide
 // what goes in it and what must never leave the page.
 const contact = () => {
   const root = {};
@@ -194,7 +194,7 @@ test("contact: the message holds the answers of the chosen subject only", () => 
   const { write } = contact();
   const v = { tx: "https://basescan.org/tx/0xabc", when: "3 pm", called: "/verify", endpoint: "left over", message: " No answer came. " };
   const mail = write("paid", v);
-  assert.equal(mail.subject, "verify402: I paid and got no answer");
+  assert.equal(mail.title, "I paid and got no answer");
   assert.equal(mail.body, "Transaction: https://basescan.org/tx/0xabc\nWhen: 3 pm\nPage or address called: /verify\n\nNo answer came.");
   assert.equal(write("question", v).body, "No answer came.");
 });
@@ -202,6 +202,7 @@ test("contact: a wallet secret is found in every field, a transaction is not mis
   const { secretField } = contact();
   assert.equal(secretField("question", { message: `help, my words are ${PHRASE}` }).why, "phrase");
   assert.equal(secretField("paid", { tx: PHRASE, message: "x" }).field, "tx");
+  assert.equal(secretField("question", { message: "x", email: PHRASE }).field, "email");
   assert.equal(secretField("wrong", { checked: KEY, message: "x" }).why, "hash");
   assert.equal(secretField("question", { message: `my key ${KEY}` }).why, "hash");
   assert.equal(secretField("paid", { tx: KEY, message: `see https://basescan.org/tx/${KEY}` }), null);

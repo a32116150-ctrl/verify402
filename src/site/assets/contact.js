@@ -1,28 +1,28 @@
-/* The contact form. It writes the message on the slip and hands it to the
-   visitor's own email. This page sends nothing and stores nothing. */
+/* The contact form. It shows the message on the slip while it is written, and
+   sends it to us when the visitor presses Send. Nothing leaves before that. */
 (function (root) {
   "use strict";
   var TOPICS = {
     question: { subject: "A question", ask: "Your question", fields: [] },
     paid: { subject: "I paid and got no answer", ask: "What happened?", fields: ["tx", "when", "called"] },
     wrong: { subject: "A wrong answer", ask: "Why do you think it is wrong?", fields: ["checked", "answered"] },
-    review: { subject: "Payment review", ask: "What worries you most?", fields: ["endpoint"] }
+    review: { subject: "Payment review", ask: "What worries you most?", fields: ["plan", "endpoint"] }
   };
-  var NAMES = { tx: "Transaction", when: "When", called: "Page or address called", checked: "What I checked", answered: "What it answered", endpoint: "Endpoint" };
+  var NAMES = { tx: "Transaction", when: "When", called: "Page or address called", checked: "What I checked", answered: "What it answered", plan: "Review", endpoint: "Endpoint" };
 
-  // The email, from the answers that belong to the chosen topic only.
+  // The message, from the answers that belong to the chosen topic only.
   function write(topic, values) {
     var t = TOPICS[topic] || TOPICS.question;
     var rows = t.fields.map(function (f) { return [NAMES[f], String(values[f] || "").trim()]; }).filter(function (r) { return r[1]; });
     var text = String(values.message || "").trim();
     var body = rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n");
-    return { subject: "verify402: " + t.subject, title: t.subject, rows: rows, text: text, body: body + (body && text ? "\n\n" : "") + text };
+    return { title: t.subject, rows: rows, text: text, body: body + (body && text ? "\n\n" : "") + text };
   }
   // A transaction number looks like a private key. It is fine in its own field
   // and inside an explorer link, and refused anywhere else.
   function secretField(topic, values) {
     var t = TOPICS[topic] || TOPICS.question, found = null;
-    t.fields.concat("message").some(function (f) {
+    t.fields.concat("message", "email").some(function (f) {
       var text = String(values[f] || "").replace(/\/(tx|transaction)\/[0-9A-Za-z]+/g, "/$1/");
       var why = root.v402secret(text, "", f === "tx");
       if (why) found = { field: f, why: why };
@@ -35,7 +35,7 @@
   var form = root.document && document.querySelector("[data-contact]");
   if (!form) return;
   var q = function (s) { return document.querySelector(s); };
-  var status = form.querySelector(".tool-status"), to = form.getAttribute("data-contact");
+  var status = form.querySelector(".tool-status"), send = form.querySelector("[type=submit]"), sending = false;
   var topic = function () { return form.querySelector("[name=topic]:checked").value; };
   var values = function () {
     var v = {};
@@ -48,6 +48,7 @@
     var now = topic(), hole = now === "security";
     form.querySelectorAll("[data-for]").forEach(function (el) { el.hidden = el.getAttribute("data-for").split(" ").indexOf(now) < 0; });
     q("[data-slip=letter]").hidden = hole;
+    q("[data-slip=sent]").hidden = true;
     q("[data-slip=hole]").hidden = !hole;
     if (hole) return;
     var mail = write(now, values()), rows = q("[data-out=rows]");
@@ -80,35 +81,53 @@
       say("Write a few words first.", true);
       return null;
     }
-    return write(now, v);
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(v.email.trim())) {
+      form.querySelector("[data-field=email]").focus();
+      say("Write your email address, so we can answer you.", true);
+      return null;
+    }
+    return { topic: now, email: v.email.trim(), body: write(now, v).body, website: form.elements.website.value };
+  }
+
+  function sent(mail, answer) {
+    form.querySelectorAll("[data-field]").forEach(function (el) { if (el.getAttribute("data-field") !== "email" && el.tagName !== "SELECT") el.value = ""; });
+    draw();
+    q("[data-slip=letter]").hidden = true;
+    q("[data-slip=sent]").hidden = false;
+    q("[data-out=email]").textContent = mail.email;
+    say(answer.delivered ? "Sent. Your message is in our inbox." : "We have your message. Our email is slow right now, so it can take a little longer to be read.");
+  }
+  function failed(code) {
+    var why = {
+      invalid_email: "That email address does not look right. Check it and send again.",
+      message_too_long: "That is too long to send here. Shorten it, or use the email address below.",
+      rate_limited: "That was a lot of messages at once. Wait a minute and send again.",
+      contact_daily_limit: "The form has reached its limit for today. Please use the email address below."
+    };
+    say((why[code] || "It was not sent. Try again, or use the email address below.") + " Your text is still here.", true);
   }
 
   form.addEventListener("input", function () { say(""); draw(); });
   form.addEventListener("change", function () { say(""); draw(); });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (sending || topic() === "security") return;
     var mail = ready();
     if (!mail) return;
-    location.href = "mailto:" + to + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body.replace(/\n/g, "\r\n"));
-    say("Your email app should open with the message in it. If nothing opens, use Gmail or copy the message.");
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 25000);
+    sending = true; send.disabled = true; send.textContent = "Sending"; say("");
+    fetch("/contact/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(mail), signal: stop.signal })
+      .then(function (r) { return r.json().then(function (a) { if (r.ok && a.ok) sent(mail, a); else failed(a.code || a.error); }); })
+      .catch(function () { failed(); })
+      .then(function () { clearTimeout(timer); sending = false; send.disabled = false; send.textContent = "Send message"; });
   });
-  form.querySelector("[data-gmail]").addEventListener("click", function () {
-    var mail = ready();
-    if (!mail) return;
-    window.open("https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to) + "&su=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body), "_blank", "noopener");
-    say("Gmail opens in a new tab with the message in it. Press Send there.");
-  });
-  form.querySelector("[data-copy-mail]").addEventListener("click", function () {
-    var mail = ready();
-    if (!mail) return;
-    var done = function () { say("Copied. Paste it in an email to " + to + "."); };
-    var failed = function () { say("Your browser did not allow the copy. Select the text on the slip instead.", true); };
-    if (!navigator.clipboard) return failed();
-    navigator.clipboard.writeText(mail.subject + "\n\n" + mail.body).then(done, failed);
-  });
-  form.querySelectorAll("button[disabled]").forEach(function (b) { b.disabled = false; });
-  // A link such as /contact#paid opens on that topic.
-  var asked = form.querySelector('[name=topic][value="' + location.hash.slice(1).replace(/[^a-z]/g, "") + '"]');
+  send.disabled = false;
+  // A link such as /contact#paid opens on that topic, /contact#review-590 also
+  // picks the review.
+  var hash = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash) || [];
+  var asked = hash[1] && form.querySelector('[name=topic][value="' + hash[1] + '"]');
   if (asked) asked.checked = true;
+  var plan = hash[2] && form.querySelector('option[data-plan="' + hash[2] + '"]');
+  if (plan) plan.selected = true;
   draw();
 })(typeof window === "undefined" ? globalThis : window);

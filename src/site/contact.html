@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contact verify402 · vex402.online</title>
-<meta name="description" content="How to reach verify402: email for questions and payment problems, a private channel for security reports, and public issues for bugs.">
+<meta name="description" content="How to reach verify402: a form for questions and payment problems, a private channel for security reports, and public issues for bugs.">
 <link rel="canonical" href="https://vex402.online/contact">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Contact verify402">
-<meta property="og:description" content="How to reach verify402: email for questions and payment problems, a private channel for security reports, and public issues for bugs.">
+<meta property="og:description" content="How to reach verify402: a form for questions and payment problems, a private channel for security reports, and public issues for bugs.">
 <meta property="og:url" content="https://vex402.online/contact">
 <meta property="og:image" content="https://vex402.online/assets/logo-400.png">
 <meta name="twitter:card" content="summary">
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/tools.css">
 <link rel="stylesheet" href="/assets/pages.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ContactPage", "name": "Contact verify402", "description": "How to reach verify402: email for questions and payment problems, a private channel for security reports, and public issues for bugs.", "url": "https://vex402.online/contact", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/", "sameAs": ["https://github.com/a32116150-ctrl/verify402", "https://www.npmjs.com/package/verify402-mcp"]}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ContactPage", "name": "Contact verify402", "description": "How to reach verify402: a form for questions and payment problems, a private channel for security reports, and public issues for bugs.", "url": "https://vex402.online/contact", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/", "sameAs": ["https://github.com/a32116150-ctrl/verify402", "https://www.npmjs.com/package/verify402-mcp"]}}</script>
 </head>
 <body>
 
@@ -76,20 +76,23 @@
     <div>
       <h1>Talk to the person who builds it.</h1>
       <p class="lead">No call centre and no sales team. Pick a subject and your message goes to the developer.</p>
-      <form class="tool-form" data-contact="a32116150@gmail.com" autocomplete="off">
+      <form class="tool-form" data-contact novalidate autocomplete="off">
         <fieldset class="wide picks"><legend>What is it about?</legend><label><input type="radio" name="topic" value="question" checked><span>Question</span></label><label><input type="radio" name="topic" value="paid"><span>Paid, no answer</span></label><label><input type="radio" name="topic" value="wrong"><span>Wrong answer</span></label><label><input type="radio" name="topic" value="review"><span>Book a review</span></label><label><input type="radio" name="topic" value="security"><span>Security hole</span></label></fieldset>
         <div data-for="paid" class="wide"><label for="c-tx">Transaction link or number</label><input id="c-tx" data-field="tx" type="text" maxlength="300" autocomplete="off" placeholder="https://basescan.org/tx/0x…"></div>
         <div data-for="paid"><label for="c-when">When, roughly</label><input id="c-when" data-field="when" type="text" maxlength="300" autocomplete="off" placeholder="Today, around 3 pm"></div>
         <div data-for="paid"><label for="c-called">Page or address you called</label><input id="c-called" data-field="called" type="text" maxlength="300" autocomplete="off" placeholder="/verify"></div>
         <div data-for="wrong"><label for="c-checked">What did you check?</label><input id="c-checked" data-field="checked" type="text" maxlength="300" autocomplete="off" placeholder="A link, a token, an approval…"></div>
         <div data-for="wrong"><label for="c-answered">What did we answer?</label><input id="c-answered" data-field="answered" type="text" maxlength="300" autocomplete="off" placeholder="PASS"></div>
+        <div data-for="review" class="wide"><label for="c-plan">Which review?</label><select id="c-plan" data-field="plan"><option>Not sure yet</option><option data-plan="190">Route Check, $190</option><option data-plan="590">Service Review, $590</option><option data-plan="1290">Full Path Review, $1,290</option></select></div>
         <div data-for="review" class="wide"><label for="c-endpoint">Your paid endpoint</label><input id="c-endpoint" data-field="endpoint" type="text" maxlength="300" autocomplete="off" placeholder="https://api.example.com/forecast"></div>
         <div class="wide" data-for="question paid wrong review"><label for="c-message" data-out="ask">Your question</label><textarea id="c-message" data-field="message" rows="5" maxlength="1500" placeholder="Write it the way you would say it"></textarea></div>
-        <div class="tool-actions" data-for="question paid wrong review"><button class="btn" type="submit" disabled>Open in my email app</button><button class="btn ghost" type="button" data-gmail disabled>Open in Gmail</button><button class="tool-link" type="button" data-copy-mail disabled>Copy the message</button></div>
+        <div class="wide" data-for="question paid wrong review"><label for="c-email">Your email <span>so we can answer you</span></label><input id="c-email" data-field="email" type="email" inputmode="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
+        <div class="leave-empty" aria-hidden="true"><label for="c-website">Leave this empty</label><input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="tool-actions" data-for="question paid wrong review"><button class="btn" type="submit" disabled>Send message</button></div>
         <div class="tool-actions" data-for="security" hidden><a class="btn" href="https://github.com/a32116150-ctrl/verify402/security/advisories/new" rel="noopener">Report it privately on GitHub</a><a class="tool-link" href="/.well-known/security.txt">Read security.txt</a></div>
         <p class="wide tool-status" role="status"></p>
       </form>
-      <p class="tool-note">This page sends nothing by itself: the message leaves from your own email. Or write to <a class="textlink" href="mailto:a32116150@gmail.com">a32116150@gmail.com</a>. Never send a private key or a recovery phrase.</p>
+      <p class="tool-note">We use your email address only to answer you. You can also write to <a class="textlink" href="mailto:a32116150@gmail.com">a32116150@gmail.com</a>. Never send a private key or a recovery phrase.</p>
     </div>
     <div class="slip-field"><div class="slip">
       <div class="slip-top"><b>verify[402]</b><span>Your message</span></div>
@@ -97,6 +100,11 @@
         <p class="slip-word small" data-out="title">A question</p>
         <dl class="slip-rows" data-out="rows" hidden></dl>
         <p class="slip-letter is-empty" data-out="text">Your words appear here as you type.</p>
+      </div>
+      <div data-slip="sent" hidden>
+        <p class="slip-word small">Sent</p>
+        <p class="slip-say plain">Thank you. The person who builds verify402 will read it and answer by email.</p>
+        <dl class="slip-rows"><div><dt>Answer goes to</dt><dd data-out="email"></dd></div></dl>
       </div>
       <div data-slip="hole" hidden>
         <p class="slip-word small">Keep it private</p>
@@ -160,7 +168,7 @@
     <div>
       <h2>For teams</h2>
       <p class="foot-note">Embedding a pre-signing check in a wallet, agent, or treasury workflow?</p>
-      <a href="mailto:a32116150@gmail.com?subject=verify402%20walkthrough">Talk to the builder</a>
+      <a href="/contact">Talk to the builder</a>
       <a href="https://www.npmjs.com/package/verify402-mcp" target="_blank" rel="noopener">npm package</a>
     </div>
   </div>

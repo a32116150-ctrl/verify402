@@ -246,3 +246,5 @@ section.dark .pair p { color: rgba(239, 239, 236, .78); }
 section.dark .btn { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 section.dark .btn.ghost { background: transparent; border-color: rgba(239, 239, 236, .55); color: var(--paper); }
 section.dark .btn:hover { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+/* Contact form: a field only programs fill in. */
+.leave-empty { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

@@ -118,6 +118,7 @@ import { paidHonesty, honestFailure, unconfiguredVenues, isPaidRoute, PAID_ROUTE
 import { installConsoleRedaction, logInfo, logWarn, logError } from "./log.mjs";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { rateLimitSubject } from "./rate-limit.mjs";
+import { openContactDesk, ContactError } from "./contact.mjs";
 import { checkSolanaPayment, solanaPaymentRef, solanaRpcUrl } from "./solana-payment.mjs";
 
 // Install before any startup/config log can run. This also wraps direct
@@ -1113,6 +1114,12 @@ setRecoveredListener((payload, settlement) => {
   }
 });
 if (WATCH_DB_PATH === ":memory:") logWarn("contract watches are process-local (no WATCH_DB_PATH or RECOVERY_DB_PATH): they reset on restart");
+
+// Messages from the contact form, only while they wait for the mail server.
+const CONTACT_DB_PATH = process.env.CONTACT_DB_PATH
+  || (process.env.RECOVERY_DB_PATH ? `${process.env.RECOVERY_DB_PATH.replace(/[^/]*$/, "")}contact.sqlite` : ":memory:");
+const contactDesk = openContactDesk({ path: CONTACT_DB_PATH });
+if (!contactDesk.enabled) logWarn("the contact form cannot send: CONTACT_SMTP_USER and CONTACT_SMTP_PASS are not set");
 
 // Emergency stop (advisories). Same placement rule as the watch store. Keys:
 // VERIFY402_ADVISORY_TOKEN (operator, any contract) and
@@ -2492,6 +2499,7 @@ const advisoryRateLimit = perIpRateLimit({ max: PREFLIGHT_RATE_PER_MIN, label: "
 
 const inspectRateLimit = perIpRateLimit({ max: INSPECT_RATE_PER_MIN, label: "inspections" });
 const pingRateLimit = perIpRateLimit({ max: 120, label: "pings" });
+const contactRateLimit = perIpRateLimit({ max: 5, label: "messages" });
 
 function preflightConcurrency(req, res, next) {
   if (preflightInFlight >= PREFLIGHT_MAX_IN_FLIGHT) {
@@ -2737,6 +2745,19 @@ app.post("/usage/ping", pingRateLimit, (req, res) => {
   const client = normalizeDeclaredPingClient(req.get("x-verify402-client"));
   const event = recordToolPing({ tool, ok: body.ok, client, now: Date.now() });
   return res.status(202).json({ accepted: Boolean(event) });
+});
+
+// The contact form. The message goes to the owner's inbox and nowhere else.
+app.post("/contact/send", contactRateLimit, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const sender = rateLimitSubject(req.ip || req.socket?.remoteAddress);
+    const { delivered } = await contactDesk.receive(req.body, sender, (e) => logWarn("contact: not delivered yet, will retry", e.message));
+    return res.status(delivered ? 200 : 202).json({ ok: true, delivered });
+  } catch (e) {
+    if (e instanceof ContactError) return res.status(e.status).json({ error: e.code, code: e.code, message: e.message, requestId: req.requestId });
+    return sendPublicError(req, res, 503, "contact_unavailable", "the form cannot send right now; please use the email address on the page", { log: e });
+  }
 });
 
 // Aggregate page views of the human site: which pages are reached, from where,
@@ -4520,6 +4541,13 @@ if (IS_MAIN) {
         .finally(() => { watchBusy = false; });
     }, 5 * 60_000);
     watchTimer.unref?.();
+
+    // Contact messages the mail server did not take the first time.
+    const retryContact = () => contactDesk.retry((e) => logWarn("contact: still not delivered", e.message))
+      .then((n) => { if (n) logInfo(`contact: ${n} waiting message(s) delivered`); })
+      .catch((e) => logWarn("contact retry failed", e));
+    retryContact();
+    setInterval(retryContact, 5 * 60_000).unref?.();
   });
 
   // Graceful shutdown: stop accepting new connections immediately, let active

@@ -360,7 +360,7 @@ export function renderTokenPay(chain, address, { preview = null, payTo = "", net
           <p class="tp-ref-msg" data-ref-msg aria-live="polite">The friend who gave you the code gets a free report when you buy. Your price stays the same.</p>
         </details>
         <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
-        <p class="tp-help">Paid but no report? Email <a href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it for you.</p>
+        <p class="tp-help">Paid but no report? <a href="/contact#paid">Send us the transaction</a> and we will unlock it for you.</p>
         <details class="tp-sign">
           <summary>What your wallet will ask you to sign</summary>
           <dl>
@@ -682,7 +682,7 @@ export function renderTokenHome() {
     <h2>What the full report covers</h2>
     <dl class="fact-rows">${checks.map(([h, t]) => `<div><dt>${esc(h)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl>
     <p class="small" style="margin-top:24px">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means no major red flags were found, not that a token is safe. <a class="textlink" href="/token/rules">How we judge a token</a></p>
-    <p class="small">Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby), with <a class="textlink" href="https://www.x402.org" rel="noopener">x402</a>. Paid but no report? Email <a class="textlink" href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it for you.</p>
+    <p class="small">Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby), with <a class="textlink" href="https://www.x402.org" rel="noopener">x402</a>. Paid but no report? <a class="textlink" href="/contact#paid">Send us the transaction</a> and we will unlock it for you.</p>
   </div></section>`;
 }
 
