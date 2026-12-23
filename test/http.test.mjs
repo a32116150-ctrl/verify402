@@ -543,7 +543,7 @@ await check("security headers cover HTML and API routes and x-powered-by is disa
     assert.match(csp, /default-src 'self'/);
     assert.match(csp, /script-src 'self'/);
     assert.match(csp, /frame-ancestors 'none'/);
-    assert.match(csp, /https:\/\/fonts\.googleapis\.com/);
+    assert.match(csp, /font-src 'self'(;|$)/, "fonts come from this site, not a font company");
   }
 });
 
@@ -903,7 +903,8 @@ await check("GET /inspect serves the inspector page", async () => {
   const res = await fetch(`${base}/inspect`, { headers: { accept: "text/html" } });
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /inspect-demo\.js/);
+  assert.match(html, /data-check="endpoint"/);
+  assert.match(html, /check-tool\.js/);
 });
 
 await check("POST /inspect refuses a private URL before any fetch", async () => {
@@ -1142,7 +1143,7 @@ await check("unknown page: browsers get the designed 404, programs keep the plai
   const html = await page.text();
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.match(html, /class="site-head"/);
-  assert.match(html, /404 · page not found/);
+  assert.match(html, /That page isn’t here\./);
   assert.match(html, /href="\/preflight#try"/);
   assert.ok(!html.includes('rel="canonical"'), "a 404 page must not claim a canonical URL");
   assert.ok(!html.includes("/usage"), "the 404 page must not advertise operator-only endpoints");

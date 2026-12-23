@@ -43,7 +43,7 @@ import { findToken, STABLE } from "./tokens.mjs";
 import { knownRouter, loadRouterPlugins, bindQuote } from "./routers.mjs";
 import { decodeUniswap, isHighFee, uniswapRouter, uniswapRouterName, NATIVE as NATIVE_COIN } from "./uniswap.mjs";
 import { readUpgradeControl, describeUpgradeControl, isSingleKey, UPGRADE_CONTROL_NOT_CHECKED } from "./upgrade-control.mjs";
-import { prepareAdvice, finishAdvice, valueAtRiskUsd } from "./preflight-advice.mjs";
+import { prepareAdvice, finishAdvice, valueAtRiskUsd, isUnlimited } from "./preflight-advice.mjs";
 import { activeAdvisory, advisoryStoreInstalled, ADVISORY_REASON_CODE } from "./advisories.mjs";
 
 export const PREFLIGHT_SPEC = "verify402/preflight@1";
@@ -58,7 +58,6 @@ export const BLOCK_AGE_BLOCK_SECONDS = 120;
 
 const MAX_DATA_BYTES = 32 * 1024;
 const MAX_UINT256 = 2n ** 256n - 1n;
-const UNLIMITED_THRESHOLD = 2n ** 255n;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const DEAD_ADDRESS = "0x000000000000000000000000000000000000dead";
 const MS = 1000;
@@ -764,13 +763,36 @@ const ABI_V3_EXACT_IN = parseAbi([
 const V2_EXACT_SELECTORS = new Set(["0x38ed1739", "0x18cbafe5", "0x5c11d795", "0x791ac947"]);
 const V2_ETH_IN_SELECTORS = new Set(["0x7ff36ab5", "0xb6f9de95"]);
 const MULTICALL_SELECTORS = new Set(["0xac9650d8", "0x5ae401dc"]);
+const ABI_MULTICALL = parseAbi(["function multicall(bytes[] data)", "function multicall(uint256 deadline, bytes[] data)"]);
+// The other ways to hand out an approval, besides approve().
+const ABI_GRANTS = parseAbi([
+  "function increaseAllowance(address spender, uint256 amount)",
+  "function setApprovalForAll(address operator, bool approved)",
+  "function approve(address token, address spender, uint160 amount, uint48 expiration)",
+  "function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)",
+  "function permit(address holder, address spender, uint256 nonce, uint256 expiry, bool allowed, uint8 v, bytes32 r, bytes32 s)",
+]);
+const GRANT_SELECTORS = new Set(["0x39509351", "0xa22cb465", "0x87517c45", "0xd505accf", "0x8fcbaf0c"]);
+const PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3";
 const UNVERIFIED_SWAP_SELECTORS = new Set([
   "0x8803dbee", "0x4a25d94a", "0xfb3bdb41", // V2 exact-out
   "0xc04b8d59", "0xdb3e2198", "0xf28c0498", // V3 multi-hop / exact-out
   "0x3593564c", // Universal Router execute
 ]);
 
-export function decodeCalldata(data) {
+function decodeGrant(data, selector, to) {
+  const { args } = decodeFunctionData({ abi: ABI_GRANTS, data });
+  if (selector === "0x39509351") return { action: "approve", increase: true, spender: args[0], amount: args[1].toString() };
+  if (selector === "0xa22cb465") return { action: "approveAll", spender: args[0], approved: args[1] };
+  if (selector === "0xd505accf") return { action: "permit", protocol: "eip-2612", owner: args[0], spender: args[1], amount: args[2].toString() };
+  if (selector === "0x8fcbaf0c") return { action: "permit", protocol: "dai", owner: args[0], spender: args[1], amount: args[4] ? MAX_UINT256.toString() : "0" };
+  // Only the real Permit2 gives this call its meaning.
+  return String(to ?? "").toLowerCase() === PERMIT2
+    ? { action: "approve", protocol: "permit2", tokenAddress: args[0].toLowerCase(), spender: args[1], amount: args[2].toString() }
+    : { action: "unknown", selector };
+}
+
+export function decodeCalldata(data, { to = null } = {}) {
   const d = String(data).toLowerCase();
   if (!/^0x[0-9a-f]*$/.test(d) || d.length < 10) throw new Error("calldata must begin with a 4-byte selector");
   const selector = d.slice(0, 10);
@@ -787,7 +809,7 @@ export function decodeCalldata(data) {
     const { args } = decodeFunctionData({ abi: ABI_TRANSFER_FROM, data: d });
     return { action: "transferFrom", from: args[0], to: args[1], amount: args[2].toString() };
   }
-  if (selector === "0xd505accf") return { action: "permit", protocol: "eip-2612" };
+  if (GRANT_SELECTORS.has(selector)) return decodeGrant(d, selector, to);
 
   if (V2_EXACT_SELECTORS.has(selector)) {
     const { args } = decodeFunctionData({ abi: ABI_V2_EXACT, data: d });
@@ -840,7 +862,19 @@ export function decodeCalldata(data) {
     };
   }
   if (UNVERIFIED_SWAP_SELECTORS.has(selector)) return { action: "swap", protocol: "unverified", selector };
-  if (MULTICALL_SELECTORS.has(selector)) return { action: "multicall", selector };
+  if (MULTICALL_SELECTORS.has(selector)) {
+    // The batch stays unread as a whole, but an approval inside it is found.
+    const grants = [];
+    try {
+      const { args } = decodeFunctionData({ abi: ABI_MULTICALL, data: d });
+      for (const inner of args.at(-1)) {
+        if (inner.slice(0, 10) !== "0x095ea7b3" && !GRANT_SELECTORS.has(inner.slice(0, 10))) continue;
+        const grant = decodeCalldata(inner, { to });
+        if (grant.spender) grants.push(grant);
+      }
+    } catch { /* unreadable: the batch is already a caution */ }
+    return { action: "multicall", selector, ...(grants.length ? { grants } : {}) };
+  }
   return { action: "unknown", selector };
 }
 
@@ -850,6 +884,11 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
   const fromLc = from?.toLowerCase() ?? null;
   const addr = (a) => (typeof a === "string" ? a.toLowerCase() : null);
 
+  // A token call has no use for native coin. A fake token contract does.
+  if (value > 0n && ["transfer", "approve", "transferFrom", "permit", "approveAll"].includes(decoded.action)) {
+    reasons.push(block("native_value_with_token_call", `this token ${decoded.action} also sends ${value} wei of native coin to the contract; a real token does not need it`));
+  }
+
   if (decoded.action === "transfer") {
     if (decoded.amount === "0") reasons.push(caution("zero_amount", "transfer amount is zero"));
     if ([ZERO_ADDRESS, DEAD_ADDRESS].includes(addr(decoded.recipient))) {
@@ -857,8 +896,7 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
     }
     notChecked.push("recipient reputation");
   } else if (decoded.action === "approve") {
-    const unlimited = BigInt(decoded.amount) >= UNLIMITED_THRESHOLD;
-    if (unlimited) {
+    if (isUnlimited(decoded.amount)) {
       if (policy.forbidUnlimitedApproval) {
         reasons.push(block("unlimited_approval", "approve grants an unlimited allowance and policy.forbidUnlimitedApproval is set"));
       } else {
@@ -883,7 +921,22 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
       reasons.push(caution("transfer_from_unverified_owner", "no from address was supplied, so ownership and allowance were not checked"));
     }
     notChecked.push("allowance", "owner authorization");
+  } else if (decoded.action === "approveAll") {
+    if (!decoded.approved) return { reasons, notChecked };
+    reasons.push((policy.forbidUnlimitedApproval ? block : caution)("unlimited_approval", "setApprovalForAll gives the operator control of every token of this collection, now and later"));
+    if (policy.allowedSpenders) {
+      if (!matchesList(policy.allowedSpenders, decoded.spender, { family: "evm" })) reasons.push(block("spender_not_allowed", "operator is outside policy.allowedSpenders"));
+    } else {
+      reasons.push(caution("approval_unverified_spender", "the operator has not been vetted by an allowlist; confirm the contract"));
+    }
+    notChecked.push("spender reputation");
   } else if (decoded.action === "permit") {
+    if (decoded.amount != null && isUnlimited(decoded.amount)) {
+      reasons.push((policy.forbidUnlimitedApproval ? block : caution)("unlimited_approval", "the permit grants an unlimited allowance"));
+    }
+    if (decoded.spender && policy.allowedSpenders && !matchesList(policy.allowedSpenders, decoded.spender, { family: "evm" })) {
+      reasons.push(block("spender_not_allowed", "the permit's spender is outside policy.allowedSpenders"));
+    }
     reasons.push(caution("permit_risk", "an on-chain permit grants an allowance; verify the spender and value in the signed data"));
     notChecked.push("permit signature intent");
   } else if (decoded.action === "swap") {
@@ -948,6 +1001,10 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
     notChecked.push("calldata semantics");
   } else if (decoded.action === "multicall") {
     reasons.push(caution("multicall_unverified", "multicall batches calls; the individual actions were not decoded"));
+    for (const grant of decoded.grants ?? []) {
+      const inner = checkDecoded(grant, { from, policy, now, value: 0n, chainId });
+      for (const r of inner.reasons) if (!reasons.some((x) => x.code === r.code)) reasons.push(r);
+    }
     notChecked.push("inner calls");
   } else {
     reasons.push(caution("unrecognized_calldata", `selector ${decoded.selector} is not a known transfer, approval, permit or swap; only the simulation result is available`));
@@ -1787,8 +1844,12 @@ const SIWX_FIELDS = [
   "chainId", "nonce", "issuedAt", "expirationTime", "resources",
 ];
 
+const HIDDEN_CHARACTERS = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/;
+
 function parseSiwxMessage(text) {
   if (typeof text !== "string" || !text.trim()) return null;
+  const problems = [];
+  if (HIDDEN_CHARACTERS.test(text)) problems.push("it contains invisible characters");
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   let i = 0;
   while (i < lines.length && !lines[i].trim()) i += 1;
@@ -1802,6 +1863,7 @@ function parseSiwxMessage(text) {
 
   const fields = {};
   const statement = [];
+  let grants = false;
   for (; i < lines.length; i += 1) {
     const line = lines[i].trimEnd();
     if (!line.trim()) {
@@ -1810,7 +1872,11 @@ function parseSiwxMessage(text) {
     }
     const match = line.trim().match(/^([^:]+):\s*(.*)$/);
     const label = match ? SIWX_FIELD_LABELS[match[1].trim().toLowerCase()] : null;
-    if (label) fields[label] = match[2].trim();
+    if (/wants you to sign in with your/i.test(line)) problems.push("it holds a second sign-in request");
+    if (label && Object.hasOwn(fields, label)) problems.push(`the field "${match[1].trim()}" appears twice`);
+    // The first value stays: a later line must not replace what was shown first.
+    if (label && !Object.hasOwn(fields, label)) fields[label] = match[2].trim();
+    if (label === "resources") grants = true;
     else if (Object.keys(fields).length === 0) statement.push(line.trim());
   }
   return {
@@ -1818,6 +1884,8 @@ function parseSiwxMessage(text) {
     address,
     statement: statement.join("\n").trim() || null,
     ...fields,
+    problems,
+    grants,
   };
 }
 
@@ -1852,7 +1920,7 @@ function normalizeSignInInput(body) {
   if (!fields.domain && !fields.address && !fields.nonce && !fields.uri) {
     throw new PreflightError(400, "invalid_sign_in", "supply signIn.message or structured sign-in fields");
   }
-  return { fields, expected, source: parsed ? "message" : "structured" };
+  return { fields, expected, source: parsed ? "message" : "structured", problems: parsed?.problems ?? [], grants: parsed ? parsed.grants : Array.isArray(fields.resources) ? fields.resources.length > 0 : Boolean(fields.resources) };
 }
 
 function normalizeHost(value) {
@@ -1923,8 +1991,10 @@ function parseTimeMs(value) {
 }
 
 async function signInPreflight(body, { now }) {
-  const { fields, expected, source } = normalizeSignInInput(body);
+  const { fields, expected, source, problems, grants } = normalizeSignInInput(body);
   const reasons = [];
+  if (problems.length) reasons.push(block("siwx_ambiguous_message", `the message can be read in more than one way: ${unique(problems).join("; ")}`));
+  if (grants) reasons.push(caution("siwx_resources_granted", "the message lists resources: signing it may also grant access to them, not only log you in"));
   const checked = [];
   const notChecked = [
     "whether the site is legitimate",
@@ -2811,7 +2881,7 @@ async function transactionPreflight(body, { clientFactory, now }) {
       // A plug-in also gets the chain and the native value, so a router that
       // wraps native coin itself can say whether this call does.
       const uniswap = router || !to ? null : decodeUniswap(data, { chainId, to, from, value });
-      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value }) : null) ?? uniswap ?? decodeCalldata(data);
+      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value }) : null) ?? uniswap ?? decodeCalldata(data, { to });
       if (uniswap) {
         decoded.router = { id: "uniswap", name: uniswapRouterName(uniswapRouter(chainId, to)), address: to.toLowerCase() };
         checked.push("known_router");
@@ -2844,6 +2914,7 @@ async function transactionPreflight(body, { clientFactory, now }) {
     const roles = [];
     if (to) roles.push(["called contract", to]);
     if (decoded?.spender) roles.push(["approved spender", decoded.spender]);
+    for (const g of decoded?.grants ?? []) roles.push(["approved spender", g.spender]);
     if (decoded?.recipient) roles.push(["recipient", decoded.recipient]);
     for (const f of decoded?.fees ?? []) roles.push(["fee recipient", f.recipient]);
     const seen = new Set();

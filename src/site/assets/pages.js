@@ -139,9 +139,9 @@
       if (![size, gross, loan, gas].every(isFinite)) return;
       var net = gross - loan - gas;
       put("gross", money(gross)); put("loan", money(-loan)); put("gas", money(-gas)); put("net", money(net));
-      if (gross <= 0) { setWord(word, "No edge", "bad"); put("say", "There is no spread to begin with."); }
-      else if (net <= 0) { setWord(word, "Costs ate it", "warn"); put("say", "The spread is there, but the costs are bigger."); }
-      else { setWord(word, "Edge", "good"); put("say", "Something is left after these costs, with these numbers."); }
+      if (gross <= 0) { setWord(word, "No gap", ""); put("say", "There is no spread to begin with."); }
+      else if (net <= 0) { setWord(word, "Costs win", "warn"); put("say", "The spread is there, but the costs are bigger."); }
+      else { setWord(word, "Real gap", "good"); put("say", "Something is left after these costs, with these numbers."); }
     };
     calc.addEventListener("input", work);
     calc.addEventListener("submit", function (e) { e.preventDefault(); });

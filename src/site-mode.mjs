@@ -207,8 +207,10 @@ const ASSET_BUILD = (() => {
   }
 })();
 
+// Fonts are left out: the stylesheet asks for them by their plain name, and a
+// preload under another address would download each one twice.
 export function withAssetFingerprint(html) {
-  return html.replace(/((?:href|src)="\/assets\/[^"?]+)(")/g, `$1?v=${ASSET_BUILD}$2`);
+  return html.replace(/((?:href|src)="\/assets\/(?!fonts\/)[^"?]+)(")/g, `$1?v=${ASSET_BUILD}$2`);
 }
 
 // Google Search Console gets one sitemap at the mainnet origin. Pin every
@@ -226,13 +228,14 @@ const PRIMARY_LINKS = [
   ["/mcp", "MCP"],
   ["/docs", "Docs"],
   ["/blog", "Blog"],
+  ["/about", "About"],
 ];
 const MENU_GROUPS = [
-  ["Start", [["/", "Home"], ["/preflight", "Free check"], ["/checks", "Paid checks &amp; prices"], ["/start", "Quickstart"], ["/mcp", "MCP server"]]],
+  ["Start", [["/", "Home"], ["/preflight", "Free check"], ["/checks", "Paid checks &amp; prices"], ["/mcp", "MCP server"]]],
   ["Token checks", [["/token", "Token report"], ["/referral", "Rewards: free reports"], ["/pump-fun-rug-checker", "pump.fun rug checker"], ["/honeypot-checker", "Base &amp; BNB honeypot checker"]]],
-  ["Tools", [["/inspect", "402 inspector"], ["/directory", "402 directory"], ["/board", "Public board"], ["/live", "Live findings"], ["/activity", "Activity"]]],
+  ["Tools", [["/start", "Quickstart"], ["/inspect", "402 inspector"], ["/directory", "402 directory"], ["/board", "Public board"], ["/live", "Live findings"], ["/activity", "Activity"]]],
   ["Trust", [["/accuracy", "Price accuracy"], ["/proof", "Proof &amp; receipts"], ["/audit", "Payment review"], ["/testers", "Tester kit"]]],
-  ["Project", [["/about", "About"], ["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["/brand", "Brand kit"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
+  ["Project", [["/about", "About"], ["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
 ];
 
 function isCurrent(href, path) {
@@ -243,9 +246,12 @@ function isCurrent(href, path) {
 export function siteHeader(path = "/") {
   const cur = (href) => (isCurrent(href, path) ? ' aria-current="page"' : "");
   const primary = PRIMARY_LINKS.map(([h, t]) => `    <a href="${h}"${cur(h)}>${t}</a>`).join("\n");
+  // On a wide screen the links already in the bar are left out of the panel.
+  const inBar = new Set(PRIMARY_LINKS.map(([h]) => h));
   const menu = MENU_GROUPS.map(([label, links]) => [
-    `        <p class="menu-label">${label}</p>`,
-    ...links.map(([h, t]) => `        <a href="${h}"${h.startsWith("http") ? ' rel="noopener"' : cur(h)}>${t}</a>`),
+    `        <div class="menu-group${links.every(([h]) => inBar.has(h)) ? " in-bar" : ""}"><p class="menu-label">${label}</p>`,
+    ...links.map(([h, t]) => `        <a href="${h}"${inBar.has(h) ? ' class="in-bar"' : ""}${h.startsWith("http") ? ' rel="noopener"' : cur(h)}>${t}</a>`),
+    "        </div>",
   ].join("\n")).join("\n");
   const status = path === "/"
     ? '\n    <a class="site-status" href="/live"><span class="status-dot"></span><span data-block>snapshot · block —</span></a>'
@@ -270,7 +276,7 @@ ${menu}
 }
 
 // Who runs this and how to reach them, in the footer of every page.
-const FOOT_TRUST = '<a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>';
+const FOOT_TRUST = '<a href="/about">About</a> <a href="/contact">Contact</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a>';
 
 export function withSiteHeader(html, path = "/") {
   return html
@@ -278,8 +284,42 @@ export function withSiteHeader(html, path = "/") {
     .replace('<p class="foot-legal">', `<p class="foot-legal">${FOOT_TRUST}<br><br>`);
 }
 
+// The page files still name the font company they were written with. The server
+// sends our own copies instead, so a visit reaches nobody else.
+const FONT_LINKS = /[ \t]*<link [^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^>]*>\n?/g;
+const FONT_PRELOAD = ["archivo-latin", "inter-latin"]
+  .map((f) => `<link rel="preload" href="/assets/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join("\n");
+
+export function withOwnFonts(html) {
+  if (!html.match(FONT_LINKS)) return html;
+  return html.replace(FONT_LINKS, "").replace("</title>", () => `</title>\n${FONT_PRELOAD}`);
+}
+
+// A shared link shows the page's own title and a picture. Pages that wrote
+// their own title and text keep them, and swap the small logo for the picture.
+const SHARE_IMAGE = `${CANONICAL_ORIGIN}/assets/share.png`;
+const LOGO_IMAGE = `<meta property="og:image" content="${CANONICAL_ORIGIN}/assets/logo-400.png">`;
+
+export function withPreview(html, path = "/") {
+  if (/property="og:title"/.test(html)) {
+    if (!html.includes(LOGO_IMAGE)) return html;
+    return html.replace(LOGO_IMAGE, `<meta property="og:image" content="${SHARE_IMAGE}">`)
+      .replace('<meta name="twitter:card" content="summary">', '<meta name="twitter:card" content="summary_large_image">');
+  }
+  const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
+  const description = /<meta name="description" content="([^"]*)">/.exec(html)?.[1];
+  if (!title || !description) return html;
+  const tags = [
+    ["property", "og:type", "website"], ["property", "og:site_name", "verify402"],
+    ["property", "og:title", title.replaceAll('"', "&quot;")], ["property", "og:description", description],
+    ["property", "og:url", `${CANONICAL_ORIGIN}${path}`], ["property", "og:image", SHARE_IMAGE],
+    ["name", "twitter:card", "summary_large_image"],
+  ].map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">`).join("\n");
+  return html.replace("</title>", () => `</title>\n${tags}`);
+}
+
 export function withCanonical(html, path = "/") {
-  html = withSiteHeader(html, cleanPath(path));
+  html = withOwnFonts(withPreview(withSiteHeader(html, cleanPath(path)), cleanPath(path)));
   if (/<link\s+[^>]*rel=["']canonical["'][^>]*>/i.test(html)) return html;
   const headClose = html.indexOf("</head>");
   if (headClose < 0) return html;

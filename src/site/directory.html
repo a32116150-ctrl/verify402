@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>402 directory — verify402</title>
-<meta name="description" content="A public list of x402 endpoints, re-checked every 15 minutes, with two verdicts each: is the payment demand well-formed, and should an agent sign it?">
+<title>x402 directory: paid links and what they ask for | verify402</title>
+<meta name="description" content="A public list of x402 services, read again every 15 minutes: price, network, who gets paid, whether the request is well-formed, and what changed.">
 <meta name="google-site-verification" content="iGmI2QL110IkjnW0thU3DRZrdgQe_7mZsPWgkZVte7o">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
-<link rel="modulepreload" href="/assets/hairline.js">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 </head>
 <body>
 
@@ -63,119 +64,40 @@
 </header>
 
 <main>
-
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">Live watch · no wallet</p>
-        <h1>Known x402 endpoints, watched.</h1>
-        <p class="lead">A small public list, re-inspected every 15 minutes. Each entry carries <b>two verdicts</b>: <b>protocol</b> — is the challenge well-formed x402? — and <b>sign</b> — should an agent on our supported networks sign it? Most live 402s sit on chains this instance cannot verify, so sign is often BLOCK while protocol is PASS. Both are shown, and changes are recorded.</p>
-        <div class="btn-row">
-          <a class="btn" href="/inspect">Inspect your own endpoint</a>
-          <a class="btn ghost" href="#how">How the watch works</a>
-        </div>
-        <p class="hero-note">
-          <span><span class="dot"></span>Free · no wallet</span>
-          <span>15-minute refresh</span>
-          <span>No signatures</span>
-          <span>Fail-closed</span>
-        </p>
-      </div>
-      <aside>
-        <div class="vcard" data-ui>
-          <div class="vcard-head"><span>directory · last run</span><span class="ok" id="dir-status">● loading</span></div>
-          <div class="vcard-body">
-            <div class="vrow"><span class="pair" id="dir-entries">—</span><span class="verdict" id="dir-protocol">—</span><span class="meta">protocol health</span></div>
-            <div class="vrow"><span class="pair" id="dir-sign">—</span><span class="verdict warn" id="dir-sign-chip">—</span><span class="meta">sign verdict</span></div>
-            <div class="vrow"><span class="pair" id="dir-changes">—</span><span class="verdict" id="dir-changes-chip">—</span><span class="meta">changes recorded</span></div>
-          </div>
-          <div class="vcard-foot" id="dir-next">—</div>
-        </div>
-        <p class="small muted" style="margin-top:12px">A directory of what the ecosystem asks for, not a ranking of who to trust.</p>
-      </aside>
+  <div class="tool-head">
+    <div>
+      <h1>Paid links, read again every 15 minutes.</h1>
+      <p class="lead">A small public list of what x402 services ask for. If a price or a wallet changes, it shows here. Being on the list is not a recommendation.</p>
+      <div class="btn-row" style="margin-top:28px"><a class="btn" href="#directory">See the list</a><a class="btn ghost" href="/inspect">Check a link of your own</a></div>
     </div>
-  </section>
+    <div class="slip-field"><div class="slip">
+        <div class="slip-top"><b>verify[402]</b><span id="dir-status">Loading</span></div>
+        <p class="slip-word small" id="dir-entries">…</p>
+        <dl class="slip-rows"><div><dt>Well-formed</dt><dd id="dir-protocol">…</dd></div><div><dt>Fine to sign</dt><dd id="dir-sign">…</dd></div><div><dt>Changes seen</dt><dd id="dir-changes">…</dd></div></dl>
+        <p class="slip-note" id="dir-next"></p>
+      </div></div>
+  </div>
 
-  <section id="directory" class="tight">
+  <section id="directory">
     <div class="wrap">
-      <div class="try-shell">
-        <div class="try-head">
-          <div>
-            <p class="eyebrow">The list · public endpoints only</p>
-            <h2>Every entry, every check.</h2>
-            <p class="lead">Each row is one endpoint, its latest challenge, and what changed since the previous check. Nothing here is an endorsement; a PASS means the challenge is well-formed, not that the seller is honest.</p>
-          </div>
-          <div class="try-badges" aria-label="Watch properties">
-            <span class="chip" id="dir-mode">memory</span>
-            <span class="chip">15 min</span>
-            <span class="chip">No auth sent</span>
-          </div>
-        </div>
-
-        <div class="table-wrap" data-ui>
-          <table class="table dtable">
-            <thead>
-              <tr>
-                <th>Endpoint</th>
-                <th>Price</th>
-                <th>Network</th>
-                <th>Payee</th>
-                <th>Protocol</th>
-                <th>Sign</th>
-                <th>Last checked</th>
-                <th>Changes</th>
-              </tr>
-            </thead>
-            <tbody id="dir-rows">
-              <tr><td colspan="8" class="small muted">Loading the directory…</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <p class="small muted" style="margin-top:14px"><b>*</b> priced at an assumed $1 parity for a known dollar stable other than USDC — the parity is not verified on chain. The gate recognizes USDC, USDT, DAI, USDG, and WETH on the chains it supports.</p>
-        <p class="small muted" style="margin-top:8px">Times are UTC. “—” means the challenge did not name that field, or the endpoint could not be inspected. The preflight verifies <b>Ethereum, Arbitrum and Base with chain data</b>, plus the Sepolia testnets and Solana mainnet/devnet structurally; other networks show sign BLOCK by design — that is “we cannot verify this chain”, not “this seller is a scam”.</p>
+      <h2>The list</h2>
+      <div class="table-wrap" style="margin-top:32px">
+        <table class="table dtable stack-table">
+          <thead><tr><th>Service</th><th>Price</th><th>Network</th><th>Pays</th><th>Well-formed</th><th>Sign</th><th>Read</th><th>Changes</th></tr></thead>
+          <tbody id="dir-rows"><tr><td colspan="8" class="small muted">Loading the list…</td></tr></tbody>
+        </table>
       </div>
+      <p class="small muted" style="margin-top:14px">A star means the coin is a known dollar coin other than USDC, counted as $1 without checking. A dash means the service did not say, or did not answer.</p>
     </div>
   </section>
 
-  <section id="how">
+  <section class="soft" id="how">
     <div class="wrap">
-      <div class="sec-head">
-        <div class="sec-copy">
-          <p class="eyebrow">Two verdicts, one reason</p>
-          <h2>Protocol ≠ permission.</h2>
-          <p class="lead">A challenge can be perfectly formed and still be unpayable by this gate. The directory keeps those answers apart so a BLOCK never hides a well-formed endpoint, and a PASS never implies a safe seller.</p>
-        </div>
-      </div>
-      <div class="grid three">
-        <div class="card">
-          <span class="chip">Protocol</span>
-          <h3>Is it well-formed?</h3>
-          <p>Accepts present, scheme exact, amount positive, payee named and not the burn address, resource bound over https, expiry parseable, no duplicate payees on one network. Network-agnostic.</p>
-        </div>
-        <div class="card">
-          <span class="chip">Sign</span>
-          <h3>Should our agent sign?</h3>
-          <p>The same structural payment preflight an agent runs before signing, on this instance's supported networks. A canonical USDC asset, a sane amount, a payee the policy allows.</p>
-        </div>
-        <div class="card">
-          <span class="chip">Watch</span>
-          <h3>What changed?</h3>
-          <p>Status, price, payee, network, and both verdicts are diffed on every refresh. A price jump or a payee swap shows up as a change row, not a silent rewrite.</p>
-        </div>
-      </div>
-      <div class="callout" style="margin-top:32px">
-        <h3>Limits, stated plainly</h3>
-        <p>Want an endpoint added? <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/issues/new" rel="noopener">Open an issue</a> with the URL, method, and what it sells — entries are added by hand, so the list stays small and honest.</p>
-        <p>The directory only inspects public endpoints with no authentication. It cannot see paywalls behind an API key, a logged-in session, or a private network. History is process-local unless <code class="inline">VERIFY402_DIRECTORY_FILE</code> is set; on a free host that file is ephemeral, so a restart starts a fresh history and re-inspects the seeds. A BLOCK is a refusal to sign, not a verdict on the seller's honesty.</p>
-      </div>
-      <div class="callout good" style="margin-top:18px">
-        <h3>Keep the watch running.</h3>
-        <p>The directory and the inspector are free. The mainnet deployment is live at <a class="textlink" href="https://vex402.online/info">vex402.online</a>; <a class="textlink" href="/sponsor">sponsorships</a> help pay for hosting. No token, no equity, no influence on verdicts.</p>
-      </div>
+      <h2>Two answers for each link</h2>
+      <dl class="answers"><div><dt class="">Well-formed</dt><dd>Is the request complete and correct? It names a price, a wallet, the thing being sold and an end time, and no wallet appears twice.</dd></div><div><dt class="">Sign</dt><dd>Would our gate let an agent sign it? We can only say yes on networks we can read.</dd></div><div><dt class="bad">BLOCK</dt><dd>Often means “we cannot read this network”. It does not mean the seller is dishonest.</dd></div><div><dt class="good">PASS</dt><dd>The request is in order. It does not mean the seller will deliver.</dd></div></dl>
+      <p style="margin-top:28px;max-width:66ch">The payment check reads Ethereum, Arbitrum, Base and Solana. We only list public links that need no login, and we never pay them here. To add one, <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/issues/new" rel="noopener">open an issue</a> with the address, how it is called and what it sells.</p>
     </div>
   </section>
-
 </main>
 
 <footer class="site-foot">
@@ -191,7 +113,8 @@
       <a href="/live">Live findings</a>
       <a href="/activity">Activity</a>
       <a href="/testers">Tester kit</a>
-      <a href="/start">Quickstart</a>
+      <a href="/blog">Blog</a>
+        <a href="/start">Quickstart</a>
     </div>
     <div>
       <h2>Project</h2>

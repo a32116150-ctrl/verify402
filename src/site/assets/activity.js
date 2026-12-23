@@ -19,20 +19,21 @@
     });
   }
   function short(address) {
-    if (!address) return "—";
+    if (!address) return "None";
     return address.slice(0, 6) + "…" + address.slice(-4);
   }
   function utc(timestamp) {
     var date = new Date(timestamp);
-    if (isNaN(date.getTime())) return "—";
+    if (isNaN(date.getTime())) return "None";
     return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
   }
   function bps(value) {
-    if (typeof value !== "number" || !isFinite(value)) return "—";
+    if (typeof value !== "number" || !isFinite(value)) return "None";
     return (value > 0 ? "+" : "") + value.toFixed(2);
   }
   function chip(verdict) {
-    return '<span class="chip ' + esc(verdict) + '">' + esc(verdict) + "</span>";
+    var words = { edge: "Real gap", real: "Real gap", no_edge: "No gap", no_edge_costs_ate_it: "Costs win", unavailable: "Not read" };
+    return '<span class="chip ' + esc(verdict === "edge" ? "real" : verdict) + '">' + esc(words[verdict] || verdict) + "</span>";
   }
   function matches(haystack, query) {
     return !query || haystack.indexOf(query) !== -1;
@@ -50,7 +51,7 @@
       .toLowerCase();
   }
   function verdictHaystack(row) {
-    return [row.pair, row.verdict, row.netBps, row.grossBps, row.blockNumber, row.measuredAt]
+    return [row.pair, row.verdict, chip(row.verdict).replace(/<[^>]*>/g, ""), row.netBps, row.grossBps, row.blockNumber, row.measuredAt]
       .join(" ")
       .toLowerCase();
   }
@@ -80,7 +81,7 @@
       return (
         "<tr>" +
         '<td class="mono">' + esc(utc(row.timestamp)) + "</td>" +
-        '<td class="mono">' + esc(row.amount) + " " + esc(row.symbol) + ' <span class="chip ' + (railMode() === "mainnet" ? "real" : "testnet") + '">' + railMode() + "</span></td>" +
+        '<td class="mono">' + esc(row.amount) + " " + esc(row.symbol) + (railMode() === "mainnet" ? "" : ' <span class="chip testnet">Test money</span>') + "</td>" +
         '<td class="mono">' + esc(short(row.from)) + "</td>" +
         '<td class="mono">' + link + "</td>" +
         "</tr>"
@@ -101,7 +102,7 @@
     verdictsBody.innerHTML = rows.map(function (row) {
       var block = row.blockNumber
         ? '<a class="textlink" href="https://etherscan.io/block/' + encodeURIComponent(row.blockNumber) + '" target="_blank" rel="noopener">' + esc(row.blockNumber) + "</a>"
-        : "—";
+        : "None";
       return (
         "<tr>" +
         '<td class="mono">' + esc(row.pair) + "</td>" +
@@ -121,14 +122,14 @@
       lookup.hidden = false;
       lookup.innerHTML =
         "Transaction hash detected. " +
-        '<a class="textlink" href="' + esc(state.data.explorer + "/tx/" + query) + '" target="_blank" rel="noopener">Open it on BaseScan →</a>';
+        '<a class="textlink" href="' + esc(state.data.explorer + "/tx/" + query) + '" target="_blank" rel="noopener">Open it on BaseScan</a>';
       return;
     }
     if (/^0x[0-9a-fA-F]{40}$/.test(query)) {
       lookup.hidden = false;
       lookup.innerHTML =
         "Address detected. " +
-        '<a class="textlink" href="' + esc(state.data.explorer + "/address/" + query) + '" target="_blank" rel="noopener">Open it on BaseScan →</a>';
+        '<a class="textlink" href="' + esc(state.data.explorer + "/address/" + query) + '" target="_blank" rel="noopener">Open it on BaseScan</a>';
       return;
     }
     lookup.hidden = true;
@@ -146,7 +147,7 @@
     if (total) {
       total.textContent =
         state.data.totals.count + " payment" + (state.data.totals.count === 1 ? "" : "s") +
-        " · " + state.data.totals.amount + " " + state.data.totals.symbol + " (" + railMode() + ")";
+        ", " + state.data.totals.amount + " " + state.data.totals.symbol + (railMode() === "mainnet" ? "" : " (test money)");
     }
     var verdictCount = document.querySelector("[data-verdict-count]");
     if (verdictCount) {
@@ -187,7 +188,7 @@
       state.data = data;
 
       var net = document.querySelector("[data-net]");
-      if (net) net.textContent = "● " + data.chain + (data.stale ? " · cached" : "");
+      if (net) net.textContent = data.chain + (data.stale ? ", from a saved copy" : "");
 
       var address = document.querySelector("[data-address]");
       if (address) {
@@ -198,15 +199,16 @@
       var meta = document.querySelector("[data-verdicts-meta]");
       if (meta) {
         meta.textContent = data.verdictsMeasuredAt
-          ? "● measured " + utc(data.verdictsMeasuredAt)
-          : "● —";
+          ? "Measured " + utc(data.verdictsMeasuredAt)
+          : "Not measured yet";
       }
 
       render();
     })
     .catch(function () {
       var net = document.querySelector("[data-net]");
-      if (net) net.textContent = "● unavailable";
+      if (net) net.textContent = "Not available right now";
+      ["[data-total]", "[data-verdict-count]"].forEach(function (q) { var n = document.querySelector(q); if (n) n.textContent = "No number to show"; });
       var message =
         '<tr><td colspan="4" class="muted">The chain indexer did not answer. Retry in a moment; nothing is cached in your browser.</td></tr>';
       paymentsBody.innerHTML = message;

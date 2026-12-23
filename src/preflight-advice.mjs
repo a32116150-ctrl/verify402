@@ -14,7 +14,13 @@ import { gateChain } from "./config.mjs";
 import { enrichers } from "./routers.mjs";
 
 const ENRICHER_TIMEOUT_MS = 2500;
-const UNLIMITED = 2n ** 255n;
+// "No limit" is more than any real token supply, so "max minus one" cannot slip
+// under a rule against unlimited approvals. Some tokens (UNI, COMP) store
+// amounts in 96 bits; the last sliver below that maximum means the same thing.
+export function isUnlimited(amount) {
+  const n = BigInt(amount);
+  return n >= 2n ** 128n || (n < 2n ** 96n && n >= 2n ** 96n - 2n ** 80n);
+}
 // The chain's native coin (ETH, BNB, POL...). Measurement chains carry no
 // nativeSymbol and are all ETH-native.
 function nativeFor(chainId) {
@@ -128,12 +134,22 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
     effects.push(line("move", decoded.amount, token, { from: decoded.from, to: decoded.to }));
     sentence = `Move ${formatAmount(decoded.amount, token)} ${label(token)} from ${short(decoded.from)} to ${short(decoded.to)}.`;
   } else if (decoded.action === "approve") {
-    const token = await tokenInfo(to, { chainId, client, cache });
-    const unlimited = BigInt(decoded.amount) >= UNLIMITED;
+    // Permit2 names the token inside the call; everywhere else it is the target.
+    const token = await tokenInfo(decoded.tokenAddress ?? to, { chainId, client, cache });
+    const unlimited = isUnlimited(decoded.amount);
     effects.push(line("allow", unlimited ? null : decoded.amount, token, { spender: decoded.spender, unlimited }));
     sentence = unlimited
       ? `Allow ${short(decoded.spender)} to spend ALL of your ${label(token)}, with no limit, until you revoke it.`
-      : `Allow ${short(decoded.spender)} to spend up to ${formatAmount(decoded.amount, token)} ${label(token)}.`;
+      : `Allow ${short(decoded.spender)} to spend up to ${formatAmount(decoded.amount, token)} ${label(token)}${decoded.increase ? " on top of what it may already spend" : ""}.`;
+  } else if (decoded.action === "approveAll") {
+    sentence = decoded.approved
+      ? `Give ${short(decoded.spender)} control of every NFT you own in this collection, until you revoke it.`
+      : `Take away ${short(decoded.spender)}'s control of your NFTs in this collection.`;
+  } else if (decoded.action === "permit" && decoded.spender) {
+    const token = await tokenInfo(to, { chainId, client, cache });
+    const unlimited = isUnlimited(decoded.amount);
+    effects.push(line("allow", unlimited ? null : decoded.amount, token, { spender: decoded.spender, unlimited }));
+    sentence = `Use a signed permit that lets ${short(decoded.spender)} spend ${unlimited ? `ALL of ${short(decoded.owner)}'s ${label(token)}, with no limit` : `up to ${formatAmount(decoded.amount, token)} ${label(token)} of ${short(decoded.owner)}`}.`;
   } else if (decoded.action === "permit") {
     sentence = "Sign a permit that grants a token allowance; the spender and amount are inside the signed data.";
   } else if (decoded.action === "swap" && decoded.protocol !== "unverified") {
@@ -190,7 +206,10 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
   if (value > 0n && decoded && decoded.action !== "native" && decoded.protocol !== "uniswap-v2-eth-in") {
     // A native-coin swap already lists its input; show only what is sent on top.
     const listed = decoded.nativeValueExpected && decoded.nativeAmountIn != null ? BigInt(decoded.nativeAmountIn) : 0n;
-    if (value > listed) effects.push(line("send", value - listed, NATIVE, { to }));
+    if (value > listed) {
+      effects.push(line("send", value - listed, NATIVE, { to }));
+      sentence = `${sentence ?? ""} It also sends ${formatAmount(value - listed, NATIVE)} ${NATIVE.symbol} to ${short(to)}.`.trim();
+    }
   }
 
   // Network fee, only when the call was simulated for a real signer.
@@ -293,6 +312,9 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, simulation, nat
         break;
       case "target_not_contract":
         add(r.code, "The `to` address is not a contract, so this call does nothing. Check the address.");
+        break;
+      case "native_value_with_token_call":
+        add(r.code, `Do not sign. A token transfer or approval never needs ${nativeSymbol} sent with it.`);
         break;
       case "value_with_token_swap":
         add(r.code, `Set \`value\` to 0 unless the router's docs say this swap takes native ${nativeSymbol}.`);

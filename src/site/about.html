@@ -86,6 +86,29 @@
       </div></div>
   </div>
 
+  <section>
+    <div class="wrap">
+      <h2>Wallets show you a button. We tell you what it does.</h2>
+      <div class="versus">
+        <div class="versus-raw"><h3>What a wallet can show you</h3><code>0x095ea7b30000000000000000000000001111111111111111111111111111111111111111ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff</code></div>
+        <div class="versus-read"><h3>What we tell you</h3><p>Let this address spend <strong>all of your USDC</strong>, with no limit, until you revoke it.</p><p class="versus-word">BLOCK</p></div>
+      </div>
+      <p class="small muted" style="margin-top:16px">The same request, twice. The address is an example. <a class="textlink" href="/preflight#try">Try it yourself</a>.</p>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <h2>What happens when you press Check</h2>
+      <ol class="steps3">
+        <li><b>We read it</b><span>The amount, the token, the network, and who can take what.</span></li>
+        <li><b>We compare it</b><span>With the blockchain itself, and with the limits you set.</span></li>
+        <li><b>We say it plainly</b><span>PASS, CAUTION or BLOCK, with the reasons and what we could not check.</span></li>
+        <li><b>You decide</b><span>We can’t sign, send or stop anything for you.</span></li>
+      </ol>
+    </div>
+  </section>
+
   <section class="lime">
     <div class="wrap">
       <h2>What we never do</h2>
@@ -100,15 +123,35 @@
 
   <section>
     <div class="wrap">
+      <h2>So far</h2>
+      <ol class="past">
+        <li><time datetime="2026-10-17">17 October</time><b>The first line of code</b><span>It began as a price checker for trading bots.</span></li>
+        <li><time datetime="2026-11-18">18 November</time><b><a href="/blog/verify402-is-live-on-mainnet">Real payments</a></b><span>The first real USDC settles, with a receipt anyone can open.</span></li>
+        <li><time datetime="2026-11-27">27 November</time><b><a href="/blog/price-accuracy-vs-an-aggregator">Our price errors, in public</a></b><span>Every day we publish how far our prices are from someone else’s.</span></li>
+        <li><time datetime="2026-12-18">18 December</time><b><a href="/blog/three-ways-a-paid-x402-call-goes-wrong">Lost answers</a></b><span>We explain three ways a paid call can fail, and how ours recovers.</span></li>
+        <li><time datetime="2026-12-22">22 December</time><b><a href="/mcp">No paying twice</a></b><span>The agent tool picks up a lost payment instead of paying again.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
       <h2>Don’t take our word for it</h2>
       <div class="doors"><a href="/proof"><b>Real payments</b><span>With their public blockchain transactions</span></a><a href="/accuracy"><b>How close our prices are</b><span>Measured every day against an independent aggregator</span></a><a href="https://github.com/a32116150-ctrl/verify402" rel="noopener"><b>The source code</b><span>The gate, the server and the tests</span></a><a href="https://github.com/a32116150-ctrl/verify402/blob/master/test/conformance-4293.test.mjs" rel="noopener"><b>The payment recovery tests</b><span>What happens when a paid call is cut off, retried or left unanswered</span></a><a href="https://github.com/x402-foundation/x402/issues/4293" rel="noopener"><b>The public discussion</b><span>Working through the hard cases with other x402 developers</span></a></div>
     </div>
   </section>
 
-  <section class="soft">
+  <section>
     <div class="wrap pair">
       <div><h2>How it earns</h2><p>Small payments per check, and fixed-price payment reviews for people who sell APIs. A payment never changes a verdict.</p></div>
       <div><ul class="plain-list" style="margin-top:0"><li><b><a class="textlink" href="/checks">Paid checks</a></b> from $0.01</li><li><b><a class="textlink" href="/token">Full token report</a></b> $0.25</li><li><b><a class="textlink" href="/audit">Payment review</a></b> from $190</li></ul></div>
+    </div>
+  </section>
+
+  <section class="dark">
+    <div class="wrap pair">
+      <div><h2>Something wrong, or missing?</h2><p>Tell the person who can change it.</p></div>
+      <div class="btn-row"><a class="btn" href="/contact">Get in touch</a><a class="btn ghost" href="/preflight#try">Run a free check</a></div>
     </div>
   </section>
 </main>

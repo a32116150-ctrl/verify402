@@ -415,6 +415,17 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
     );
   }
 
+  // An agent may pick any option, so a bad one is never hidden behind a good
+  // first one.
+  options.slice(1).forEach((option, i) => {
+    if (option.verdict !== "BLOCK") return;
+    const why = option.reasons.find((r) => r.severity === "block");
+    inspectReasons.push(caution("other_option_blocked", `payment option ${i + 2} of ${accepts.length} must not be paid: ${why?.message ?? "it failed a hard check"}`));
+  });
+  if (accepts.length > options.length) {
+    inspectReasons.push(caution("options_not_checked", `only the first ${options.length} of ${accepts.length} payment options were checked`));
+  }
+
   const verdict = verdictOf([...inspectReasons, ...options[0].reasons]);
 
   return {
@@ -435,7 +446,7 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
     verdict,
     sign_allowed: verdict !== "BLOCK",
     requires_ack: verdict === "CAUTION",
-    summary: options[0].summary,
+    summary: verdict === options[0].verdict ? options[0].summary : `${verdict}: read the reasons before paying.`,
     reasons: [...inspectReasons, ...options[0].reasons],
     checked: options[0].checked,
     notChecked: options[0].notChecked,

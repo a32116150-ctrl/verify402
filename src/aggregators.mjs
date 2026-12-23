@@ -296,7 +296,6 @@ function stat(value, label, note) {
 
 function head(eyebrow, title, lead, extra = "") {
   return `<div class="wrap page-head">
-    <p class="eyebrow">${esc(eyebrow)}</p>
     <h1>${esc(title)}</h1>
     <p class="lead">${lead}</p>${extra}
   </div>`;
@@ -376,7 +375,7 @@ export function renderIndexMain(view) {
 
   <section class="tight">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Today's ranking</p><h2>Price and control, side by side.</h2></div>
+      <div class="sec-head"><h2>Price and control, side by side.</h2></div>
       <div class="rc-legend">
         <span><b>Best price</b>: trades where it was within 0.10% of the best quote any aggregator gave</span>
         <span><b>Typical / worst</b>: how far below the best quote it was</span>
@@ -394,7 +393,7 @@ ${rows}
 
   <section class="soft">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Method</p><h2>How we measure, and what it cannot tell you.</h2></div>
+      <div class="sec-head"><h2>How we measure, and what it cannot tell you.</h2></div>
       ${METHOD_HTML.replace("{TRADES}", esc(tradesN))}
       ${FAIRNESS_HTML}
     </div>
@@ -448,7 +447,7 @@ export function renderDetailMain(view, slug) {
   const hist = [...(view.history ?? [])].reverse().slice(0, 14).filter((h) => h.aggregators?.[slug]);
   const histHtml = hist.length > 1 ? `<section class="tight">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Day by day</p><h2>The last ${hist.length} runs.</h2></div>
+      <div class="sec-head"><h2>The last ${hist.length} runs.</h2></div>
       <div class="table-wrap" style="margin-top:16px">
         <table class="table rc-table">
           <thead><tr><th>Date</th><th class="num">Best price</th><th class="num">Typical gap</th><th class="num">Worst gap</th></tr></thead>
@@ -479,7 +478,7 @@ ${hist.map((h) => { const x = h.aggregators[slug]; return `<tr><td>${esc(h.date)
 
   <section class="tight">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Every trade, this run</p><h2>Quote by quote.</h2></div>
+      <div class="sec-head"><h2>Quote by quote.</h2></div>
       ${s.feeBps ? `<p class="small" style="margin-top:12px">${esc(a.name)}'s API adds a ${esc(pctAbs(s.feeBps))} fee to quotes for callers without a partner key. It is included below, because that is what an ordinary caller receives.</p>` : ""}
       <p class="small muted" style="margin:12px 0 18px">Gap = how much less this quote paid than the best quote from any aggregator for the same trade at the same moment. "best" means it was the best, or tied.</p>
       <div class="table-wrap">
@@ -495,7 +494,7 @@ ${tradeRows}
 
   <section class="tight">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Read from the chain</p><h2>The router you approve.</h2></div>
+      <div class="sec-head"><h2>The router you approve.</h2></div>
       <p class="small muted" style="margin:12px 0 18px">When you swap through ${esc(a.name)}, you approve your tokens to this contract. If its code can be replaced, whoever controls the replacement controls what happens to approved tokens.</p>
       <div class="table-wrap">
         <table class="table rc-table">
@@ -510,7 +509,7 @@ ${routerRows || `<tr><td colspan="5" class="muted">No router address in this run
   ${histHtml}
   <section class="soft">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Method</p><h2>How we measure.</h2></div>
+      <div class="sec-head"><h2>How we measure.</h2></div>
       ${METHOD_HTML.replace("{TRADES}", esc(view.trades.length))}
       ${FAIRNESS_HTML}
     </div>

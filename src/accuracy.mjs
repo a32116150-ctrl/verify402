@@ -106,7 +106,6 @@ const STYLE = `<style>
 
 export function renderAccuracyMain(doc) {
   const head = `<div class="wrap page-head">
-    <p class="eyebrow">Updated daily · independent reference · nothing hidden</p>
     <h1>How close are our prices?</h1>
     <p class="lead">Every day we quote the same trades two ways at the same moment: verify402's route check, and an independent DEX aggregator (KyberSwap). Below is the gap for every trade, good or bad.</p>
   </div>`;
@@ -133,7 +132,7 @@ export function renderAccuracyMain(doc) {
 
   <section class="tight">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Every trade, this run</p><h2>Our best quote vs the aggregator.</h2></div>
+      <div class="sec-head"><h2>Our best quote vs the aggregator.</h2></div>
       <p class="small muted" style="margin:10px 0 16px">Gap = how much more (+) or less (−) our best single pool pays than the aggregator's route. Green: we match or beat it, or are within 0.5%. Amber: within 2%. Red: more than 2% behind.</p>
       <div class="table-wrap">
         <table class="table">
@@ -148,7 +147,7 @@ ${doc.rows.map(rowHtml).join("\n")}
 
   ${history.length > 1 ? `<section class="tight">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Day by day</p><h2>The last ${history.length} runs.</h2></div>
+      <div class="sec-head"><h2>The last ${history.length} runs.</h2></div>
       <div class="table-wrap" style="margin-top:16px">
         <table class="table acc-hist">
           <thead><tr><th>Date</th><th>Trades measured</th><th>Typical gap</th><th>$1,000 within 0.5%</th><th>$25,000 within 0.5%</th></tr></thead>
@@ -162,7 +161,7 @@ ${history.map((h) => `<tr><td>${esc(h.date)}</td><td class="mono">${esc(h.ok)} /
 
   <section class="soft">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow">Read this before the numbers</p><h2>What this does and does not show.</h2></div>
+      <div class="sec-head"><h2>What this does and does not show.</h2></div>
       <ul class="lead" style="margin-top:16px;display:grid;gap:10px;padding-left:20px">
         <li>We quote one pool, read straight from the chain at a pinned block. An aggregator can split one order across many pools and sources we do not read, so on large trades it is expected to pay more. That gap is real, and we show it.</li>
         <li>The aggregator's number is its own route estimate, not a filled trade. Neither number includes gas or slippage settings.</li>

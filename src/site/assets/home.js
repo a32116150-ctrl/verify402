@@ -7,38 +7,36 @@
       verdict: "PASS",
       cls: "pass",
       id: "pf_7d2a…c91",
-      reason: "Canonical USDC · payee and amount match",
-      detail: "A known payment request at a fresh block. Settlement is not verified.",
+      reason: "The price, the coin and the wallet are what you expected.",
+      detail: "This does not prove the seller will deliver.",
       rows: [
-        ["intent", "x402 payment"],
-        ["amount", "0.01 USDC"],
-        ["expires", "90 seconds"]
+        ["It wants", "A payment"],
+        ["Amount", "0.01 USDC"],
+        ["Your limit", "0.25 USDC"]
       ]
     },
     approval: {
       verdict: "BLOCK",
       cls: "block",
       id: "pf_3f8c…a12",
-      reason: "unlimited_approval",
-      detail: "The spender can move the full token balance. No expiry, no cap.",
+      reason: "It can take all your USDC, for ever.",
+      detail: "Approve only the amount this trade needs.",
       rows: [
-        ["intent", "approve"],
-        ["spender", "0x4e…91c"],
-        ["allowance", "unlimited"],
-        ["expires", "90 seconds"]
+        ["It wants", "An approval"],
+        ["Who gets it", "0x4e…91c"],
+        ["Limit", "None"]
       ]
     },
     swap: {
       verdict: "CAUTION",
       cls: "caution",
       id: "pf_9b1e…7d0",
-      reason: "quote age 41s · route changed",
-      detail: "The transaction still simulates, but the quoted output no longer clears costs.",
+      reason: "This swap accepts any price, even zero.",
+      detail: "Set a minimum amount to receive.",
       rows: [
-        ["intent", "swap"],
-        ["pair", "USDC / WETH"],
-        ["quote age", "41 seconds"],
-        ["expires", "90 seconds"]
+        ["It wants", "A swap"],
+        ["You pay", "500 USDC"],
+        ["You get at least", "0 WETH"]
       ]
     }
   };
@@ -78,7 +76,7 @@
     receipt.classList.add("is-fresh");
     receipt.setAttribute("aria-live", announce ? "polite" : "off");
     tabs.forEach(function (tab) {
-      tab.setAttribute("aria-selected", tab.getAttribute("data-receipt-tab") === name ? "true" : "false");
+      tab.setAttribute("aria-pressed", tab.getAttribute("data-receipt-tab") === name ? "true" : "false");
     });
   }
 
@@ -133,7 +131,7 @@
       verdict.textContent = "CHECKING";
       verdict.className = "receipt-verdict checking";
     }
-    if (reason) reason.textContent = "Reading the exact intent…";
+    if (reason) reason.textContent = "Reading the request…";
     if (detail) detail.textContent = "Example only. No transaction is signed or sent.";
     receipt.setAttribute("aria-live", "off");
     checkTimer = window.setTimeout(function () {
@@ -179,6 +177,41 @@
       startAuto();
     }
   });
+
+  // The box in the hero. It refuses secrets here, sends tokens to their own
+  // page, and hands anything else to /preflight inside this tab, never in the
+  // address, where it could be logged or shared.
+  var check = document.getElementById("home-check");
+  if (check && window.v402detect) {
+    var box = document.getElementById("home-text");
+    var note = document.getElementById("home-note");
+    var plain = note.textContent;
+    var tell = function (text, bad) { note.textContent = text; note.classList.toggle("is-error", Boolean(bad)); };
+    var refuse = function () {
+      if (window.v402detect(box.value).type !== "secret") return false;
+      box.value = "";
+      tell("That looked like a recovery phrase or a private key. We erased it here and sent nothing. Never paste one into any website.", true);
+      return true;
+    };
+    var grow = function () { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 4, 240) + "px"; };
+    box.addEventListener("input", function () { if (!refuse()) tell(plain); grow(); });
+    box.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); check.requestSubmit(); }
+    });
+    check.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (refuse()) return;
+      var d = window.v402detect(box.value);
+      if (d.type === "empty" || d.type === "unknown" || d.type === "blind") {
+        tell(d.type === "blind" ? "This asks for a blind signature, which can hide anything. Do not sign it." : d.why || (d.type === "empty" ? "Paste something first: a link, an address, or the data your wallet shows." : "We don’t recognise this. Paste a link, an address, or the data your wallet shows."), true);
+        box.focus();
+        return;
+      }
+      if (d.type === "token") { location.href = "/token/check?q=" + encodeURIComponent(d.q); return; }
+      try { sessionStorage.setItem("v402-paste", box.value); } catch (e) { /* storage is off: paste again there */ }
+      location.href = "/preflight#try";
+    });
+  }
 
   var revealEls = document.querySelectorAll("[data-reveal]");
   if (!("IntersectionObserver" in window)) {

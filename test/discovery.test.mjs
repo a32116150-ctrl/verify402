@@ -324,7 +324,7 @@ test("discovery: landing structured data is valid and matches the visible FAQ", 
 test("discovery: LCX landing integration keeps the exact approved wording and scope", () => {
   const landing = fs.readFileSync(path.join(ROOT, "src", "landing.html"), "utf8");
   const start = landing.indexOf('<div class="integrations" id="integrations"');
-  const end = landing.indexOf('<details class="proof-film"', start);
+  const end = landing.indexOf('<section class="review-band"', start);
   assert.ok(start > -1 && end > start, "landing must contain the integrated protocols block");
   const section = landing.slice(start, end);
   const coverageStart = landing.indexOf('<section class="coverage"');
@@ -361,7 +361,7 @@ test("discovery: landing follows the focused section order with two coverage mar
   assert.match(landing, /class="marquee" id="exchanges-grid" data-marquee data-direction="left" role="region" aria-label="Exchanges verify402 reads" tabindex="0"/);
   assert.match(landing, /class="coverage-row coverage-row-exchanges" id="exchanges"/);
   assert.doesNotMatch(landing, /data-coverage-tab|data-coverage-more/, "the old tabs and view-more controls stay retired");
-  assert.match(landing, /<details class="proof-film" id="film"/);
+  assert.ok(landing.indexOf('id="film"') > landing.indexOf('<section class="how"') && landing.indexOf('id="film"') < landing.indexOf('<section class="checks"'), "the film follows the hero");
   assert.match(landing, /data-receipt-autoplay/);
   assert.doesNotMatch(landing, /class="(ticker|statement|pricing|soft)"/, "retired standalone bands stay off the homepage");
 });
@@ -411,23 +411,49 @@ test("discovery: long-tail guides are canonical, structured, and linked from hub
   }
 });
 
-test("discovery: /preflight ships a browser try-it panel for the free gate", () => {
+test("discovery: /preflight takes anything a visitor pastes and reads it before sending", () => {
   const page = fs.readFileSync(path.join(ROOT, "src", "site", "preflight.html"), "utf8");
-  assert.match(page, /<section id="try"/);
-  assert.match(page, /id="preflight-form"/);
-  assert.match(page, /id="approval-form"/);
-  assert.match(page, /id="approval-token"/);
-  assert.match(page, /id="approval-spender"/);
-  assert.match(page, /Use Base USDC sample/);
-  assert.match(page, /src="\/assets\/preflight-demo\.js"/);
+  assert.match(page, /id="try"/);
+  assert.match(page, /data-check="any"/);
+  assert.match(page, /<textarea[^>]*name="text"[^>]*autocomplete="off"[^>]*spellcheck="false"/, "a pasted text must not reach a spelling service");
+  assert.match(page, /id="slip"/);
+  assert.match(page, /class="tool-status"/);
+  assert.ok(page.indexOf("/assets/detect.js") < page.indexOf("/assets/check-tool.js") && page.includes("/assets/detect.js"), "the reader loads before the form");
+  for (const group of ["role", "to", "token", "chain", "from", "host", "method"]) assert.ok(page.includes(`data-group="${group}" hidden`), `${group} stays hidden until it is needed`);
+  for (const sample of page.matchAll(/data-try="([^"]*)"/g)) assert.doesNotThrow(() => JSON.parse(sample[1].replaceAll("&quot;", '"').replaceAll("&#x27;", "'")));
 
-  const script = fs.readFileSync(path.join(ROOT, "src", "site", "assets", "preflight-demo.js"), "utf8");
-  assert.match(script, /fetch\("\/preflight"/);
-  assert.match(script, /eip155:84532/);
+  const script = fs.readFileSync(path.join(ROOT, "src", "site", "assets", "check-tool.js"), "utf8");
   assert.match(script, /forbidUnlimitedApproval/);
   assert.match(script, /0x095ea7b3/);
-  assert.match(script, /runApprovalCheck/);
-  assert.match(script, /preflight-plain/);
+  const home = fs.readFileSync(path.join(ROOT, "src", "landing.html"), "utf8");
+  assert.match(home, /id="home-check"/);
+  assert.ok(home.includes("/assets/detect.js"), "the home page refuses secrets too");
+  for (const f of fs.readdirSync(path.join(ROOT, "src", "site")).filter((n) => n.endsWith(".html"))) {
+    const html = fs.readFileSync(path.join(ROOT, "src", "site", f), "utf8"), form = html.indexOf("/assets/check-tool.js");
+    if (form > 0) assert.ok(html.indexOf("/assets/detect.js") > 0 && html.indexOf("/assets/detect.js") < form, `${f}: the form needs the secret reader`);
+  }
+});
+
+test("discovery: every network the paste form offers is one the gate reads", async () => {
+  const { gateChainIds } = await import("../src/config.mjs");
+  const page = fs.readFileSync(path.join(ROOT, "src", "site", "preflight.html"), "utf8");
+  const select = page.slice(page.indexOf('id="any-chain"'), page.indexOf("</select>", page.indexOf('id="any-chain"')));
+  const offered = [...select.matchAll(/value="(\d+)"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+  assert.deepEqual(offered, gateChainIds().map(Number).sort((a, b) => a - b));
+});
+
+test("discovery: served pages use our own fonts and carry a share picture", async () => {
+  const { withCanonical, withAssetFingerprint } = await import("../src/site-mode.mjs");
+  const dir = path.join(ROOT, "src", "site");
+  const files = [["/", path.join(ROOT, "src", "landing.html")], ...fs.readdirSync(dir).filter((f) => f.endsWith(".html") && !/^(google|openai-)/.test(f)).map((f) => [`/${f.slice(0, -5)}`, path.join(dir, f)])];
+  for (const [url, file] of files) {
+    const html = withCanonical(withAssetFingerprint(fs.readFileSync(file, "utf8")), url);
+    assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/, `${url} must not load fonts from another company`);
+    assert.equal((html.match(/property="og:image"/g) || []).length, 1, `${url} needs one share picture`);
+    assert.equal((html.match(/property="og:title"/g) || []).length, 1, `${url} needs one share title`);
+    assert.match(html, /href="\/assets\/fonts\/inter-latin\.woff2"/, `${url} preloads the font under the name the stylesheet uses`);
+  }
+  for (const f of ["share.png", "fonts/archivo-latin.woff2", "fonts/inter-latin.woff2", "fonts/jetbrains-mono-latin.woff2"]) assert.ok(fs.existsSync(path.join(dir, "assets", f)), f);
 });
 
 test("discovery: about, contact, privacy and terms exist, are in the sitemap, and are linked from every page", async () => {

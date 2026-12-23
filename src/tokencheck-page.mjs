@@ -39,7 +39,7 @@ export const TOKEN_STYLE = `<style>
 .tk-facts span { font-size: 13px; color: var(--muted); }
 .tk-find { list-style: none; display: grid; gap: 0; margin-top: 18px; border-top: 1px solid var(--line); }
 .tk-find li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.tk-find .sev { font: 700 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 6px 8px; align-self: start; text-align: center; border: 1px solid currentColor; }
+.tk-find .sev { font: 700 11px/1 var(--sans); letter-spacing: 0; padding: 6px 8px; align-self: start; text-align: center; border: 1px solid currentColor; }
 .tk-find h3 { font: 700 17px/1.3 var(--sans); letter-spacing: -.01em; }
 .tk-find p { font-size: 15px; color: var(--ink-2); margin-top: 3px; }
 .sev-critical { color: var(--red); background: var(--red-soft); } .sev-high { color: #9a4313; background: #f6e3d3; }
@@ -391,7 +391,7 @@ export const PAY_STYLE = `<style>
 .tp a { color: inherit; }
 .tp-crumb { display: flex; gap: 10px; font-size: 13px; color: var(--mut); margin-bottom: 18px; }
 .tp-crumb a { text-decoration: none; } .tp-crumb a:hover { color: var(--paper); }
-.tp-label { font: 700 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.tp-label { font: 600 14px var(--sans); letter-spacing: 0; color: var(--mut); }
 .tp-panel { margin: 0; border: 1px solid var(--edge); background: var(--panel); }
 .tp-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px 40px; padding: 20px 24px; border: 1px solid var(--edge); background: var(--panel); }
 .tp-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
@@ -405,7 +405,7 @@ export const PAY_STYLE = `<style>
 .tp-copy:hover { color: var(--paper); }
 .tp-stats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 36px; min-width: 0; }
 .tp-stat { display: grid; gap: 4px; }
-.tp-stat span { font-size: 12px; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.tp-stat span { font-size: 12px; color: var(--mut); letter-spacing: 0; font-weight: 700; }
 .tp-stat b { font: 800 20px/1 var(--display); color: var(--paper); font-variant-numeric: tabular-nums; transition: color .5s; }
 .tp-stat-main b { font-size: clamp(26px, 2.6vw, 34px); }
 .tp-stat b.up { color: #4fd17a; } .tp-stat b.down { color: #ff7a6b; }
@@ -439,7 +439,7 @@ export const PAY_STYLE = `<style>
 .fv-sentence { grid-column: 1; font-size: 17px; font-weight: 500; color: var(--paper); }
 .fv-score { grid-column: 2; grid-row: 1 / span 2; text-align: center; }
 .fv-score b { display: block; font: 800 44px/1 var(--display); color: var(--paper); letter-spacing: -.03em; }
-.fv-score span { font-size: 11px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; }
+.fv-score span { font-size: 11px; font-weight: 700; color: var(--mut); letter-spacing: 0; }
 .fv-topics { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin-top: 12px; background: var(--edge); border: 1px solid var(--edge); }
 .fv-topics li { background: var(--ink); padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--paper); }
 .fv-topics li > span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 var(--sans); color: var(--ink); flex: none; }
@@ -453,7 +453,7 @@ export const PAY_STYLE = `<style>
 .tp-locked-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .tp-unlock { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent); }
 .tp-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--edge); }
-.tp-verdict > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin-right: 6px; }
+.tp-verdict > span { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--mut); margin-right: 6px; }
 .tp-verdict b { font: 800 18px var(--display); padding: 6px 12px; opacity: .35; filter: blur(.4px); }
 .tp-verdict .v-t { background: rgba(79,209,122,.18); color: #4fd17a; }
 .tp-verdict .v-c { background: rgba(255,196,77,.18); color: #ffc44d; }
@@ -485,7 +485,7 @@ export const PAY_STYLE = `<style>
 .tp-reward { display: grid; gap: 8px; margin-top: -6px; padding: 12px; border: 1px solid var(--line); font-size: 14px; }
 .tp-reward[hidden] { display: none; }
 .tp-rail { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: -4px; }
-.tp-rail > span { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tp-rail > span { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--muted); }
 .tp-rail button { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 700 15px var(--sans); text-align: left; cursor: pointer; }
 .tp-rail button small { font: 500 12px var(--sans); color: var(--muted); }
 .tp-rail button[aria-pressed="true"] { border: 2px solid var(--ink); padding: 9px 11px; background: #fff; box-shadow: inset 0 -3px 0 var(--accent); }
@@ -493,7 +493,7 @@ export const PAY_STYLE = `<style>
 .tp-other { display: grid; gap: 10px; }
 .tp-other[hidden], .tp-other [hidden] { display: none !important; }
 .tp-other-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tp-other-pick label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tp-other-pick label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--muted); }
 .tp-other-pick select { min-height: 42px; padding: 0 10px; border: 1px solid var(--ink); background: #fff; font: 600 15px var(--sans); color: var(--ink); }
 .tp-other-pay { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; }
 .tp-other-row { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; align-items: center; }
@@ -540,7 +540,7 @@ export const PAY_STYLE = `<style>
 .tp-sign dl { display: grid; grid-template-columns: 76px 1fr; gap: 8px 12px; padding: 0 14px 14px; margin: 0; }
 .tp-sign dt { color: var(--muted); } .tp-sign dd { margin: 0; }
 .tp-never { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
-.tp-never li::before { content: "✗ "; color: var(--red); font-weight: 800; }
+.tp-never li::before { content: "✓ "; color: var(--green); font-weight: 800; }
 .tp-trust { font-size: 13px; color: var(--mut); }
 .tp-trust a { text-underline-offset: 3px; }
 .tp-side, .tp-bar, .tp-id > div { min-width: 0; }
@@ -564,151 +564,127 @@ const head = (title, lead, extra = "") => `<div class="wrap page-head">
     <p class="lead">${lead}</p>${extra}
   </div>`;
 
-/**
- * /token: the same trading-screen shell as the pay step that follows it
- * (dark panels on the left, the white checkout card on the right), so
- * pasting an address feels like one screen filling in, not a new page.
- */
 // Well-known tokens to try, so it is clear the check is not only for memecoins.
 const TRY = [
-  ["USDC · Base", "base", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"],
-  ["WETH · Base", "base", "0x4200000000000000000000000000000000000006"],
-  ["JUP · Solana", "solana", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"],
-  ["CAKE · BNB Chain", "bsc", "0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82"],
+  ["USDC on Base", "base", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"],
+  ["WETH on Base", "base", "0x4200000000000000000000000000000000000006"],
+  ["JUP on Solana", "solana", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"],
+  ["CAKE on BNB Chain", "bsc", "0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82"],
 ];
+
+// The same paper slip every other check on the site answers on.
+function slipHtml(r) {
+  const s = reportSummary(r);
+  const tone = { bad: "bad", warn: "warn", ok: "good" };
+  const wordTone = s.word === "AVOID" ? "bad" : s.word === "CAUTION" ? "warn" : "good";
+  return `<div class="slip-field"><div class="slip is-example">
+      <div class="slip-top"><b>verify402</b><span>Example, made-up token</span></div>
+      <p class="slip-word ${wordTone}">${esc(s.word)}</p>
+      <p class="slip-say">${esc(s.sentence)}</p>
+      <ul class="slip-lines">${s.lines.map((l) => `<li class="${tone[l.state] ?? ""}"><i role="img" aria-label="${MARK_LABEL[l.state]}">${MARK[l.state]}</i><span>${esc(l.text)}</span></li>`).join("")}</ul>
+      <p class="slip-note">A real answer shows the token’s name and links, and a safety score from 0 to 100.</p>
+    </div></div>`;
+}
 
 // The public rulebook: the same four questions and the same word rules for
 // every token on every chain (the checker's verify402/rules@1).
 export function renderTokenRules() {
   const q = [
-    ["1. Can you sell it?", "A real sell quote for $1,000 loses under 5%", "It loses 5–15%, or it still trades on its launch curve", "No sale goes through, it cannot all be sold, or $1,000 loses 15% or more"],
-    ["2. Is there a hidden tax?", "0% when you buy and sell", "A tax of 1–9%", "A tax of 10% or more, or the owner can raise it"],
-    ["3. Who controls it?", "Nobody can print more, freeze wallets, block sellers, pause trading or change the code", "Someone keeps a power that is limited or common for its kind of token", "The owner can print, freeze, block, take tokens back or hide what the code does"],
-    ["4. Who holds it?", "The 10 biggest wallets hold under 30%, pools and burns left out", "30–50%, or the creator still holds a large share", "Over 50%, a single wallet holds a very large share, or the launch was bought up by linked wallets"],
+    ["Can you sell it?", "A real sell quote for $1,000 loses under 5%", "It loses 5–15%, or it still trades on its launch curve", "No sale goes through, it cannot all be sold, or $1,000 loses 15% or more"],
+    ["Is there a hidden tax?", "0% when you buy and sell", "A tax of 1–9%", "A tax of 10% or more, or the owner can raise it"],
+    ["Who controls it?", "Nobody can print more, freeze wallets, block sellers, pause trading or change the code", "Someone keeps a power that is limited or common for its kind of token", "The owner can print, freeze, block, take tokens back or hide what the code does"],
+    ["Who holds it?", "The 10 biggest wallets hold under 30%, pools and burns left out", "30–50%, or the creator still holds a large share", "Over 50%, a single wallet holds a very large share, or the launch was bought up by linked wallets"],
   ];
-  const cell = (t, c) => `<td style="padding:10px 12px;border-top:1px solid rgba(239,239,236,.12);vertical-align:top"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:8px"></span>${esc(t)}</td>`;
-  const rows = q.map(([h, g, c, b]) => `<tr><th scope="row" style="text-align:left;padding:10px 12px;border-top:1px solid rgba(239,239,236,.12);vertical-align:top">${esc(h)}</th>${cell(g, "#4fd17a")}${cell(c, "#ffc44d")}${cell(b, "#ff7a6b")}</tr>`).join("");
-  return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}${HOME_STYLE}<div class="tp"><div class="wrap">
-  <nav class="tp-crumb" aria-label="Breadcrumb"><a href="/token">Token report</a><span aria-hidden="true">/</span><span>How we judge a token</span></nav>
-  <header class="tp-bar th-search"><div class="th-intro">
-    <h1>How we judge a token</h1>
-    <p>Every token on every chain gets the same four questions and the same rules. The verdict comes from the answers, never from the chain, the name or who asks.</p>
-  </div></header>
-  <section class="tp-panel" aria-labelledby="r-q" style="overflow-x:auto">
-    <h2 class="tp-label" id="r-q">The four questions</h2>
-    <p class="tp-foot" style="margin-top:6px">Each answer is good, careful or bad. When a chain has no data for a question, the answer is <b>not checked</b>, and we say so.</p>
-    <table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:15px"><thead><tr><th></th><th style="text-align:left;padding:8px 12px">Good</th><th style="text-align:left;padding:8px 12px">Careful</th><th style="text-align:left;padding:8px 12px">Bad</th></tr></thead><tbody>${rows}</tbody></table>
-  </section>
-  <section class="tp-panel" aria-labelledby="r-w">
-    <h2 class="tp-label" id="r-w">From answers to a verdict</h2>
-    <ul class="tp-tiles th-checks">
-      <li><span>AVOID</span><p>Any answer is bad.</p></li>
-      <li><span>CAUTION</span><p>Any answer is careful or not checked, or the token is unproven: under 30 days old, under $100k in its pools, or its price moved more than 100% in a day.</p></li>
-      <li><span>TRUST</span><p>All four answers are good on a proven token, or it is a known or long-established token (years of trading, deep liquidity, many holders) with no bad answer.</p></li>
-    </ul>
-    <p class="tp-foot">The 0–100 safety score ranks tokens within the same verdict. Market signs such as thin trading or a violent price move lower the score.</p>
-  </section>
-  <section class="tp-panel" aria-labelledby="r-k">
-    <h2 class="tp-label" id="r-k">Keeping ourselves honest</h2>
-    <p class="tp-foot" style="margin-top:6px">Every verdict is looked up again 7 and 30 days later to see what really happened to the token: did its pools empty, did the price collapse? We use those results to test and tune these rules, and we will publish them once there are enough.</p>
-    <p class="tp-foot">TRUST means no major red flags were found, not that a token is safe or will go up. We never tell you to buy.</p>
-    <p style="margin-top:14px"><a class="textlink" href="/token">Check a token free</a></p>
-  </section>
-</div></div>`;
+  const cell = (label, t, c) => `<td class="${c}"><b>${label}</b>${esc(t)}</td>`;
+  const rows = q.map(([h, g, c, b]) => `<tr><th scope="row">${esc(h)}</th>${cell("Good", g, "good")}${cell("Careful", c, "warn")}${cell("Bad", b, "bad")}</tr>`).join("");
+  return `<div class="tool-head">
+    <div>
+      <h1>How we judge a token</h1>
+      <p class="lead">Every token on every chain gets the same four questions and the same rules. The verdict comes from the answers, never from the chain, the name or who asks.</p>
+      <div class="btn-row"><a class="btn" href="/token">Check a token free</a></div>
+    </div>
+    <div class="slip-field"><div class="slip">
+      <div class="slip-top"><b>verify402</b><span>From answers to a verdict</span></div>
+      <p class="slip-word small bad">AVOID</p>
+      <p class="slip-say plain">Any answer is bad.</p>
+      <p class="slip-word small warn">CAUTION</p>
+      <p class="slip-say plain">Any answer is careful or not checked, or the token is unproven: under 30 days old, under $100k in its pools, or its price moved more than 100% in a day.</p>
+      <p class="slip-word small good">TRUST</p>
+      <p class="slip-say plain">All four answers are good on a proven token, or it is a long-established token with no bad answer.</p>
+    </div></div>
+  </div>
+  <section><div class="wrap">
+    <h2>The four questions</h2>
+    <p class="lead">When a chain has no data for a question, the answer is “not checked”, and we say so.</p>
+    <table class="table rules-table"><thead><tr><th scope="col">Question</th><th scope="col">Good</th><th scope="col">Careful</th><th scope="col">Bad</th></tr></thead><tbody>${rows}</tbody></table>
+  </div></section>
+  <section class="soft"><div class="wrap pair">
+    <div>
+      <h2>We check our own answers</h2>
+      <p>Every verdict is looked up again 7 and 30 days later to see what really happened: did the pools empty, did the price collapse? We use those results to test and tune these rules, and we will publish them once there are enough.</p>
+    </div>
+    <div>
+      <h2>What the words do not mean</h2>
+      <p>TRUST means no major red flags were found, not that a token is safe or will go up. We never tell you to buy.</p>
+      <p>The safety score, 0 to 100, ranks tokens inside the same verdict. Thin trading or a violent price move lowers it.</p>
+    </div>
+  </div></section>`;
 }
 
 export function renderTokenHome() {
   const checks = [
     ["Can you sell it", "Real sell quotes at $100, $1,000 and $5,000, and what thin liquidity costs you. Honeypots and sell tax simulated on Base and BNB."],
     ["Who controls it", "What the owner, creator or issuer can still do: print tokens, freeze wallets, change taxes, pause trading or upgrade the code. Stablecoin issuers are named, not flagged as scams."],
-    ["Who holds it", "Top wallets with pools and burns taken out, the creator's share, and wallets that bought in the first blocks."],
+    ["Who holds it", "Top wallets with pools and burns taken out, the creator’s share, and wallets that bought in the first blocks."],
     ["Market research", "Price moves from 5 minutes to 24 hours, volume, buyers against sellers, turnover, supply still to come and where it trades."],
-    ["Creator and launch", "The creator's earlier tokens and honeypots; for new tokens, the pump.fun or four.meme curve and the first buyers."],
-    ["A score you can share", "A 0–100 safety score with the verdict, a share image and a link that re-checks the token each time it is opened, for 14 days."],
+    ["Creator and launch", "The creator’s earlier tokens and honeypots. For new tokens, the pump.fun or four.meme curve and the first buyers."],
+    ["A score you can share", "A safety score with the verdict, a share image and a link that checks the token again each time it is opened, for 14 days."],
   ];
-  return `${TOKEN_STYLE}${WEB_STYLE}${PAY_STYLE}${HOME_STYLE}<div class="tp"><div class="wrap">
-  <nav class="tp-crumb" aria-label="Breadcrumb"><span>Token report</span><span aria-hidden="true">/</span><span>Check before you trade</span></nav>
-  <header class="tp-bar th-search">
-    <div class="th-intro">
+  const opt = ([v, t]) => `<option value="${v}">${t}</option>`;
+  return `<div class="tool-head">
+    <div>
       <h1>Check any token before you trade it. Free.</h1>
-      <p>New memecoins, stablecoins, DeFi and established tokens on ${CHAINS_COUNT} chains: ${CHAINS_SHORT} and more. Get the verdict, TRUST, CAUTION or AVOID, and a 0–100 safety score free. The full report with the reasons and market research is ${esc(WEB_REPORT_PRICE)}.</p>
-    </div>
-    ${formHtml()}
-    <p class="th-try"><span>Try:</span>${TRY.map(([label, chain, addr]) => `<a href="/token/pay/${chain}/${addr}">${esc(label)}</a>`).join("")}</p>
-  </header>
-  <div class="tp-grid">
-    <div class="tp-main">
-      <section class="tp-panel th-ex" aria-label="Example report">
-        <div class="tp-locked-head">
-          <p class="tp-label">Example report</p>
-          <p class="th-note">Made-up token</p>
+      <p class="lead">Paste an address and get one word: TRUST, CAUTION or AVOID. It works for new memecoins, stablecoins and established tokens on ${CHAINS_COUNT} chains, ${CHAINS_SHORT} and more.</p>
+      <form class="tool-form" id="top-form" action="/token/check" method="get" data-token-form>
+        <div class="wide">
+          <label for="tk-q">Token address or link</label>
+          <input id="tk-q" type="text" name="q" placeholder="An address, or a Dexscreener or pump.fun link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required aria-describedby="tk-status">
         </div>
-        ${summaryHtml(EXAMPLE_REPORT, { example: true })}
-      </section>
-      <section class="tp-panel tp-locked" aria-label="What the report checks">
-        <div class="tp-locked-head"><p class="tp-label">What it checks</p></div>
-        <ul class="tp-tiles th-checks">${checks.map(([h, t]) => `<li><span>${esc(h)}</span><p>${esc(t)}</p></li>`).join("")}</ul>
-        <p class="tp-foot">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means no major red flags were found, not that a token is safe. <a class="textlink" href="/token/rules">How we judge a token</a></p>
-      </section>
+        <div class="wide">
+          <label for="tk-c">Chain</label>
+          <select id="tk-c" name="chain">${opt(["", "Find it for me"])}${CHAIN_OPTIONS.map(opt).join("")}</select>
+        </div>
+        <div class="tool-actions"><button class="btn" type="submit">Check it free</button><span class="tool-status" id="tk-status" role="status"></span></div>
+      </form>
+      <div class="any-tries"><p>Or try one of these:</p><div>${TRY.map(([label, chain, addr]) => `<a href="/token/pay/${chain}/${addr}">${esc(label)}</a>`).join("")}</div></div>
     </div>
-    <aside class="tp-side">
-      <div class="tp-buy">
-        <p class="tp-label">Pricing</p>
-        <dl class="th-price">
-          <div><dt>Free</dt><dd>Verdict, 0–100 safety score and a good or bad mark for each check</dd></div>
-          <div><dt>${esc(WEB_REPORT_PRICE)}</dt><dd>Full report: every reason, exit quotes, market research, holders, pools and a share image</dd></div>
-        </dl>
-        <ol class="tp-steps" aria-label="Steps">
-          <li class="on"><span>1</span>Paste a token address</li>
-          <li><span>2</span>See the verdict and score, free</li>
-          <li><span>3</span>Unlock the reasons for ${esc(WEB_REPORT_PRICE)} if you want them</li>
-        </ol>
-        <button class="tp-pay" type="submit" form="top-form">Check a token free</button>
-        <p class="tp-guard"><b>✓</b>You only pay if the report is ready. If the check fails, nothing leaves your wallet.</p>
-        <p class="tp-help">Paid but no report? Email <a href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it for you.</p>
-        <ul class="tp-never">
-          <li>No seed phrase, ever</li>
-          <li>No token approvals</li>
-          <li>No account, no email</li>
-        </ul>
-      </div>
-      <p class="tp-trust">Tokens on ${CHAINS_COUNT} chains. Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby). Paid with <a href="https://www.x402.org" rel="noopener">x402</a> · <a href="https://github.com/a32116150-ctrl/verify402" rel="noopener">open code</a>.</p>
-    </aside>
+    ${slipHtml(EXAMPLE_REPORT)}
   </div>
-  </div></div>`;
+  <section><div class="wrap pair">
+    <div>
+      <h2>The verdict is free. The reasons cost ${esc(WEB_REPORT_PRICE)}.</h2>
+      <dl class="price-rows">
+        <div><dt>Free</dt><dd>Verdict, safety score from 0 to 100, and a good or bad mark for each check</dd></div>
+        <div><dt>${esc(WEB_REPORT_PRICE)}</dt><dd>Full report: every reason, exit quotes, market research, holders, pools and a share image</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2>Your wallet stays yours</h2>
+      <ul class="plain-list">
+        <li><b>We never ask for a recovery phrase</b> or a private key.</li>
+        <li><b>No token approvals.</b> You sign one payment, for the report price.</li>
+        <li><b>No account and no email.</b></li>
+        <li><b>You only pay if the report is ready.</b> If the check fails, nothing leaves your wallet.</li>
+      </ul>
+    </div>
+  </div></section>
+  <section class="soft"><div class="wrap">
+    <h2>What the full report covers</h2>
+    <dl class="fact-rows">${checks.map(([h, t]) => `<div><dt>${esc(h)}</dt><dd>${esc(t)}</dd></div>`).join("")}</dl>
+    <p class="small" style="margin-top:24px">It reports facts and risk signals from the chain and public data. It never tells you to buy. TRUST means no major red flags were found, not that a token is safe. <a class="textlink" href="/token/rules">How we judge a token</a></p>
+    <p class="small">Pay in USDC on Solana (Phantom, Solflare, Backpack) or Base (MetaMask, Coinbase Wallet, Rabby), with <a class="textlink" href="https://www.x402.org" rel="noopener">x402</a>. Paid but no report? Email <a class="textlink" href="mailto:a32116150@gmail.com?subject=verify402%20report%20payment">a32116150@gmail.com</a> with your transaction ID and we will unlock it for you.</p>
+  </div></section>`;
 }
-
-const HOME_STYLE = `<style>
-.th-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 24px; }
-.th-intro h1 { font: 800 clamp(26px, 2.6vw, 36px)/1.05 var(--display); letter-spacing: -.03em; color: var(--paper); margin: 0; }
-.th-intro p { margin-top: 8px; font-size: 15px; color: var(--mut); }
-.th-search .tk-form { margin-top: 0; max-width: none; }
-.th-search .tk-form .btn { min-width: 210px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
-.th-search .tk-form .btn:hover { filter: brightness(.95); }
-.th-search .tk-hint { margin-top: -6px; font-size: 13px; color: var(--mut); }
-.th-note { font-size: 13px; color: var(--mut); }
-.th-price { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--line); }
-.th-price div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.th-price dt { font: 800 22px/1 var(--display); letter-spacing: -.02em; }
-.th-price div:first-child dt { color: var(--green); }
-.th-price dd { margin: 0; font-size: 14px; color: var(--ink-2); }
-.th-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; font-size: 13px; color: var(--mut); }
-.th-try span { margin-right: 4px; }
-.th-try a { color: var(--paper); text-decoration: none; border: 1px solid var(--edge); padding: 5px 10px; font-weight: 600; }
-.th-try a:hover { border-color: var(--accent); color: var(--accent); }
-.th-ex { padding: 18px; }
-.th-ex .tk-sum { margin-top: 14px; border: 1px solid var(--edge); background: rgba(255,122,107,.07); border-left: 3px solid #ff7a6b; padding: 22px; }
-.th-ex .tk-sum .word { color: #ff7a6b; font-size: clamp(34px, 4vw, 52px); }
-.th-ex .tk-sum .word .dot { background: #ff7a6b; width: 18px; height: 18px; }
-.th-ex .tk-sum > p { color: var(--paper); font-size: 18px; }
-.th-ex .tk-lines { border-top-color: var(--edge); }
-.th-ex .tk-lines li { border-bottom-color: var(--edge); color: var(--paper); font-size: 16px; padding: 10px 0; }
-.th-ex .tk-lines .m-unknown { color: var(--mut); border-color: var(--edge); }
-.th-ex .tk-sum .when { color: var(--mut); font-size: 13px; }
-.th-checks li { align-content: start; }
-.th-checks li p { font-size: 14px; line-height: 1.5; color: var(--mut); }
-@media (max-width: 1000px) { .tp-side .tp-pay[form] { display: none; } }
-</style>`;
 
 const SEV_TEXT = { critical: "Danger", high: "Warning", medium: "Caution", low: "Note", info: "Info", good: "Good" };
 
@@ -808,7 +784,7 @@ const CHECKOUT_STYLE = `<style>
 .co { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border: 1px solid var(--line-strong); background: #fff; margin-top: 8px; }
 .co-sum { padding: clamp(22px, 3vw, 36px); background: var(--soft); border-right: 1px solid var(--line); display: grid; gap: 18px; align-content: start; }
 .co-pay { padding: clamp(22px, 3vw, 36px); display: grid; gap: 22px; align-content: start; }
-.co-kicker { font: 700 11px/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.co-kicker { font: 700 11px/1 var(--sans); letter-spacing: 0; color: var(--muted); }
 .co-plan { font: 800 26px/1.1 var(--display); letter-spacing: -.02em; }
 .co-list { list-style: none; display: grid; gap: 9px; font-size: 15px; }
 .co-list li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }

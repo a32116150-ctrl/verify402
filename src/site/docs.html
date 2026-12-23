@@ -77,7 +77,7 @@
           <select id="t-method" name="method"><option value="GET">GET</option><option value="POST" selected>POST</option></select>
         </div>
         <div class="tool-actions">
-          <button class="btn" type="submit">Run it</button>
+          <button class="btn" type="submit" disabled>Run it</button>
 
           <span class="tool-status" role="status" aria-live="polite"></span>
         </div>
@@ -110,10 +110,10 @@
       <div>
 
       <article id="quickstart">
-        <h2 style="margin-top:14px">Ask, get 402, pay, retry once.</h2>
+        <h2>Ask, get 402, pay, retry once.</h2>
         <p class="lead" style="margin-top:14px">First call without payment. The service answers <b>402 Payment Required</b> with everything your agent needs: scheme, network, asset, amount, recipient, and the per-call cap.</p>
         <div style="margin-top:24px">
-          <p class="code-cap">1 · Ask without paying</p>
+          <p class="code-cap">Ask without paying</p>
 <pre data-ui><span class="c">curl -X POST</span> https://vex402.online/verify \
   -H <span class="g">"Content-Type: application/json"</span> \
   -H <span class="g">"x-idempotency-key: 3f2c7a1e-5b8d-4c6f-9a4e-7b2d9c1f6a3e"</span> \
@@ -124,7 +124,7 @@
 <span class="c">#   payTo, amount, maxTimeoutSeconds; the 402 challenge is authoritative</span></pre>
         </div>
         <div style="margin-top:24px">
-          <p class="code-cap">2 · Pay and retry with proof</p>
+          <p class="code-cap">Pay, then ask again with the proof</p>
 <pre data-ui><span class="c"># x402 clients (e.g. @x402/fetch) do this automatically:</span>
 <span class="c">#   read the 402 → sign the exact payment → retry with PAYMENT-SIGNATURE</span>
 <span class="c">#   (x402 v2; the legacy X-PAYMENT header is also accepted)</span>
@@ -137,7 +137,7 @@
       </article>
 
       <article id="receipts">
-        <h2 style="margin-top:14px">Every paid response can be rechecked.</h2>
+        <h2>Every paid response can be rechecked.</h2>
         <p class="lead" style="margin-top:14px">The response carries an evidence bundle so a third party can recompute the measurement without trusting the service: the hash of the canonical request, the hash of the actual response body, and the pinned block.</p>
         <div class="table-wrap" data-ui style="margin-top:22px">
           <table class="table">
@@ -154,7 +154,7 @@
       </article>
 
       <article id="preflight">
-        <h2 style="margin-top:14px">One free gate, one short-lived receipt.</h2>
+        <h2>One free gate, one short-lived receipt.</h2>
         <p class="lead" style="margin-top:14px"><code class="inline">POST /preflight</code> is free for 10 checks a day; after that, <code class="inline">POST /preflight/paid</code> runs the same check for $0.01. Give it an x402 payment request, a chain transaction, or a sign-in message; it returns <b>PASS / CAUTION / BLOCK</b>, typed reasons, the checks that actually ran, and the checks that did not.</p>
         <details class="fold"><summary>How the receipt is bound, and when a block is too old</summary><p class="small">Every response carries an HMAC-signed receipt bound to the exact normalized intent, the exact request body, and, where the chain is readable, a fresh pinned block. On EVM, a block older than 30s is CAUTION; older than 120s is BLOCK; a block with no timestamp is a 503. <code class="inline">requestHash</code> is additive within <code class="inline">@1</code>: receipts issued before it existed stay signature-valid but are not caller-bound, and a supplied <code class="inline">request</code> verifies with <code class="inline">missing_request_hash</code>. A missing <code class="inline">intentHash</code> returns <code class="inline">missing_intent_hash</code>. The reference executor requires both <code class="inline">intentBound</code> and <code class="inline">requestBound</code>; receipt-only verification remains compatible but reports both as false.</p></details>
         <p class="small muted" style="margin-top:12px">Use it from an agent: <a class="textlink" href="/mcp">verify402-mcp</a> exposes the gate (no wallet) and the six paid checks (hot wallet, per-call x402) over MCP.</p>
@@ -172,7 +172,7 @@
         <details class="fold"><summary>For transactions: the plain-words advice in the answer</summary><p class="small muted" style="margin-top:12px">For <code class="inline">transaction</code>, the response also carries <code class="inline">advice</code>: <code class="inline">explanation</code> (one plain sentence), <code class="inline">preview</code> (what leaves and enters the wallet, the minimum received, and the network fee when <code class="inline">from</code> is given), <code class="inline">fixes</code> (how to repair each flagged problem, with suggested values), <code class="inline">upgrades</code> (the paid check that fits), and on the hosted service <code class="inline">involved</code> (who the transaction touches) and <code class="inline">risk</code> (dollars at risk). <code class="inline">policy.maxRiskUsd</code> sets the owner's dollar limit: more at risk is <b>BLOCK</b> <code class="inline">risk_over_limit</code>; risk that cannot be priced is <b>CAUTION</b> <code class="inline">risk_unmeasured</code>. An optional <code class="inline">quote</code> (the quote the transaction came with) binds the transaction to its terms; any difference is <b>BLOCK</b>. Apart from the risk limit, advice never changes the verdict and is not covered by the receipt.</p></details>
         <details class="fold"><summary>For sign-in messages: what PASS means</summary><p class="small muted" style="margin-top:12px">For <code class="inline">sign-in</code>, a PASS means the stated message fields agreed with the caller's expected host, chain and address. The response still lists as <code class="inline">notChecked</code>: whether the site is legitimate, whether the nonce was issued by the server, replay state, and what the login grants. The gate does not verify a signature or grant a session.</p></details>
         <div style="margin-top:24px">
-          <p class="code-cap">Payment request · abbreviated</p>
+          <p class="code-cap">Payment request, shortened</p>
 <pre data-ui><span class="c">curl -X POST</span> https://vex402.online/preflight \
   -H <span class="g">"Content-Type: application/json"</span> \
   -d <span class="y">'{
@@ -203,7 +203,7 @@
       </article>
 
       <article id="endpoints">
-        <h2 style="margin-top:14px">Everything the machine answers.</h2>
+        <h2>Everything the machine answers.</h2>
         <div class="table-wrap" data-ui style="margin-top:22px">
           <table class="table">
             <thead><tr><th>Endpoint</th><th>Price</th><th>Purpose</th></tr></thead>
@@ -232,7 +232,7 @@
       </article>
 
       <article id="humans">
-        <h2 style="margin-top:14px">You don't need to run curl.</h2>
+        <h2>You don't need to run curl.</h2>
         <p class="lead" style="margin-top:14px">Watch the service answer live on <a class="textlink" href="/live">the live page</a>, see what has actually been proven on <a class="textlink" href="/proof">the receipts page</a>, or ask a question before paying anything.</p>
         <div class="btn-row" style="margin-top:22px">
           <a class="btn" href="mailto:a32116150@gmail.com?subject=verify402%20question%20before%20first%20payment">Ask before you pay</a>
@@ -305,6 +305,7 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/detect.js"></script>
 <script src="/assets/check-tool.js"></script>
 <script src="/assets/docs.js"></script>
 </body>

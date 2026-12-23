@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Privacy at verify402", "description": "What verify402 stores and what it does not: no accounts, no cookies, no stored IP addresses. What is kept for paid calls, and which services are involved.", "url": "https://vex402.online/privacy", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/", "sameAs": ["https://github.com/a32116150-ctrl/verify402", "https://www.npmjs.com/package/verify402-mcp"]}}</script>
 </head>
 <body>
@@ -70,53 +71,68 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Privacy · 20 December 2026</p>
+  <div class="tool-head"><div>
     <h1>No account, no cookies, no stored IP address.</h1>
     <p class="lead">This page says what the service keeps, why, and who else is involved. Last updated 20 December 2026.</p>
   </div>
+  <div class="slip-field"><div class="slip">
+    <div class="slip-top"><b>verify402</b><span>What we keep</span></div>
+    <p class="slip-word">Little</p>
+    <dl class="slip-rows">
+      <div><dt>Cookies</dt><dd>None</dd></div>
+      <div><dt>Your IP address</dt><dd>Not saved</dd></div>
+      <div><dt>The transaction you check</dt><dd>Not logged</dd></div>
+      <div><dt>Paid answers</dt><dd>Kept, so a lost one can be sent again</dd></div>
+    </dl>
+  </div></div></div>
 
   <section>
-    <div class="wrap stack">
+    <div class="wrap split-read">
       <article>
-        <p class="eyebrow">01 · Visiting the site</p>
-        <h2 style="margin-top:14px">We count pages, not people.</h2>
-        <p style="margin-top:14px">We count how often each page is opened, by day and by the website that linked to it. We do not set cookies and do not store your IP address with those counts.</p>
-        <p style="margin-top:14px">Your IP address is held in the server's memory to apply the free daily limits. It is not written to our database.</p>
-        <p style="margin-top:14px">If you connect a wallet, use a referral code or start a payment, your own browser remembers the address, code or payment choice. Clearing the site data in your browser removes it.</p>
+        <h2>We count pages, not people.</h2>
+        <div>
+        <p>We count how often each page is opened, by day and by the website that linked to it. We do not set cookies and do not store your IP address with those counts.</p>
+        <p>Your IP address is held in the server's memory to apply the free daily limits. It is not written to our database.</p>
+        <p>If you connect a wallet, use a referral code or start a payment, your own browser remembers the address, code or payment choice. Clearing the site data in your browser removes it.</p>
+        </div>
       </article>
 
       <article>
-        <p class="eyebrow">02 · Free checks</p>
-        <h2 style="margin-top:14px">We log the result, not your transaction.</h2>
-        <p style="margin-top:14px">For each free gate check we log the time, the name of the calling program, the kind of request, the verdict and how long it took. We do not log the transaction or the wallet address in it.</p>
-        <p style="margin-top:14px">Token checks are recorded by token, so we can measure later whether the verdict held up. They are not linked to the visitor.</p>
+        <h2>We log the result, not your transaction.</h2>
+        <div>
+        <p>For each free gate check we log the time, the name of the calling program, the kind of request, the verdict and how long it took. We do not log the transaction or the wallet address in it.</p>
+        <p>Token checks are recorded by token, so we can measure later whether the verdict held up. They are not linked to the visitor.</p>
+        </div>
       </article>
 
       <article>
-        <p class="eyebrow">03 · Paid calls</p>
-        <h2 style="margin-top:14px">We keep what is needed to deliver what you paid for.</h2>
-<ul style="margin:14px 0 0 1.2em;display:grid;gap:8px"><li>With a retry key: the answer and the payment's reference, including the paying address, so a lost answer can be returned without a second charge.</li><li>For token reports: the token, the paying address and any referral code.</li><li>For payments by transfer: the quote, the transaction and the paying address.</li><li>For contract watches: the contract, your label and the web address you want alerts sent to.</li><li>For our chat bot: your chat number, username, number of checks and watch list.</li></ul>
-        <p style="margin-top:14px">There is no fixed deletion date for these records yet. You can ask us to delete them.</p>
+        <h2>We keep what is needed to deliver what you paid for.</h2>
+        <div>
+<ul><li>With a retry key: the answer and the payment's reference, including the paying address, so a lost answer can be returned without a second charge.</li><li>For token reports: the token, the paying address and any referral code.</li><li>For payments by transfer: the quote, the transaction and the paying address.</li><li>For contract watches: the contract, your label and the web address you want alerts sent to.</li><li>For our chat bot: your chat number, username, number of checks and watch list.</li></ul>
+        <p>There is no fixed deletion date for these records yet. You can ask us to delete them.</p>
+        </div>
       </article>
 
       <article>
-        <p class="eyebrow">04 · Public by nature</p>
-        <h2 style="margin-top:14px">Blockchains are public.</h2>
-        <p style="margin-top:14px">A payment on a blockchain is visible to everyone, permanently, and we cannot remove it. Payments we receive also appear on <a class="textlink" href="/activity">our activity page</a>.</p>
+        <h2>Blockchains are public.</h2>
+        <div>
+        <p>A payment on a blockchain is visible to everyone, permanently, and we cannot remove it. Payments we receive also appear on <a class="textlink" href="/activity">our activity page</a>.</p>
+        </div>
       </article>
 
       <article>
-        <p class="eyebrow">05 · Other services</p>
-        <h2 style="margin-top:14px">Who else is involved.</h2>
-<ul style="margin:14px 0 0 1.2em;display:grid;gap:8px"><li>Cloudflare passes traffic between you and our server and sees your IP address. It also adds a small script that counts visits and measures page speed.</li><li>Google Fonts delivers the site's fonts and sees your IP address.</li><li>Blockchain data providers and token data services receive the addresses being checked.</li><li>A payment service checks and sends x402 payments.</li><li>Your email provider and ours handle any email you send us.</li></ul>
-        <p style="margin-top:14px">We do not sell data, and the site carries no advertising.</p>
+        <h2>Who else is involved.</h2>
+        <div>
+<ul><li>Cloudflare passes traffic between you and our server and sees your IP address. It also adds a small script that counts visits and measures page speed.</li><li>Blockchain data providers and token data services receive the addresses being checked.</li><li>A payment service checks and sends x402 payments.</li><li>Your email provider and ours handle any email you send us.</li></ul>
+        <p>We do not sell data, and the site carries no advertising.</p>
+        </div>
       </article>
 
       <article>
-        <p class="eyebrow">06 · Your choices</p>
-        <h2 style="margin-top:14px">Ask, and we will answer.</h2>
-        <p style="margin-top:14px">To see or delete what we hold about a wallet or an email, write to <a class="textlink" href="mailto:a32116150@gmail.com">a32116150@gmail.com</a>. We may ask you to sign a message to show that the wallet is yours. Signing a message costs nothing and moves no money.</p>
+        <h2>Ask, and we will answer.</h2>
+        <div>
+        <p>To see or delete what we hold about a wallet or an email, write to <a class="textlink" href="mailto:a32116150@gmail.com">a32116150@gmail.com</a>. We may ask you to sign a message to show that the wallet is yours. Signing a message costs nothing and moves no money.</p>
+        </div>
       </article>
     </div>
   </section>

@@ -755,6 +755,13 @@ test("transaction: an unlimited approval is CAUTION by default and BLOCK under p
   assert.ok(blocked.reasons.some((r) => r.code === "unlimited_approval" && r.severity === "block"));
 });
 
+test("transaction: an amount just below the maximum is still unlimited, a large real one is not", async () => {
+  const at = (amount) => run(tx(encodeFunctionData({ abi: ABI_APPROVE, functionName: "approve", args: [SPENDER, amount] }), { policy: { forbidUnlimitedApproval: true } }));
+  for (const amount of [2n ** 256n - 2n, 2n ** 255n - 1n, 2n ** 160n - 1n, 2n ** 128n]) assert.equal((await at(amount)).verdict, "BLOCK", String(amount));
+  const real = await at(10n ** 33n); // more base units than the whole supply of SHIB
+  assert.ok(!real.reasons.some((r) => r.code === "unlimited_approval"));
+});
+
 test("transaction: a revert is BLOCK", async () => {
   const data = encodeFunctionData({ abi: ABI_TRANSFER, functionName: "transfer", args: [RECIPIENT, 1n] });
   const client = fakeClient({
@@ -1107,4 +1114,83 @@ test("M-5: mainnet payment with from and proof is not marked structural_only", a
   const out = await run(input);
   assert.equal(out.verdict, "PASS");
   assert.equal(out.structural_only, false);
+});
+
+// ---- second audit: what a token call can hide ----
+
+const GRANTS = parseAbi([
+  "function increaseAllowance(address spender, uint256 amount)",
+  "function setApprovalForAll(address operator, bool approved)",
+  "function approve(address token, address spender, uint160 amount, uint48 expiration)",
+  "function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)",
+  "function permit(address holder, address spender, uint256 nonce, uint256 expiry, bool allowed, uint8 v, bytes32 r, bytes32 s)",
+  "function multicall(bytes[] data)",
+]);
+const grant = (functionName, args) => encodeFunctionData({ abi: GRANTS, functionName, args });
+const WORD = `0x${"11".repeat(32)}`;
+const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
+const MAX = 2n ** 256n - 1n;
+
+test("native coin sent beside a token call is a hard stop and is named", async () => {
+  const calls = [
+    encodeFunctionData({ abi: ABI_TRANSFER, functionName: "transfer", args: [RECIPIENT, 1n] }),
+    encodeFunctionData({ abi: ABI_APPROVE, functionName: "approve", args: [SPENDER, 0n] }),
+    grant("setApprovalForAll", [SPENDER, false]),
+  ];
+  for (const data of calls) {
+    const bad = await run(tx(data, { transaction: { value: "5000000000000000000" } }));
+    assert.equal(bad.verdict, "BLOCK");
+    assert.ok(bad.reasons.some((r) => r.code === "native_value_with_token_call"));
+    assert.match(bad.advice.explanation, /also sends 5 ETH/);
+    const good = await run(tx(data));
+    assert.ok(!good.reasons.some((r) => r.code === "native_value_with_token_call"));
+  }
+});
+
+test("forbidUnlimitedApproval covers every common way to grant one", async () => {
+  const calls = {
+    increaseAllowance: [grant("increaseAllowance", [SPENDER, MAX])],
+    setApprovalForAll: [grant("setApprovalForAll", [SPENDER, true])],
+    permit: [grant("permit", [FROM, SPENDER, MAX, MAX, 27, WORD, WORD])],
+    "dai permit": [grant("permit", [FROM, SPENDER, 0n, MAX, true, 27, WORD, WORD])],
+    permit2: [grant("approve", [USDC, SPENDER, 2n ** 160n - 1n, 1]), PERMIT2],
+    "96-bit maximum": [encodeFunctionData({ abi: ABI_APPROVE, functionName: "approve", args: [SPENDER, 2n ** 96n - 1n] })],
+    "inside a multicall": [grant("multicall", [[encodeFunctionData({ abi: ABI_APPROVE, functionName: "approve", args: [SPENDER, MAX] })]])],
+  };
+  for (const [name, [data, to = USDC]] of Object.entries(calls)) {
+    const input = tx(data, { transaction: { to } });
+    const open = await run(input);
+    assert.equal(open.verdict, "CAUTION", `${name} is never a pass`);
+    assert.ok(open.reasons.some((r) => r.code === "unlimited_approval"), name);
+    const strict = await run({ ...input, policy: { forbidUnlimitedApproval: true } });
+    assert.equal(strict.verdict, "BLOCK", name);
+    const listed = await run({ ...input, policy: { allowedSpenders: [RECIPIENT] } });
+    assert.ok(listed.reasons.some((r) => r.code === "spender_not_allowed"), name);
+  }
+});
+
+test("taking an NFT approval away is not reported as giving one", async () => {
+  const out = await run(tx(grant("setApprovalForAll", [SPENDER, false])));
+  assert.ok(!out.reasons.some((r) => /unlimited|spender/.test(r.code)));
+  assert.match(out.advice.explanation, /Take away/);
+});
+
+const signInText = (extra = "", statement = "Log in.") => `example.com wants you to sign in with your Ethereum account:\n${FROM}\n\n${statement}\n\nURI: https://example.com\nVersion: 1\nChain ID: 1\nNonce: abcdefgh1234\nIssued At: ${new Date(NOW - 1000).toISOString()}\nExpiration Time: ${new Date(NOW + 600_000).toISOString()}${extra}`;
+const signIn = (message) => run({ kind: "sign-in", signIn: { message }, expected: { host: "example.com" } });
+
+test("a sign-in that grants more, or can be read two ways, is not a pass", async () => {
+  assert.equal((await signIn(signInText())).verdict, "PASS");
+  const grants = await signIn(signInText("\nResources:\n- urn:recap:abc"));
+  assert.equal(grants.verdict, "CAUTION");
+  assert.ok(grants.reasons.some((r) => r.code === "siwx_resources_granted"));
+  const twice = [
+    signInText("\nURI: https://evil.example"),
+    signInText(`\n\nevil.example wants you to sign in with your Ethereum account:\n${SPENDER}`),
+    signInText("", "Log in.\u200b"),
+  ];
+  for (const m of twice) {
+    const out = await signIn(m);
+    assert.equal(out.verdict, "BLOCK");
+    assert.ok(out.reasons.some((r) => r.code === "siwx_ambiguous_message"));
+  }
 });

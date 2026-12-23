@@ -308,3 +308,15 @@ test("a 402 with no challenge in header or body is tagged body_no_challenge", as
     },
   );
 });
+
+test("a payment option that must not be paid is never hidden behind a good first one", async () => {
+  const good = challenge().accepts[0];
+  const bad = { ...good, payTo: "0x0000000000000000000000000000000000000000", asset: "nonsense" };
+  const alone = await inspectPaymentChallenge({ challenge: challenge({ accepts: [bad] }) });
+  assert.equal(alone.verdict, "BLOCK", "the second option is really bad");
+  const both = await inspectPaymentChallenge({ challenge: challenge({ accepts: [good, bad] }) });
+  assert.notEqual(both.verdict, "PASS");
+  assert.ok(both.reasons.some((r) => r.code === "other_option_blocked" && /option 2 of 2/.test(r.message)));
+  const many = await inspectPaymentChallenge({ challenge: challenge({ accepts: Array(5).fill(good) }) });
+  assert.ok(many.reasons.some((r) => r.code === "options_not_checked"));
+});

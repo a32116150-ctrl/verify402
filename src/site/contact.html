@@ -18,6 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/tools.css">
+<link rel="stylesheet" href="/assets/pages.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ContactPage", "name": "Contact verify402", "description": "How to reach verify402: email for questions and payment problems, a private channel for security reports, and public issues for bugs.", "url": "https://vex402.online/contact", "isPartOf": {"@type": "WebSite", "name": "verify402", "url": "https://vex402.online/"}, "publisher": {"@type": "Organization", "name": "verify402", "url": "https://vex402.online/", "sameAs": ["https://github.com/a32116150-ctrl/verify402", "https://www.npmjs.com/package/verify402-mcp"]}}</script>
 </head>
 <body>
@@ -70,38 +72,56 @@
 </header>
 
 <main>
-  <div class="wrap page-head">
-    <p class="eyebrow">Contact</p>
-    <h1>Talk to the person who builds it.</h1>
-    <p class="lead">There is no call centre and no sales team. Email reaches the developer directly.</p>
+  <div class="tool-head">
+    <div>
+      <h1>Talk to the person who builds it.</h1>
+      <p class="lead">No call centre and no sales team. Pick a subject and your message goes to the developer.</p>
+      <form class="tool-form" data-contact="a32116150@gmail.com" autocomplete="off">
+        <fieldset class="wide picks"><legend>What is it about?</legend><label><input type="radio" name="topic" value="question" checked><span>Question</span></label><label><input type="radio" name="topic" value="paid"><span>Paid, no answer</span></label><label><input type="radio" name="topic" value="wrong"><span>Wrong answer</span></label><label><input type="radio" name="topic" value="review"><span>Book a review</span></label><label><input type="radio" name="topic" value="security"><span>Security hole</span></label></fieldset>
+        <div data-for="paid" class="wide"><label for="c-tx">Transaction link or number</label><input id="c-tx" data-field="tx" type="text" maxlength="300" autocomplete="off" placeholder="https://basescan.org/tx/0x…"></div>
+        <div data-for="paid"><label for="c-when">When, roughly</label><input id="c-when" data-field="when" type="text" maxlength="300" autocomplete="off" placeholder="Today, around 3 pm"></div>
+        <div data-for="paid"><label for="c-called">Page or address you called</label><input id="c-called" data-field="called" type="text" maxlength="300" autocomplete="off" placeholder="/verify"></div>
+        <div data-for="wrong"><label for="c-checked">What did you check?</label><input id="c-checked" data-field="checked" type="text" maxlength="300" autocomplete="off" placeholder="A link, a token, an approval…"></div>
+        <div data-for="wrong"><label for="c-answered">What did we answer?</label><input id="c-answered" data-field="answered" type="text" maxlength="300" autocomplete="off" placeholder="PASS"></div>
+        <div data-for="review" class="wide"><label for="c-endpoint">Your paid endpoint</label><input id="c-endpoint" data-field="endpoint" type="text" maxlength="300" autocomplete="off" placeholder="https://api.example.com/forecast"></div>
+        <div class="wide" data-for="question paid wrong review"><label for="c-message" data-out="ask">Your question</label><textarea id="c-message" data-field="message" rows="5" maxlength="1500" placeholder="Write it the way you would say it"></textarea></div>
+        <div class="tool-actions" data-for="question paid wrong review"><button class="btn" type="submit" disabled>Open in my email app</button><button class="btn ghost" type="button" data-gmail disabled>Open in Gmail</button><button class="tool-link" type="button" data-copy-mail disabled>Copy the message</button></div>
+        <div class="tool-actions" data-for="security" hidden><a class="btn" href="https://github.com/a32116150-ctrl/verify402/security/advisories/new" rel="noopener">Report it privately on GitHub</a><a class="tool-link" href="/.well-known/security.txt">Read security.txt</a></div>
+        <p class="wide tool-status" role="status"></p>
+      </form>
+      <p class="tool-note">This page sends nothing by itself: the message leaves from your own email. Or write to <a class="textlink" href="mailto:a32116150@gmail.com">a32116150@gmail.com</a>. Never send a private key or a recovery phrase.</p>
+    </div>
+    <div class="slip-field"><div class="slip">
+      <div class="slip-top"><b>verify[402]</b><span>Your message</span></div>
+      <div data-slip="letter">
+        <p class="slip-word small" data-out="title">A question</p>
+        <dl class="slip-rows" data-out="rows" hidden></dl>
+        <p class="slip-letter is-empty" data-out="text">Your words appear here as you type.</p>
+      </div>
+      <div data-slip="hole" hidden>
+        <p class="slip-word small">Keep it private</p>
+        <p class="slip-say plain">Please don’t post it in public first. GitHub gives us a private place to talk about it.</p>
+        <dl class="slip-rows"><div><dt>We confirm within</dt><dd>72 hours</dd></div><div><dt>Send us</dt><dd>What you did, and what happened</dd></div></dl>
+      </div>
+    </div></div>
   </div>
 
+  <section class="lime">
+    <div class="wrap">
+      <h2>How to know it is us</h2>
+      <ul class="nevers">
+        <li><b>vex402.online</b><span>Our only website.</span></li>
+        <li><b>verify402-mcp</b><span>Our only package on npm.</span></li>
+        <li><b>We don’t message first about your wallet</b><span>Someone who does, in our name, is not us.</span></li>
+        <li><b>We never need your recovery phrase</b><span>Not to help you, not to find a payment, never.</span></li>
+      </ul>
+    </div>
+  </section>
+
   <section>
-    <div class="wrap stack">
-      <article>
-        <p class="eyebrow">01 · Email</p>
-        <h2 style="margin-top:14px">Questions and payment problems.</h2>
-        <p style="margin-top:14px">Write to <a class="textlink" href="mailto:a32116150@gmail.com">a32116150@gmail.com</a>.</p>
-        <p style="margin-top:14px">If you paid and did not get your answer, send the transaction link, the time and the page or address you called. Never send a private key or a seed phrase.</p>
-      </article>
-
-      <article>
-        <p class="eyebrow">02 · Security</p>
-        <h2 style="margin-top:14px">Report a vulnerability privately.</h2>
-        <p style="margin-top:14px">Use <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/security/advisories/new" rel="noopener">private vulnerability reporting on GitHub</a>. We confirm within 72 hours. The details are also in <a class="textlink" href="/.well-known/security.txt">security.txt</a>.</p>
-      </article>
-
-      <article>
-        <p class="eyebrow">03 · Bugs</p>
-        <h2 style="margin-top:14px">Report a bug in public.</h2>
-        <p style="margin-top:14px">Open an <a class="textlink" href="https://github.com/a32116150-ctrl/verify402/issues" rel="noopener">issue on GitHub</a>. A wrong verdict is a bug: include the request you sent and the answer you got.</p>
-      </article>
-
-      <article>
-        <p class="eyebrow">04 · Impostors</p>
-        <h2 style="margin-top:14px">How to know it is us.</h2>
-        <p style="margin-top:14px">The only website is vex402.online, and the only npm package is verify402-mcp. We do not message people first about their wallet.</p>
-      </article>
+    <div class="wrap pair">
+      <div><h2>Happy to say it in public?</h2><p>A wrong verdict is a bug. Open an issue with the request you sent and the answer you got, and everyone can follow the fix.</p></div>
+      <div class="btn-row"><a class="btn" href="https://github.com/a32116150-ctrl/verify402/issues" rel="noopener">Open an issue on GitHub</a></div>
     </div>
   </section>
 </main>
@@ -148,5 +168,7 @@
 </footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/detect.js"></script>
+<script src="/assets/contact.js"></script>
 </body>
 </html>

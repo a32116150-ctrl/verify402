@@ -161,7 +161,7 @@
     }
     if (nextEl) {
       nextEl.textContent = payload.lastRunAt
-        ? "Last run " + new Date(payload.lastRunAt).toUTCString() + " · next in ~" + payload.intervalMinutes + " min"
+        ? "Last run " + new Date(payload.lastRunAt).toUTCString() + ", next in about " + payload.intervalMinutes + " minutes"
         : "First inspection runs on boot";
     }
   }

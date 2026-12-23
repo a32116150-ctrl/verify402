@@ -24,30 +24,19 @@
     if (e.key === "Escape") closeMenus(null);
   });
 
-  // Section entrances for reading pages. The home page has its own reveal layer.
   document.documentElement.classList.add("js");
-  if (!document.body.classList.contains("home") && !document.body.classList.contains("still")) {
-    var reveal = document.querySelectorAll(".page-head h1, .page-head .lead, .page-head .btn-row, .page-head .small, section h2, section .lead, .sec-head, .pcard2, .callout, .table-wrap, .try-shell, .vcard, .proof-grid, .step");
-    if (!("IntersectionObserver" in window)) {
-      reveal.forEach(function (el) { el.classList.add("is-in"); });
-    } else {
-      var revealIO = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-in");
-          revealIO.unobserve(entry.target);
-        });
-      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-      reveal.forEach(function (el, i) {
-        el.classList.add("reveal-ready");
-        el.style.transitionDelay = (i % 4) * 60 + "ms";
-        revealIO.observe(el);
-      });
-      window.setTimeout(function () {
-        reveal.forEach(function (el) { el.classList.add("is-in"); });
-      }, 2600);
-    }
-  }
+
+  // Every block of code on a page gets the same box, with a name and Copy.
+  if (navigator.clipboard) document.querySelectorAll("main pre").forEach(function (pre) {
+    if (pre.closest(".snippet, .slip, .report, [data-no-copy]")) return;
+    var box = document.createElement("div"), bar = document.createElement("p"), btn = document.createElement("button");
+    box.className = "snippet"; btn.type = "button"; btn.textContent = "Copy";
+    bar.appendChild(document.createElement("span")).textContent = pre.getAttribute("data-name") || "Code";
+    bar.appendChild(btn);
+    pre.parentNode.insertBefore(box, pre);
+    box.appendChild(bar); box.appendChild(pre);
+    btn.setAttribute("data-copy", pre.textContent);
+  });
 
   // Copy-to-clipboard for wallet addresses (a mistyped address is a lost donation).
   document.querySelectorAll("[data-copy]").forEach(function (btn) {
@@ -55,7 +44,7 @@
       var text = btn.getAttribute("data-copy");
       var label = btn.textContent;
       var done = function () {
-        btn.textContent = "Copied ✓";
+        btn.textContent = "Copied";
         setTimeout(function () { btn.textContent = label; }, 1600);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -69,6 +58,24 @@
           var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
         }
         done();
+      }
+    });
+  });
+
+  // The token box sends what is in it as part of the next page's address, so
+  // a recovery phrase or key is wiped here instead. Token addresses on Sui and
+  // Starknet look like keys, which is why plain hashes are let through.
+  document.querySelectorAll('form[action="/token/check"]').forEach(function (form) {
+    var box = form.querySelector('[name="q"]'), out = form.querySelector(".tool-status");
+    if (!box) return;
+    if (out) form.noValidate = true;
+    function tell(text) { if (out) { out.textContent = text; out.classList.add("is-error"); } box.setAttribute("aria-invalid", "true"); box.focus(); }
+    box.addEventListener("input", function () { if (out) out.textContent = ""; box.removeAttribute("aria-invalid"); });
+    form.addEventListener("submit", function (event) {
+      if (!box.value.trim()) { event.preventDefault(); tell("Paste a token address or link first."); return; }
+      if (window.v402secret && window.v402secret(box.value, "", true)) {
+        event.preventDefault(); box.value = "";
+        tell("That looked like a secret. We cleared it and sent nothing. Never paste a recovery phrase or key anywhere.");
       }
     });
   });
@@ -101,22 +108,24 @@
   var statuses = document.querySelectorAll("[data-block]");
   if (!lists.length && !statuses.length) return;
 
+  var WORDS = { no_edge: "No gap", edge: "Real gap", no_edge_costs_ate_it: "Costs win", unavailable: "Not read" };
+
   function render(d) {
     var block = d.blockNumber || "—";
     var age = Number(d.ageSeconds);
-    var label = "block " + block + (Number.isFinite(age) ? " · " + age + "s old" : "");
-    if (d.stale) label += " · stale";
+    var label = "block " + block + (Number.isFinite(age) ? ", " + age + " seconds old" : "");
+    if (d.stale) label += ", out of date";
     statuses.forEach(function (s) { s.textContent = label; });
     var items = d.results || [];
     lists.forEach(function (list) {
       list.innerHTML = items.slice(0, 6).map(function (m) {
         var v = m.verdict || "—";
-        var cls = v === "no_edge" ? "verdict" : "verdict warn";
+        var cls = v === "edge" ? "verdict good" : v === "unavailable" ? "verdict warn" : "verdict";
         var meta = v === "unavailable"
           ? "no quote this pass"
-          : "net " + (m.netBps != null ? m.netBps + " bps" : "—");
+          : (m.netBps != null ? (m.netBps / 100).toFixed(2) + "% after costs" : "—");
         return '<div class="vrow"><span class="pair">' + (m.target || "pair") +
-          '</span><span class="' + cls + '">' + v +
+          '</span><span class="' + cls + '">' + (WORDS[v] || v.replace(/_/g, " ")) +
           '</span><span class="meta">' + meta + "</span></div>";
       }).join("");
     });

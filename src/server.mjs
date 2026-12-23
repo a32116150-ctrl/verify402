@@ -403,8 +403,8 @@ app.disable("x-powered-by");
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   // Token logos on /token/pay and the token report come from Dexscreener's CDN.
   "img-src 'self' data: https://mcprush.com https://cdn.dexscreener.com https://dd.dexscreener.com",
   "connect-src 'self'",
