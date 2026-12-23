@@ -352,15 +352,26 @@ export function summarizeAccept(accept, resource = null) {
 }
 
 // Names one entry of `accepts` by its content, so the name survives a seller
-// reordering the list. Anyone can recompute it: SHA-256 of the entry exactly as
-// served, as JSON with sorted keys and no spaces. Null when it cannot be read.
+// reordering the list. Anyone can recompute it: SHA-256 of the entry as served,
+// in RFC 8785 (JCS) form. Null when JCS cannot represent the entry.
 export function optionDigest(accept) {
   try {
+    if (!jcsRepresentable(accept)) return null;
     return `sha256:${sha256Hex(canonicalStable(accept))}`;
   } catch {
     return null;
   }
 }
+// JCS refuses a broken surrogate pair and a number outside the double range.
+function jcsRepresentable(value) {
+  if (typeof value === "string") return value.isWellFormed();
+  if (typeof value === "number") return Number.isFinite(value);
+  if (value === null || typeof value !== "object") return true;
+  return Object.entries(value).every(([key, item]) => key.isWellFormed() && jcsRepresentable(item));
+}
+// Printed beside every digest, so the rule travels with the value. A different
+// form is a new label, never a new meaning for this one.
+const DIGEST_RULE = Object.freeze({ digest_alg: "sha256", canonical: "rfc8785" });
 const MAX_LISTED_OPTIONS = 32;
 
 export async function inspectPaymentChallenge({ challenge, targetUrl = null, now = Date.now() } = {}) {
@@ -380,6 +391,7 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
     const result = await preflight(body, { now });
     options.push({
       digest: optionDigest(accept),
+      ...DIGEST_RULE,
       accept: summarizeAccept(accept, resource),
       verdict: result.verdict,
       summary: result.summary,
@@ -437,12 +449,15 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
     inspectReasons.push({
       ...caution("other_option_blocked", `payment option ${i + 2} of ${accepts.length} must not be paid: ${why?.message ?? "it failed a hard check"}`),
       option: option.digest,
+      ...DIGEST_RULE,
     });
   });
   if (accepts.length > options.length) {
     inspectReasons.push({
       ...caution("options_not_checked", `only the first ${options.length} of ${accepts.length} payment options were checked`),
       options: accepts.slice(options.length, options.length + MAX_LISTED_OPTIONS).map(optionDigest),
+      options_not_checked_total: accepts.length - options.length,
+      ...DIGEST_RULE,
     });
   }
 

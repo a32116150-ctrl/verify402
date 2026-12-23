@@ -347,3 +347,21 @@ test("a bad or unchecked payment option is named by its content, not its place i
   let deep = {}; for (let i = 0; i < 50000; i++) deep = { a: deep };
   assert.equal(optionDigest(deep), null, "a hostile entry gets no name and does not crash");
 });
+
+test("the digest follows RFC 8785, says so beside every digest, and counts what was skipped", async () => {
+  const sha = (text) => `sha256:${createHash("sha256").update(text).digest("hex")}`;
+  // The RFC's own published example, sections 3.2.2 and 3.2.3.
+  const sample = JSON.parse(String.raw`{"numbers":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001],"string":"\u20ac$\u000F\u000aA'\u0042\u0022\u005c\\\"\/","literals":[null,true,false]}`);
+  assert.equal(optionDigest(sample), sha(String.raw`{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\u000f\nA'B\"\\\\\"/"}`));
+  assert.equal(optionDigest(JSON.parse(String.raw`{"\ufb33":1,"\ud83d\ude00":2,"\r":3}`)), sha('{"\\r":3,"\u{1F600}":2,"\uFB33":1}'), "keys sort by UTF-16 unit");
+  for (const text of [String.raw`{"a":"\ud800"}`, String.raw`{"a":[{"\udc00":1}]}`, '{"a":1e400}']) assert.equal(optionDigest(JSON.parse(text)), null, text);
+
+  const good = challenge().accepts[0];
+  const bad = { ...good, payTo: "0x0000000000000000000000000000000000000000", asset: "nonsense" };
+  const extra = Array.from({ length: 40 }, (_, i) => ({ ...good, amount: String(i + 5) }));
+  const result = await inspectPaymentChallenge({ challenge: challenge({ accepts: [good, bad, good, good, ...extra] }) });
+  const blocked = result.reasons.find((r) => r.code === "other_option_blocked");
+  const skipped = result.reasons.find((r) => r.code === "options_not_checked");
+  for (const row of [...result.options, blocked, skipped]) assert.deepEqual([row.digest_alg, row.canonical], ["sha256", "rfc8785"]);
+  assert.deepEqual([skipped.options.length, skipped.options_not_checked_total], [32, 40]);
+});
