@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 import {
   isPublicIp, resolvePublicUrl, extractChallenge, acceptToPayment,
   summarizeAccept, inspectPaymentChallenge, inspectUrl, InspectError, resourceUrlOf,
-  summarizeDiscovery,
+  summarizeDiscovery, optionDigest,
 } from "../src/inspect.mjs";
 
 const USDC_BASE_SEPOLIA = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
@@ -319,4 +320,30 @@ test("a payment option that must not be paid is never hidden behind a good first
   assert.ok(both.reasons.some((r) => r.code === "other_option_blocked" && /option 2 of 2/.test(r.message)));
   const many = await inspectPaymentChallenge({ challenge: challenge({ accepts: Array(5).fill(good) }) });
   assert.ok(many.reasons.some((r) => r.code === "options_not_checked"));
+});
+
+test("a bad or unchecked payment option is named by its content, not its place in the list", async () => {
+  const good = challenge().accepts[0];
+  const bad = { ...good, payTo: "0x0000000000000000000000000000000000000000", asset: "nonsense" };
+  const named = async (accepts, code) => (await inspectPaymentChallenge({ challenge: challenge({ accepts }) })).reasons.find((r) => r.code === code);
+  // Recomputed here from the published rule, without the service's own helper.
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const digest = (v) => `sha256:${createHash("sha256").update(JSON.stringify(sorted(v))).digest("hex")}`;
+
+  const second = await named([good, bad], "other_option_blocked");
+  const third = await named([good, { ...good, amount: "7" }, bad], "other_option_blocked");
+  assert.equal(second.option, digest(bad));
+  assert.equal(third.option, second.option, "moving it does not rename it");
+  const shuffled = Object.fromEntries(Object.entries(bad).reverse());
+  assert.equal(optionDigest(shuffled), second.option, "key order does not matter");
+  assert.notEqual(optionDigest({ ...bad, amount: "1" }), second.option, "any change does");
+
+  const extra = [5, 6].map((n) => ({ ...good, amount: String(n) }));
+  const rest = await named([good, good, good, good, ...extra], "options_not_checked");
+  assert.deepEqual([...rest.options], extra.map(digest));
+  const whole = await inspectPaymentChallenge({ challenge: challenge({ accepts: [good, bad] }) });
+  assert.deepEqual(whole.options.map((o) => o.digest), [digest(good), digest(bad)]);
+
+  let deep = {}; for (let i = 0; i < 50000; i++) deep = { a: deep };
+  assert.equal(optionDigest(deep), null, "a hostile entry gets no name and does not crash");
 });

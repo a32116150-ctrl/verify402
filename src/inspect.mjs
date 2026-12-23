@@ -15,6 +15,7 @@ import { request as httpsRequest } from "node:https";
 import { lookup as dnsLookup } from "node:dns/promises";
 
 import { preflight, parseNetwork } from "./preflight.mjs";
+import { canonicalStable, sha256Hex } from "./recovery.mjs";
 import { findToken, STABLE } from "./tokens.mjs";
 
 export class InspectError extends Error {
@@ -350,6 +351,18 @@ export function summarizeAccept(accept, resource = null) {
   };
 }
 
+// Names one entry of `accepts` by its content, so the name survives a seller
+// reordering the list. Anyone can recompute it: SHA-256 of the entry exactly as
+// served, as JSON with sorted keys and no spaces. Null when it cannot be read.
+export function optionDigest(accept) {
+  try {
+    return `sha256:${sha256Hex(canonicalStable(accept))}`;
+  } catch {
+    return null;
+  }
+}
+const MAX_LISTED_OPTIONS = 32;
+
 export async function inspectPaymentChallenge({ challenge, targetUrl = null, now = Date.now() } = {}) {
   const accepts = Array.isArray(challenge?.accepts)
     ? challenge.accepts.filter((accept) => accept && typeof accept === "object")
@@ -366,6 +379,7 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
     if (policy) body.policy = policy;
     const result = await preflight(body, { now });
     options.push({
+      digest: optionDigest(accept),
       accept: summarizeAccept(accept, resource),
       verdict: result.verdict,
       summary: result.summary,
@@ -420,10 +434,16 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
   options.slice(1).forEach((option, i) => {
     if (option.verdict !== "BLOCK") return;
     const why = option.reasons.find((r) => r.severity === "block");
-    inspectReasons.push(caution("other_option_blocked", `payment option ${i + 2} of ${accepts.length} must not be paid: ${why?.message ?? "it failed a hard check"}`));
+    inspectReasons.push({
+      ...caution("other_option_blocked", `payment option ${i + 2} of ${accepts.length} must not be paid: ${why?.message ?? "it failed a hard check"}`),
+      option: option.digest,
+    });
   });
   if (accepts.length > options.length) {
-    inspectReasons.push(caution("options_not_checked", `only the first ${options.length} of ${accepts.length} payment options were checked`));
+    inspectReasons.push({
+      ...caution("options_not_checked", `only the first ${options.length} of ${accepts.length} payment options were checked`),
+      options: accepts.slice(options.length, options.length + MAX_LISTED_OPTIONS).map(optionDigest),
+    });
   }
 
   const verdict = verdictOf([...inspectReasons, ...options[0].reasons]);
