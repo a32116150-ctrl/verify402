@@ -365,3 +365,42 @@ test("the digest follows RFC 8785, says so beside every digest, and counts what 
   for (const row of [...result.options, blocked, skipped]) assert.deepEqual([row.digest_alg, row.canonical], ["sha256", "rfc8785"]);
   assert.deepEqual([skipped.options.length, skipped.options_not_checked_total], [32, 40]);
 });
+
+test("an option that cannot be named says so, and every named option says which list it came from", async () => {
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const digest = (v) => `sha256:${createHash("sha256").update(JSON.stringify(sorted(v))).digest("hex")}`;
+  const good = challenge().accepts[0];
+  const bad = { ...good, payTo: "0x0000000000000000000000000000000000000000", asset: "nonsense" };
+  const nameless = { ...bad, note: "\ud800" }; // RFC 8785 cannot represent this
+  const inspect = (accepts) => inspectPaymentChallenge({ challenge: challenge({ accepts }) });
+  const find = (result, code) => result.reasons.find((r) => r.code === code);
+
+  const named = await inspect([good, bad]);
+  const set = digest([good, bad]);
+  assert.deepEqual([named.challenge.accepts_digest, named.challenge.accepts_digest_status], [set, "named"]);
+  assert.deepEqual([named.challenge.digest_alg, named.challenge.canonical], ["sha256", "rfc8785"]);
+  const blocked = find(named, "other_option_blocked");
+  assert.deepEqual([blocked.option, blocked.option_status, blocked.accepts_digest], [digest(bad), "named", set]);
+  assert.deepEqual(named.options.map((o) => o.digest_status), ["named", "named"]);
+  assert.notEqual((await inspect([bad, good])).challenge.accepts_digest, set, "a list in another order is another list");
+  assert.equal((await inspect([bad, good])).options[0].digest, digest(bad), "while each option keeps its name");
+
+  const result = await inspect([good, nameless]);
+  const unnamed = find(result, "other_option_blocked");
+  assert.deepEqual([unnamed.option, unnamed.option_status], [null, "unnameable"]);
+  assert.match(unnamed.message, /option 2 of 2 must not be paid/);
+  assert.match(unnamed.message, /cannot be named by a digest/);
+  assert.equal(result.verdict, "CAUTION", "the warning itself is unchanged");
+  assert.deepEqual([unnamed.accepts_digest, unnamed.accepts_digest_status], [null, "unnameable"]);
+  assert.equal(result.options[1].digest_status, "unnameable");
+
+  // Nameless entries are counted over every skipped option, not only the listed ones.
+  const long = await inspect([good, good, good, good, ...Array(35).fill(good), nameless, nameless]);
+  const skipped = find(long, "options_not_checked");
+  assert.deepEqual([skipped.options.length, skipped.options_not_checked_total, skipped.options_unnameable_total], [32, 37, 2]);
+  const clean = find(await inspect(Array(5).fill(good)), "options_not_checked");
+  assert.deepEqual([clean.options_unnameable_total, clean.accepts_digest], [0, digest(Array(5).fill(good))]);
+
+  // The list is named as served, so an entry that is not an option still counts.
+  assert.equal((await inspect([good, null, bad])).challenge.accepts_digest, digest([good, null, bad]));
+});

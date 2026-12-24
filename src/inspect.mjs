@@ -353,7 +353,9 @@ export function summarizeAccept(accept, resource = null) {
 
 // Names one entry of `accepts` by its content, so the name survives a seller
 // reordering the list. Anyone can recompute it: SHA-256 of the entry as served,
-// in RFC 8785 (JCS) form. Null when JCS cannot represent the entry.
+// in RFC 8785 (JCS) form. Null when JCS cannot represent the entry. The whole
+// `accepts` list is named the same way, so a reader can tell "my list is a
+// different one" from "this digest was never in the list".
 export function optionDigest(accept) {
   try {
     if (!jcsRepresentable(accept)) return null;
@@ -373,6 +375,8 @@ function jcsRepresentable(value) {
 // form is a new label, never a new meaning for this one.
 const DIGEST_RULE = Object.freeze({ digest_alg: "sha256", canonical: "rfc8785" });
 const MAX_LISTED_OPTIONS = 32;
+// A null digest must not read as "no option": it is an option without a name.
+const digestStatus = (digest) => (digest === null ? "unnameable" : "named");
 
 export async function inspectPaymentChallenge({ challenge, targetUrl = null, now = Date.now() } = {}) {
   const accepts = Array.isArray(challenge?.accepts)
@@ -384,13 +388,17 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
 
   const resource = resourceUrlOf(challenge);
   const policy = targetUrl && resource ? { expectedResource: resource } : null;
+  const acceptsDigest = optionDigest(challenge.accepts);
+  const acceptsName = { accepts_digest: acceptsDigest, accepts_digest_status: digestStatus(acceptsDigest) };
   const options = [];
   for (const accept of accepts.slice(0, 4)) {
     const body = { payment: acceptToPayment(accept, resource) };
     if (policy) body.policy = policy;
     const result = await preflight(body, { now });
+    const digest = optionDigest(accept);
     options.push({
-      digest: optionDigest(accept),
+      digest,
+      digest_status: digestStatus(digest),
       ...DIGEST_RULE,
       accept: summarizeAccept(accept, resource),
       verdict: result.verdict,
@@ -447,16 +455,21 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
     if (option.verdict !== "BLOCK") return;
     const why = option.reasons.find((r) => r.severity === "block");
     inspectReasons.push({
-      ...caution("other_option_blocked", `payment option ${i + 2} of ${accepts.length} must not be paid: ${why?.message ?? "it failed a hard check"}`),
+      ...caution("other_option_blocked", `payment option ${i + 2} of ${accepts.length} must not be paid: ${why?.message ?? "it failed a hard check"}${option.digest === null ? " (this option cannot be named by a digest; find it by its place in the list)" : ""}`),
       option: option.digest,
+      option_status: option.digest_status,
+      ...acceptsName,
       ...DIGEST_RULE,
     });
   });
   if (accepts.length > options.length) {
+    const skipped = accepts.slice(options.length).map(optionDigest);
     inspectReasons.push({
       ...caution("options_not_checked", `only the first ${options.length} of ${accepts.length} payment options were checked`),
-      options: accepts.slice(options.length, options.length + MAX_LISTED_OPTIONS).map(optionDigest),
-      options_not_checked_total: accepts.length - options.length,
+      options: skipped.slice(0, MAX_LISTED_OPTIONS),
+      options_not_checked_total: skipped.length,
+      options_unnameable_total: skipped.filter((digest) => digest === null).length,
+      ...acceptsName,
       ...DIGEST_RULE,
     });
   }
@@ -471,6 +484,8 @@ export async function inspectPaymentChallenge({ challenge, targetUrl = null, now
       x402Version: challenge.x402Version ?? null,
       resource,
       acceptCount: accepts.length,
+      ...acceptsName,
+      ...DIGEST_RULE,
       accepts: options.map((option) => option.accept),
       // Discovery metadata is not decoration: it is what lets an agent find the
       // endpoint and construct a valid call. Dropping it here would make /inspect

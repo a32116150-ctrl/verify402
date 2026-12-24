@@ -46,6 +46,14 @@ Free gate:
   `policy.allowedSpenders`: it only takes a permission away.
 - The example x402 client hook sends every `extra` field to the gate.
 
+402 inspector:
+
+- An option without a digest is marked `unnameable` (`digest_status`,
+  `option_status`) and the warning says so. Before, `option: null` could be read as
+  "no option". `options_unnameable_total` counts them among the options not checked.
+- `accepts_digest` names the whole list of options as served, in the answer and
+  beside each warning. No verdict changes.
+
 Guard (new, in `guard/`, not published yet):
 
 - An installable guard for x402 clients that decides on the agent's own machine:
