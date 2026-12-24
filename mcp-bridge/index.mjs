@@ -471,12 +471,16 @@ async function main() {
     return paidApi;
   }
 
+  // Every tool states all four MCP hints, so a host can warn before a call.
+  // Paid tools are not read-only and count as destructive: a payment cannot be
+  // undone, and the same call made again later is a new purchase.
   const server = new McpServer({ name: "verify402", version: VERSION }, { instructions: INSTRUCTIONS });
 
   server.tool(
     "preflight_gate",
     DESCRIPTIONS.preflight_gate,
     GATE_INPUT,
+    { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
       const payload = gatePayload(args);
       try {
@@ -514,6 +518,7 @@ async function main() {
       header: z.string().optional().describe("The base64 PAYMENT-REQUIRED header value. Makes no request."),
       target: z.string().optional().describe("The URL the challenge belongs to. Binds the challenge's resource so the verdict can check it."),
     },
+    { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async (args) => {
       const payload = {
         url: args.url,
@@ -546,6 +551,7 @@ async function main() {
     "directory_402",
     DESCRIPTIONS.directory_402,
     {},
+    { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async () => {
       try {
         const res = await freeApi.get("/directory.json");
@@ -577,6 +583,7 @@ async function main() {
       base: z.string().optional().describe('Token to trade from, e.g. "USDC" (default USDC)'),
       size: z.number().optional().describe("Trade size in whole base units, e.g. 100000 (default 100000)"),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {
@@ -610,6 +617,7 @@ async function main() {
       intendedUsd: z.number().optional().describe("Size the agent plans to buy, in USD (default 500)"),
       offeredPriceUsd: z.number().optional().describe("Optional price per token someone offered you"),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {
@@ -644,6 +652,7 @@ async function main() {
       amountIn: z.string().describe("RAW base units of tokenIn, wei-scale, as a string"),
       chainId: z.number().int().describe("REQUIRED. 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche. There is no default; omitting it returns 400 missing_chain."),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {
@@ -678,6 +687,7 @@ async function main() {
       venueClaimed: z.string().optional().describe("Optional: who gave you the offer"),
       chainId: z.number().int().describe("REQUIRED. 1 Ethereum, 42161 Arbitrum, 8453 Base, 10 OP Mainnet, 56 BNB Chain, 137 Polygon, 43114 Avalanche. There is no default; omitting it returns 400 missing_chain."),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {
@@ -713,6 +723,7 @@ async function main() {
       sizesUsd: z.array(z.number()).optional().describe("Ladder of sizes in USD, max 6 (default 100, 1000, 10000, 100000)"),
       maxRoundTripPct: z.number().optional().describe("Your round-trip cost tolerance, default 1%"),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {
@@ -767,6 +778,7 @@ async function main() {
         maxRoundTripPct: z.number().optional().describe("Your round-trip cost tolerance, default 1%"),
       }).optional().describe("Position sizing ladder (same work as get_trade_depth)"),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {
@@ -800,6 +812,7 @@ async function main() {
       webhookUrl: z.string().describe("Your public https URL; change events are POSTed here, signed with the key at /.well-known/verify402-signing-key"),
       label: z.string().max(80).optional().describe("Optional name echoed back in events"),
     },
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       if (MAX_PAYMENT_USD < 0.5) {
         return {
@@ -828,6 +841,7 @@ async function main() {
     "preflight_gate_paid",
     DESCRIPTIONS.preflight_gate_paid,
     GATE_INPUT,
+    { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     async (args, extra) => {
       let res;
       try {

@@ -105,6 +105,15 @@ Payment recovery:
   landed.
 - The 402 names the canonical resource for any accepted spelling of a path.
 
+## 3.7.2 — 2026-12-24
+
+MCP package `verify402-mcp` (`mcp-bridge/`):
+
+- Every tool carries the four MCP safety hints (`readOnlyHint`, `destructiveHint`,
+  `idempotentHint`, `openWorldHint`). The three free tools are read-only. The eight
+  paid tools are not, and count as destructive because a payment cannot be undone,
+  so a host may ask before running them. Tool behaviour and prices are unchanged.
+
 ## 3.7.1 — 2026-12-22
 
 MCP package `verify402-mcp` (`mcp-bridge/`):

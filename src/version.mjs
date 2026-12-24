@@ -2,7 +2,7 @@
 // The published npm package has its own package.json; the release-consistency
 // test asserts that this constant, mcp-bridge/package.json, server.json,
 // package-lock.json, the manifest, OpenAPI, and the /mcp page agree.
-export const RELEASE_VERSION = "3.7.1";
+export const RELEASE_VERSION = "3.7.2";
 
 // The version a user can actually install from the public npm registry today.
 // 2.0.0 is the v2 release (assure bundle, six paid tools); 2.0.1 a consistency
@@ -16,7 +16,8 @@ export const RELEASE_VERSION = "3.7.1";
 // 3.6.0: watch_contract ($0.50 / 30 days, signed webhook on change).
 // 3.7.0: preflight_gate_paid ($0.01), the same gate past the 10 free checks a day.
 // 3.7.1: the bridge continues a lost payment instead of starting a new one.
-export const PUBLISHED_VERSION = "3.7.1";
+// 3.7.2: every tool carries the four MCP safety hints; paid tools are marked as spending.
+export const PUBLISHED_VERSION = "3.7.2";
 
 // Machine-readable statement of where this source tree sits in the release
 // process. "published" means the npm artifact exists and was verified:
