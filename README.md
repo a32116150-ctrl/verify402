@@ -10,6 +10,7 @@
 [![x402 v2](https://img.shields.io/badge/x402-v2%20exact-purple.svg)](https://github.com/x402-foundation/x402)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![a32116150-ctrl/verify402 MCP server](https://glama.ai/mcp/servers/a32116150-ctrl/verify402/badges/score.svg)](https://glama.ai/mcp/servers/a32116150-ctrl/verify402)
+[![M8ven Score](https://m8ven.ai/badge/mcp/a32116150-ctrl-verify402-10uyjb?v=c9e392b3f481d67974f52fa5c0b7f53c&variant=verified)](https://m8ven.ai/mcp/a32116150-ctrl-verify402-10uyjb?s=readme)
 
 > **Status (2026-11-22):** this service is live on **Base + Solana mainnet** at **[vex402.online](https://vex402.online)** — real USDC via the Coinbase CDP facilitator. Receipts are at [vex402.online/proof](https://vex402.online/proof). The public Base Sepolia testnet demo was retired on 2026-11-19 — the product is the mainnet service. The paid analysis reads live mainnet prices on 7 networks (Ethereum, Base, Arbitrum, OP Mainnet, BNB Chain, Polygon, Avalanche) from 13 exchanges; see [Exchanges read on-chain](#exchanges-read-on-chain).
 
