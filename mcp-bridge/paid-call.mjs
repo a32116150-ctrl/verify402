@@ -49,13 +49,15 @@ const NOT_CHARGED_CODES = new Set([
   "payment_service_unavailable",
 ]);
 
-/** The state of one purchase. Lives in memory; never logged. */
+/** The state of one purchase. Never logged; pending-store.mjs may save it. */
 export class PaidOperation {
   constructor(idempotencyKey = randomUUID()) {
     this.idempotencyKey = idempotencyKey;
     this.signed = null; // { header, authorization }, set by wrapAxiosWithPayment
     this.unclear = false; // a signed payment may have gone through
     this.open = false; // the caller must reuse this operation
+    this.saved = false; // on disk, so a restart does not forget it
+    this.onSigned = null; // called before the signed payment is sent
   }
 
   toJSON() {
@@ -119,8 +121,12 @@ function paymentLine(operation) {
   return ` Payment: ${a.value} raw USDC units from ${a.from} to ${a.to}, authorization nonce ${a.nonce}.`;
 }
 
-const ASK_AGAIN =
-  "Call the same tool again with exactly the same arguments: that continues this payment and does not start a new one. It is remembered only while this MCP server keeps running, so do not restart it before then.";
+const askAgain = (operation) =>
+  `Call the same tool again with exactly the same arguments: that continues this payment and does not start a new one. ${
+    operation.saved
+      ? "It is saved on this computer, so this also works after a restart."
+      : "It is remembered only while this MCP server keeps running, so do not restart it before then."
+  }`;
 
 function explain(error, operation) {
   const status = error?.response?.status;
@@ -130,14 +136,21 @@ function explain(error, operation) {
   if (isUnresolved(error)) {
     const contact = typeof data.unresolved?.contact === "string" ? ` Contact: ${data.unresolved.contact}` : "";
     return new PaidCallError(
-      `DO NOT PAY AGAIN. The server cannot yet prove whether this payment went through. ${ASK_AGAIN} The paid answer can still arrive.${paymentLine(operation)}${contact}`,
+      `DO NOT PAY AGAIN. The server cannot yet prove whether this payment went through. ${askAgain(operation)} The paid answer can still arrive.${paymentLine(operation)}${contact}`,
       { code: "payment_unresolved", cause: error },
     );
   }
   if (operation.open) {
     return new PaidCallError(
-      `DO NOT PAY AGAIN. The payment was sent and its result is not known yet (${status ? `HTTP ${status}` : error.message}). Wait about 5 minutes. ${ASK_AGAIN}${paymentLine(operation)}`,
+      `DO NOT PAY AGAIN. The payment was sent and its result is not known yet (${status ? `HTTP ${status}` : error.message}). Wait about 5 minutes. ${askAgain(operation)}${paymentLine(operation)}`,
       { code: "payment_pending", cause: error },
+    );
+  }
+  if (status === 402 && operation.signed && data.alreadyPaid) {
+    const tx = typeof data.alreadyPaid.transaction === "string" ? ` (transaction ${data.alreadyPaid.transaction})` : "";
+    return new PaidCallError(
+      `This payment went through${tx}, but the server no longer keeps its answer. No second payment was signed. The next call is a NEW purchase.${paymentLine(operation)}`,
+      { code: "payment_answer_gone", cause: error },
     );
   }
   if (status === 402 && operation.signed) {
@@ -235,10 +248,11 @@ function stable(value) {
  *   * asked again after an unclear outcome: same key, same signature
  *   * the client gave up waiting and the answer came later: the answer is kept
  *     ten minutes and handed over once
- *
- * In memory only: a restart of the bridge forgets it.
+ *   * the bridge restarted before a clear outcome: with a `store`
+ *     (pending-store.mjs) the signed payment is saved before it is sent, and
+ *     the next process continues it. Without one, a restart forgets it.
  */
-export function createPurchases({ now = Date.now } = {}) {
+export function createPurchases({ now = Date.now, store = null } = {}) {
   const entries = new Map();
 
   return async function purchase({ route, body, signal, run }) {
@@ -246,6 +260,7 @@ export function createPurchases({ now = Date.now } = {}) {
     let entry = entries.get(id);
     if (entry?.answer) {
       entries.delete(id);
+      store?.remove(id);
       if (now() - entry.answeredAt < ANSWER_KEPT_MS) return entry.answer;
       entry = null;
     }
@@ -253,9 +268,11 @@ export function createPurchases({ now = Date.now } = {}) {
       entry.signals.push(signal);
       return entry.running;
     }
-    const resumed = Boolean(entry);
-    if (!entry) entries.set(id, (entry = { operation: new PaidOperation() }));
+    const saved = entry ? null : store?.load(id);
+    const resumed = Boolean(entry || saved);
+    if (!entry) entries.set(id, (entry = { operation: saved ?? new PaidOperation() }));
     const current = entry;
+    current.operation.onSigned = () => { current.operation.saved = store?.save(id, current.operation) ?? false; };
     current.signals = [signal];
     current.running = (async () => run(current.operation, { resumed }))();
     try {
@@ -265,10 +282,14 @@ export function createPurchases({ now = Date.now } = {}) {
         current.answeredAt = now();
       } else {
         entries.delete(id);
+        store?.remove(id);
       }
       return answer;
     } catch (error) {
-      if (!current.operation.open) entries.delete(id);
+      if (!current.operation.open) {
+        entries.delete(id);
+        store?.remove(id);
+      }
       throw error;
     } finally {
       current.running = null;

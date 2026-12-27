@@ -36,6 +36,7 @@ if (!MODE) {
 }
 
 const PAYER = "0x" + "22".repeat(20);
+const AUTHORIZATION_USED = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5";
 const [EVM, SVM, RAIL_ENV, RAIL_CHAIN] = MODE === "mainnet"
   ? ["eip155:8453", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "BASE_RPC_URL", 8453]
   : ["eip155:84532", "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1", "BASE_SEPOLIA_RPC_URL", 84532];
@@ -62,6 +63,8 @@ const rpc = (chainId, used) => listen((_req, res, body) => {
     let result = "0x1";
     if (m.method === "eth_chainId") result = `0x${chainId.toString(16)}`;
     if (m.method === "eth_call") { reads.push(chainId); stateReadAt.push(m.params[1]); result = `0x${(used() ? "1" : "0").padStart(64, "0")}`; }
+    // A real token writes AuthorizationUsed in the block where it pays.
+    if (m.method === "eth_getLogs") result = used() ? [{ topics: [AUTHORIZATION_USED, ...m.params[0].topics.slice(1)], transactionHash: "0x" + "77".repeat(32), blockNumber: "0x10", data: "0x" }] : [];
     if (m.method === "eth_getBlockByNumber") result = { number: "0x10", hash: "0x" + "ab".repeat(32), timestamp: `0x${chainTime.toString(16)}`, transactions: [] };
     return { jsonrpc: "2.0", id: m.id, result };
   };
@@ -98,6 +101,7 @@ Object.assign(process.env, {
   [RAIL_ENV]: await rpc(RAIL_CHAIN, () => consumed),
 });
 
+process.env.PAYMENT_LOG_RPC_URL = process.env[RAIL_ENV]; // offline: no public node
 const { app } = await import("../src/server.mjs");
 const { _setNow, IDEMPOTENCY_STAGE_TTL_MS } = await import("../src/recovery.mjs");
 const server = await new Promise((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });

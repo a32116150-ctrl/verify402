@@ -5,6 +5,26 @@ not imply a deploy or an npm publish.
 
 ## Unreleased
 
+Payment recovery:
+
+- After the 10-minute window, and now also after 3 replays, the `402` says that the
+  call was already paid, with the transaction, before anything is signed. It is in
+  the body (`alreadyPaid`) and in the `PAYMENT-REQUIRED` header
+  (`extensions.recovery.alreadyPaid`). Before, a call whose 3 replays were used was
+  forgotten. A spent payment sent for another call gets the same notice. Statuses,
+  prices, the window and the replay limit are unchanged.
+- A replayed answer names the payment that bought it (`recovery.settlement`).
+- Fixed: a payment on Base that its owner cancelled after its settle answer was lost
+  could be read as paid and release a free answer. The token's own event now decides.
+  `PAYMENT_LOG_RPC_URL` names a second node for that event.
+- New, off until `PAYMENT_STATUS_PRICE` is set: `POST /payment/status` answers "is it
+  safe to pay again?" for a USDC payment on Base or Solana.
+
+MCP package (not published):
+
+- A signed payment without a clear outcome is saved in `~/.verify402/pending`
+  (`PENDING_PAYMENTS_DIR`), so a restart continues it instead of paying again.
+
 Documentation:
 
 - OpenAPI, `/info`, the manifest and the README no longer say that every `503` is

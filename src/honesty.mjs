@@ -108,7 +108,7 @@ export const PAID_ROUTES = Object.keys(PAID_ROUTE_LIMITS);
 export function isPaidRoute(path) {
   // These have no table entry: their answers list their own limits. They are
   // still charged, so their idempotency key must be honoured.
-  return ["/assure", "/watch", "/token/report"].includes(path) || PAID_ROUTES.includes(path);
+  return ["/assure", "/watch", "/token/report", "/payment/status"].includes(path) || PAID_ROUTES.includes(path);
 }
 
 function uniqueNonEmpty(list) {

@@ -36,6 +36,10 @@ if (process.argv[2] === "server") {
 async function main() {
   const A = 84532;
   const PAYER = "0x" + "22".repeat(20);
+  const TX = "0x" + "77".repeat(32);
+  // keccak256 of AuthorizationUsed(address,bytes32) and AuthorizationCanceled(address,bytes32)
+  const AUTHORIZATION_USED = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5";
+  const AUTHORIZATION_CANCELED = "0x1cdd46ff242716cdaa72d159d339a485b3438398348d68f09d7c8c0a59353d81";
   const dir = mkdtempSync(join(tmpdir(), "verify402-4293-"));
   const listen = (handler) => new Promise((resolve) => {
     const s = http.createServer((req, res) => {
@@ -50,7 +54,7 @@ async function main() {
   // World state, reset for every row.
   let w;
   const fresh = () => ({
-    landed: new Set(), settleCalls: 0, handlerRuns: 0, chainTime: Math.floor(Date.now() / 1000),
+    landed: new Set(), cancelled: new Set(), logsDown: false, settleCalls: 0, handlerRuns: 0, chainTime: Math.floor(Date.now() / 1000),
     facilitator: "ok", // ok | refuse | down | settle_fails | lose_landed | lose_pending
     chainDown: false, reads: [], holdHandler: null, holdSettle: null,
     modeOf: null, // per payment, for the crowd row
@@ -110,17 +114,24 @@ async function main() {
       if (m.method === "eth_chainId") result = `0x${chain.toString(16)}`;
       if (m.method === "eth_call") {
         w.reads.push(chain);
-        const used = chain !== A || w.landed.has("0x" + m.params[0].data.slice(-64));
+        const nonce = "0x" + m.params[0].data.slice(-64);
+        const used = chain !== A || w.landed.has(nonce) || w.cancelled.has(nonce);
         result = `0x${(used ? "1" : "0").padStart(64, "0")}`;
       }
-      if (m.method === "eth_getBlockByNumber") result = { number: "0x10", hash: "0x" + "ab".repeat(32), timestamp: `0x${w.chainTime.toString(16)}`, transactions: [] };
+      if (m.method === "eth_getLogs") {
+        if (w.logsDown) return { jsonrpc: "2.0", id: m.id, error: { code: -32011, message: "request limit reached" } };
+        const nonce = m.params[0].topics[2];
+        const topic = w.landed.has(nonce) ? AUTHORIZATION_USED : w.cancelled.has(nonce) ? AUTHORIZATION_CANCELED : null;
+        result = topic ? [{ topics: [topic, m.params[0].topics[1], nonce], transactionHash: TX, blockNumber: "0x1", data: "0x" }] : [];
+      }
+      if (m.method === "eth_getBlockByNumber") result = { number: "0x10", hash: "0x" + "ab".repeat(32), timestamp: `0x${(w.chainTime - (m.params[0] === "0x1" ? 600 : 0)).toString(16)}`, transactions: [] };
       return { jsonrpc: "2.0", id: m.id, result };
     };
     json(res, Array.isArray(body) ? body.map(answer) : answer(body));
   });
   const env = {
     PATH: process.env.PATH, HOME: dir, NODE_OPTIONS: "--no-warnings",
-    X402_MODE: "testnet", TESTNET_DEMO_ENABLED: "1", PREFLIGHT_SECRET: "test-only-secret-test-only-secret",
+    PAYMENT_LOG_RPC_URL: await rpc(A), X402_MODE: "testnet", TESTNET_DEMO_ENABLED: "1", PREFLIGHT_SECRET: "test-only-secret-test-only-secret",
     RECOVERY_DB_PATH: join(dir, "recovery.sqlite"), FACILITATOR_URL: facilitator,
     VERIFY402_ENGINE_URL: engine, VERIFY402_ENGINE_TOKEN: "test-only",
     BASE_SEPOLIA_RPC_URL: await rpc(A), ETH_RPC_URL: await rpc(1), BASE_RPC_URL: await rpc(8453),
@@ -649,6 +660,102 @@ async function main() {
     await clock(5.1 * MIN);
     const later = [await follow(p.headers), await follow(other)].map((r) => r.status).sort().join();
     eq("later: the other key still has no answer", later, "200,402");
+  });
+
+  const challengeOf = (r) => JSON.parse(Buffer.from(r.required, "base64"));
+  const says = (eq, label, r, reason) => {
+    eq(`${label} status`, r.status, 402);
+    eq(`${label} body`, r.b.alreadyPaid?.reason, reason);
+    eq(`${label} transaction`, r.b.alreadyPaid?.transaction, TX);
+    const c = challengeOf(r);
+    eq(`${label} header`, c.extensions?.recovery?.alreadyPaid?.reason, reason);
+    eq(`${label} header sentence`, /already/.test(c.error ?? ""), true);
+    eq(`${label} terms unchanged`, c.extensions?.recovery?.info?.maxReplays, 3);
+  };
+
+  await row("a replay names the original payment", async (eq) => {
+    const p = await pay();
+    const first = await post(p.headers);
+    const r = await post(p.headers);
+    eq("replayed", r.b.recovery?.replayed, true);
+    eq("transaction", r.b.recovery?.settlement?.transaction, TX);
+    eq("network", r.b.recovery?.settlement?.network, `eip155:${A}`);
+    eq("answer hash", r.b.evidence_bundle?.responseHash, first.b.evidence_bundle?.responseHash);
+  });
+
+  await row("already paid, three replays used: the next 402 says so before anything is signed, also after a restart", async (eq) => {
+    const p = await pay();
+    for (let i = 0; i < 4; i += 1) await post(p.headers);
+    const unsigned = { "x-idempotency-key": p.key };
+    says(eq, "replay 4", await post(unsigned), "replays_used");
+    await restart();
+    says(eq, "after a restart", await post(unsigned), "replays_used");
+    eq("another question under that key", (await post(unsigned, { ...BODY, size: 7 })).b.alreadyPaid, undefined);
+    const again = await post((await pay(p.key)).headers);
+    eq("buying again", again.status, 200); eq("remeasured", again.b.recovery?.remeasured, true);
+    eq("settle calls", w.settleCalls, 2);
+  });
+
+  await row("already paid, window over: the next 402 says so; a client that echoes it can still buy again", async (eq) => {
+    const p = await pay();
+    await post(p.headers);
+    await clock(11 * MIN);
+    const refused = await post({ "x-idempotency-key": p.key });
+    says(eq, "minute 11", refused, "window_expired");
+    const q = await pay(p.key);
+    const env = { ...JSON.parse(Buffer.from(q.headers["payment-signature"], "base64")), extensions: challengeOf(refused).extensions };
+    const again = await post({ ...q.headers, "payment-signature": Buffer.from(JSON.stringify(env)).toString("base64") });
+    eq("buying again", again.status, 200);
+  });
+
+  await row("already paid, then a second payment fails: the first one is still named", async (eq) => {
+    const p = await pay();
+    await post(p.headers);
+    await clock(11 * MIN);
+    await post(p.headers);
+    w.facilitator = "settle_fails";
+    await post((await pay(p.key)).headers);
+    w.facilitator = "ok";
+    says(eq, "after the failure", await post({ "x-idempotency-key": p.key }), "window_expired");
+  });
+
+  await row("a spent payment under another key: the 402 says it was used, never whose key it was", async (eq) => {
+    const p = await pay();
+    await post(p.headers);
+    const other = { ...p.headers, "x-idempotency-key": randomUUID() };
+    const live = await post(other);
+    says(eq, "answer still stored", live, "payment_already_used");
+    eq("no key in it", live.text.includes(p.key) || JSON.stringify(challengeOf(live)).includes(p.key), false);
+    eq("no answer hash in it", live.b.alreadyPaid?.previousResponseHash, undefined);
+    eq("no key sent", (await post({ "payment-signature": p.headers["payment-signature"] })).b.alreadyPaid?.reason, "payment_already_used");
+    await clock(11 * MIN);
+    await post(p.headers);
+    says(eq, "answer gone", await post(other), "payment_already_used");
+    eq("a new buyer sees nothing", (await post({ "x-idempotency-key": randomUUID() })).b.alreadyPaid, undefined);
+    eq("settle calls", w.settleCalls, 1);
+  });
+
+  await row("lost answer, buyer cancelled the payment: no free answer, a fresh 402", async (eq) => {
+    const p = await pay();
+    w.facilitator = "lose_pending";
+    await post(p.headers);
+    w.cancelled.add(p.nonce);
+    w.facilitator = "refuse";
+    await clock(5.1 * MIN);
+    eq("after the chain read", (await follow(p.headers)).status, 402);
+    eq("payments landed", w.landed.size, 0);
+  });
+
+  await row("used or cancelled cannot be told apart yet: 409, then the paid answer with its transaction", async (eq) => {
+    const p = await pay();
+    w.facilitator = "lose_landed";
+    await post(p.headers);
+    w.logsDown = true;
+    await clock(5.1 * MIN);
+    inFlight(eq, "logs unreadable", await follow(p.headers, 5));
+    w.logsDown = false;
+    const r = await follow(p.headers);
+    eq("paid answer", r.status, 200); eq("transaction", r.b.recovery?.settlement?.transaction, TX);
   });
 
   await row("the waiting window is stated in the 402, before any payment, and an echo of it is accepted", async (eq) => {

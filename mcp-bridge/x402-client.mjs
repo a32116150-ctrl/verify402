@@ -362,7 +362,10 @@ export function wrapAxiosWithPayment(axiosInstance, client) {
       }
 
       const header = encodePaymentSignatureHeader(paymentPayload);
-      if (operation) operation.signed = { header, authorization: paymentPayload.payload?.authorization };
+      if (operation) {
+        operation.signed = { header, authorization: paymentPayload.payload?.authorization };
+        operation.onSigned?.();
+      }
       return sendPaid(axiosInstance, originalConfig, header);
     },
   );

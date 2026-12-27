@@ -238,9 +238,14 @@ Once configured, your agent automatically sees the tools in its context. You can
 - If the server is still checking a payment (`409 operation_in_flight`), the bridge
   waits up to 20 seconds. After that the tool answers `DO NOT PAY AGAIN`. Call the
   same tool with exactly the same arguments: that continues the first payment.
-- **Known limit:** an unfinished payment is remembered in memory only, not on disk.
-  If the bridge or the MCP client restarts before the answer arrives, the next call
-  is a new purchase and can pay again. Check the wallet first.
+- **Restarts:** a signed payment is saved before it is sent, in
+  `~/.verify402/pending` (one file per purchase, readable by your user only), and
+  deleted when its answer arrives. If the bridge restarts in between, the same call
+  continues the same payment. The file holds the secret key of that purchase; do not
+  share it. `PENDING_PAYMENTS_DIR` moves the folder, `off` keeps payments in memory
+  only: then a restart forgets them and the next call can pay again.
+- `This payment went through, but the server no longer keeps its answer` names the
+  transaction. Nothing new was signed; the next call is a new purchase.
 - `STOP: check the wallet` means the server no longer has a record of the payment.
   Nothing new was signed, but the next call is a new purchase.
 - Before signing, the paid client requires the 402 to come from the configured

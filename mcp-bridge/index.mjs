@@ -33,9 +33,12 @@ import { config } from "dotenv";
 import { z } from "zod";
 import { installConsoleRedaction, logInfo, logError } from "./log.mjs";
 import { createPurchases, paidPost } from "./paid-call.mjs";
+import { openPendingStore } from "./pending-store.mjs";
 import { CLIENT_HEADERS, VERSION } from "./client-id.mjs";
 import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 installConsoleRedaction();
@@ -135,6 +138,8 @@ Environment:
   MAX_PAYMENT_USD   cap on one x402 payment (default 0.25; enforced before signing)
   MAX_DAILY_USD     optional cap for the UTC day, persisted in a small ledger
   SPEND_LEDGER_PATH optional ledger path (default .spend-ledger.json)
+  PENDING_PAYMENTS_DIR  where a payment without a clear outcome is saved, so a restart
+                    continues it (default ~/.verify402/pending; "off" keeps it in memory)
   VERIFY402_NETWORKS  comma-separated EVM networks for paid calls (default eip155:8453,
                       Base mainnet = real USDC; the public testnet demo was
                       retired on 2026-11-19)
@@ -223,6 +228,11 @@ async function guardedPaidCall(tool, run, { resumed = false } = {}) {
 
 const purchasesByClient = new WeakMap();
 
+// Like the wallet file, the user's folder is touched only by the real server
+// process, never by an import (tests, tooling).
+const PENDING_DIR = process.env.PENDING_PAYMENTS_DIR?.trim() || (IS_MAIN ? join(homedir(), ".verify402", "pending") : "off");
+const pendingStore = openPendingStore({ dir: PENDING_DIR === "off" ? null : PENDING_DIR, scope: SERVER_URL });
+
 /**
  * Run one paid MCP tool. The same tool with the same arguments continues a
  * purchase that is running or has no clear outcome (createPurchases) instead of
@@ -239,7 +249,7 @@ export async function runPaidTool({ tool, client, body, signal }) {
   }
   if (!client) throw new Error(`paid client is not configured for tool ${tool}`);
   const route = PAID_TOOL_ROUTES[tool];
-  if (!purchasesByClient.has(client)) purchasesByClient.set(client, createPurchases());
+  if (!purchasesByClient.has(client)) purchasesByClient.set(client, createPurchases({ store: pendingStore }));
   return purchasesByClient.get(client)({
     route,
     body,

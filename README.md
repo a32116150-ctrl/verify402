@@ -718,12 +718,20 @@ or any MCP client.
     survives, so it is the only one accepted. Reusing a key with **changed request content**
     returns `409 recovery_conflict` (`conflict: "request_mismatch"`) *before* the paywall —
     never the other operation's verdict, never a charge.
-  - **After the window (typed, not silent):** expired verdicts leave a tombstone carrying the
-    previous `responseHash` for 6 hours. A retry within the tombstone window re-measures with
-    the paywall re-armed (there is no free measure after the window — anything else would be a
-    loophole), but the response carries `recovery: { remeasured: true, previousResponseHash,
-    expiredAt }`, so the calling agent can branch on "this operation was charged before and
-    could not be replayed" instead of guessing.
+  - **A replay names its payment:** `recovery.settlement: { transaction, network }`.
+  - **After the window, or after 3 replays (typed, not silent):** the paywall is armed again
+    (there is no free measure after that — anything else would be a loophole), but for 6 hours
+    the `402` says so before anything is signed: `alreadyPaid: { reason, transaction, network,
+    paidAt, previousResponseHash }` in the body, and the same object in the `PAYMENT-REQUIRED`
+    header at `extensions.recovery.alreadyPaid`. `reason` is `window_expired` or
+    `replays_used`. Paying again re-measures, and that response carries `recovery:
+    { remeasured: true, previousResponseHash, expiredAt, reason }`.
+  - **A spent payment sent for another call** also gets a `402` with `alreadyPaid`
+    (`reason: "payment_already_used"`): the transaction, never the other call's key or hash.
+  - **A cancelled payment is not a paid one.** USDC on Base marks an authorization as used
+    when it pays and also when its owner cancels it. After a lost settle answer the token's
+    event decides (`AuthorizationUsed` or `AuthorizationCanceled`); if it cannot be read, the
+    key stays blocked and no answer is released.
   - **Regression controls:** `test/recovery.test.mjs` covers forged `authorization.from`,
     a different key with a known body, the victim's replay budget under forged traffic, and
     legitimate replay. Two staged operations with byte-identical output do not cross-promote;

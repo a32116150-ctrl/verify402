@@ -16,7 +16,7 @@
 //      definitive "not settled".
 //
 // The checker answers true (settled), "expired" (definitively not settled), or
-// false (still unknown), and throws whenever it cannot be sure. Recovery treats
+// { coveredThrough } (still unknown), and throws whenever it cannot be sure. Recovery treats
 // a throw as fail-closed: the record stays pending and the key stays blocked.
 //
 // No dependencies: the wire format is decoded by hand and RPC is plain fetch.
@@ -252,7 +252,18 @@ async function rpcCall(rpcUrl, fetchImpl, method, params, tries = BEHIND_TRIES) 
  * time in ms, but it can still land).
  * Throws when the chain cannot answer with certainty.
  */
-export async function checkSolanaPayment(ref, {
+export async function checkSolanaPayment(ref, options) {
+  const found = await findSolanaPayment(ref, options);
+  if (found.status === "paid") return true;
+  return found.status === "pending" ? { coveredThrough: found.coveredThrough } : "expired";
+}
+
+/**
+ * The same read with its evidence: { status, transaction?, slot, coveredThrough }.
+ * "paid"; "failed" (it landed, moved nothing, and cannot land again); "expired"
+ * (it never landed and cannot any more); "pending" (it can still land).
+ */
+export async function findSolanaPayment(ref, {
   rpcUrl,
   fetchImpl = globalThis.fetch,
 } = {}) {
@@ -273,11 +284,13 @@ export async function checkSolanaPayment(ref, {
   const oldEnough = Number.isFinite(ref.observedAt) && coveredThrough - ref.observedAt >= SOLANA_EXPIRY_GRACE_MS;
   let expired = false;
   if (!ref.durableNonce && oldEnough) {
-    const valid = await rpcCall(rpcUrl, fetchImpl, "isBlockhashValid", [
+    // Finalized is behind the tip, so a blockhash too NEW for it is "not valid"
+    // there as well. Dead means dead at the tip too.
+    const validAt = async (commitment) => (await rpcCall(rpcUrl, fetchImpl, "isBlockhashValid", [
       ref.recentBlockhash,
-      { commitment: "finalized", minContextSlot: slot },
-    ]);
-    expired = valid?.value === false;
+      { commitment, minContextSlot: slot },
+    ]))?.value;
+    expired = await validAt("finalized") === false && await validAt("processed") === false;
   }
 
   const list = await rpcCall(rpcUrl, fetchImpl, "getSignaturesForAddress", [
@@ -308,10 +321,10 @@ export async function checkSolanaPayment(ref, {
     if (!sigs.includes(ref.payerSignature)) continue;
     // Found this exact payment. A failed transaction moved no funds and its
     // signature can never be processed again.
-    return tx.meta?.err == null ? true : "expired";
+    return { status: tx.meta?.err == null ? "paid" : "failed", transaction: c.signature, slot, coveredThrough };
   }
 
   if (unread) throw new Error("a recent transaction of this payer could not be loaded");
   if (!exhaustive) throw new Error("payer history too long to prove the payment never landed");
-  return expired ? "expired" : { coveredThrough };
+  return { status: expired ? "expired" : "pending", slot, coveredThrough };
 }

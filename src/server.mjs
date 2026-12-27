@@ -47,7 +47,7 @@ import {
   IDEMPOTENCY_TTL_MS, IDEMPOTENCY_MAX_REPLAYS,
   recordSettlement, lookupRecovery,
   reserveRecovery, releaseRecovery, paymentInUse, recoveryTerms, recheckUnresolved, setRecoveredListener,
-  evidenceBundle, requestHash, expiredRecoveryInfo,
+  evidenceBundle, requestHash, expiredRecoveryInfo, alreadyPaid,
   validateIdempotencyKey,
   reconciliationState, reconcileStagedEntry, reconcileStagedOnStartup,
   setRecoveryPaymentChecker, recoveryStoreHealth,
@@ -119,7 +119,9 @@ import { installConsoleRedaction, logInfo, logWarn, logError } from "./log.mjs";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { rateLimitSubject } from "./rate-limit.mjs";
 import { openContactDesk, ContactError } from "./contact.mjs";
-import { checkSolanaPayment, solanaPaymentRef, solanaRpcUrl } from "./solana-payment.mjs";
+import { findSolanaPayment, solanaPaymentRef, solanaRpcUrl } from "./solana-payment.mjs";
+import { readAuthorization, publicLogReaders } from "./evm-payment.mjs";
+import { paymentToCheck, describePayment, PaymentStatusError } from "./payment-status.mjs";
 
 // Install before any startup/config log can run. This also wraps direct
 // console.* calls made by dependencies or future code.
@@ -245,6 +247,13 @@ const DEPTH_PRICE = process.env.DEPTH_PRICE || PRICE_DEFAULTS.depth;
 const ASSURE_PRICE = process.env.ASSURE_PRICE || PRICE_DEFAULTS.assure;
 // Contract watch: one payment covers one contract for WATCH_DAYS.
 const WATCH_PRICE = process.env.WATCH_PRICE || PRICE_DEFAULTS.watch;
+// "Is it safe to pay again?" for one x402 payment. Without a price here the
+// route does not exist: not served, not in any 402, not in the API description.
+const PAYMENT_STATUS_PRICE = String(process.env.PAYMENT_STATUS_PRICE || "").trim();
+if (PAYMENT_STATUS_PRICE && !/^\$\d+(\.\d{1,6})?$/.test(PAYMENT_STATUS_PRICE)) {
+  logError("REFUSING TO START: PAYMENT_STATUS_PRICE must look like $0.01");
+  process.exit(1);
+}
 // One full token report bought on the website (/token/pay) with a browser wallet.
 const TOKEN_REPORT_PRICE = WEB_REPORT_PRICE;
 
@@ -660,6 +669,7 @@ app.use((req, res, next) => {
           replays: hit.replays,
           ttlMinutes: IDEMPOTENCY_TTL_MS / 60000,
           maxReplays: IDEMPOTENCY_MAX_REPLAYS,
+          settlement: hit.settlement,
         },
       });
     }
@@ -780,9 +790,10 @@ app.use((req, res, next) => {
         return end.apply(this, args);
       };
     }
-    // Post-window typed signal: expired verdicts leave a tombstone; a retry
-    // now re-measures with the paywall re-armed (no free measures), and the
-    // response below will carry recovery.remeasured instead of being silent.
+    // Typed signal: an answer that can no longer be replayed leaves a tombstone.
+    // The paywall is re-armed (no free measures), its 402 says "already paid"
+    // (alreadyPaidNotice), and an answer bought again carries
+    // recovery.remeasured instead of being silent.
     req.expiredRecovery = expiredRecoveryInfo(key);
     req.idempotencyKey = key;
     req.recoveryRequestHash = rh;
@@ -872,6 +883,7 @@ export function paymentRefFromRequest(req, core) {
       payer,
       nonce,
       validBefore: Number.isFinite(validBefore) ? validBefore : null,
+      observedAt: Date.now(),
       network: NETWORKS.evm,
       proofHash,
       envHash,
@@ -881,47 +893,56 @@ export function paymentRefFromRequest(req, core) {
   }
 }
 
-// EIP-3009 reconciliation: the token contract itself is the ground truth for
-// "did this payment settle". USDC (the settlement asset on every route) exposes
-// authorizationState(authorizer, nonce) as a free view call. The readiness
-// client is reused: short timeout, no retries, no new dependency.
-const EIP3009_AUTHORIZATION_STATE_ABI = [{
-  name: "authorizationState",
-  type: "function",
-  stateMutability: "view",
-  inputs: [
-    { name: "authorizer", type: "address" },
-    { name: "nonce", type: "bytes32" },
-  ],
-  outputs: [{ name: "used", type: "bool" }],
-}];
+// What the payment chain says about one payment: { status, transaction?, ... }.
+// Always the server's own rail, on both chains: that is the only one the paywall
+// accepts. (Records written before this rule carry the analysed chain in
+// ref.chainId, which must not be asked.) Solana: payer signature + blockhash
+// expiry (solana-payment.mjs). EVM: the token contract itself (evm-payment.mjs).
+// The readiness client is reused: short timeout, no retries.
+function readPayment(ref) {
+  if (ref?.rail === "svm") return findSolanaPayment(ref, { rpcUrl: solanaRpcUrl(NETWORKS.svm) });
+  return readAuthorization(readinessClientFor(EVM_RAIL_CHAIN_ID), {
+    token: RAIL.evmAsset, payer: ref.payer, nonce: ref.nonce, validBefore: ref.validBefore,
+    // Where the search for its event starts. Ten minutes early, for a wrong clock.
+    sinceSeconds: Number.isFinite(ref.observedAt) ? Math.floor(ref.observedAt / 1000) - 600 : null,
+  }, { logReaders: publicLogReaders(EVM_RAIL_CHAIN_ID) });
+}
 setRecoveryPaymentChecker(async (ref) => {
-  // Solana: payer signature + blockhash expiry (solana-payment.mjs). Only the
-  // server's own SVM rail is ever accepted, so its network picks the RPC.
-  if (ref?.rail === "svm") {
-    return checkSolanaPayment(ref, { rpcUrl: solanaRpcUrl(NETWORKS.svm) });
-  }
-  // EVM: likewise always the server's own rail. Records written before this
-  // rule carry the analysed chain in ref.chainId, which must not be asked.
-  const { payer, nonce } = ref;
-  const client = readinessClientFor(EVM_RAIL_CHAIN_ID);
-  // Both facts come from one block. The token refuses the authorization once
-  // block.timestamp reaches validBefore, so "unused" at such a block is proof it
-  // can never settle. Our own clock, or an older block, proves nothing.
-  const block = await client.getBlock({ blockTag: "latest" });
-  const used = await client.readContract({
-    address: RAIL.evmAsset,
-    abi: EIP3009_AUTHORIZATION_STATE_ABI,
-    functionName: "authorizationState",
-    args: [payer, nonce],
-    blockNumber: block.number,
-  });
-  if (used) return true;
-  const validBefore = Number(ref.validBefore);
-  return validBefore > 0 && Number(block.timestamp) >= validBefore
-    ? "expired"
-    : { coveredThrough: Number(block.timestamp) * 1000 };
+  const { status, transaction = null, coveredThrough } = await readPayment(ref);
+  if (status === "paid") return { settled: true, transaction };
+  // Cancelled, failed or out of time: it moved no money and never will.
+  return status === "pending" ? { coveredThrough } : "expired";
 });
+
+const ALREADY_PAID_TEXT = {
+  window_expired: `its answer could be collected again for ${IDEMPOTENCY_TTL_MS / 60000} minutes and that time is over`,
+  replays_used: `its answer was already sent again ${IDEMPOTENCY_MAX_REPLAYS} times`,
+};
+// The 402 a buyer gets for something it already bought. The status, the price
+// and the terms stay as they are; the notice is added to the body and, for
+// clients that read only the PAYMENT-REQUIRED header, there too. It sits beside
+// `info` because the SDK compares an echoed `info` with what was offered.
+function withAlreadyPaid(req, res, body) {
+  const paid = alreadyPaid({
+    key: req.idempotencyKey, requestHash: req.recoveryRequestHash, ref: paymentRefFromRequest(req, {}),
+  });
+  if (!paid) return body;
+  const by = paid.transaction ? ` (transaction ${paid.transaction})` : "";
+  const message = paid.reason === "payment_already_used"
+    ? `This payment was already used for another call${by}. It was not charged again. Do not sign a new payment to get that answer: retry with the idempotency key of that call. Sign again only to buy a new answer.`
+    : `This call was already paid${by}; ${ALREADY_PAID_TEXT[paid.reason]}. Do not sign again unless you want to buy a new answer.`;
+  const raw = res.getHeader("PAYMENT-REQUIRED");
+  if (typeof raw === "string") {
+    const challenge = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
+    challenge.error = message;
+    challenge.extensions = {
+      ...challenge.extensions,
+      recovery: { ...challenge.extensions?.recovery, alreadyPaid: paid },
+    };
+    res.setHeader("PAYMENT-REQUIRED", Buffer.from(JSON.stringify(challenge)).toString("base64"));
+  }
+  return { ...body, code: "already_paid", message, alreadyPaid: paid };
+}
 
 // Ed25519 signer for paid answers (VERIFY402_SIGNING_KEY, else an ephemeral key).
 const signer = createSigner();
@@ -967,7 +988,8 @@ function emitPaid(req, res, core) {
       remeasured: true,
       previousResponseHash: req.expiredRecovery.previousResponseHash,
       expiredAt: req.expiredRecovery.expiredAt,
-      note: "an earlier settlement of this operation existed but its replay window expired; this is a fresh measurement charged normally",
+      reason: req.expiredRecovery.reason,
+      note: `an earlier settlement of this operation existed but its ${req.expiredRecovery.reason === "replays_used" ? "replays were used up" : "replay window expired"}; this is a fresh measurement charged normally`,
     };
   }
   if (req.idempotencyKey) {
@@ -1254,6 +1276,21 @@ app.use((req, res, next) => {
   }
 });
 
+// A payment we cannot look up is refused BEFORE the payment wall. Same parser as
+// the handler. An empty body still gets the 402, for discovery probes.
+if (PAYMENT_STATUS_PRICE) app.use((req, res, next) => {
+  if (req.method !== "POST" || req.path.replace(/\/+$/, "") !== "/payment/status") return next();
+  const body = req.body || {};
+  if (!Object.keys(body).length) return next();
+  try {
+    paymentToCheck(body, RAIL);
+    return next();
+  } catch (e) {
+    if (e instanceof PaymentStatusError) return badRequest(req, res, e.code, e.message);
+    return next(e);
+  }
+});
+
 // ── Pay by stablecoin transfer (any listed chain and coin) ─────────────────
 // A paid quote (X-Payment-Quote header) stands in for the x402 payment on the
 // routes below. /watch is left out: it switches on from its x402 settlement.
@@ -1326,6 +1363,10 @@ if (!BYPASS_PAYMENT) app.use((req, res, next) => {
         requestId: req.requestId,
         ...honestFailure(req.path, null),
       });
+    }
+    if (!passed && res.statusCode === 402) {
+      // Only a notice: if it cannot be made, the plain 402 still goes out.
+      try { body = withAlreadyPaid(req, res, body); } catch (e) { logError("[recovery] already-paid notice failed", e); }
     }
     return json.call(this, body);
   };
@@ -1612,6 +1653,37 @@ const X402_WALL = BYPASS_PAYMENT ? null : (
           }),
         },
       },
+      ...(PAYMENT_STATUS_PRICE ? { "POST /payment/status": {
+        accepts: accepts(PAYMENT_STATUS_PRICE),
+        iconUrl: "https://vex402.online/logo-400.png",
+        description:
+          "Is it safe to pay again? Send an x402 USDC payment whose answer you lost, to any seller, on Base or Solana. Reads the payment chain and answers paid (with the transaction), can_still_be_paid, or never_paid. Not charged when the chain cannot prove one of them.",
+        mimeType: "application/json",
+        extensions: {
+          ...declareDiscoveryExtension({
+            method: "POST",
+            bodyType: "json",
+            input: { network: NETWORKS.evm, payer: "0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b", nonce: `0x${"12".repeat(32)}`, validBefore: 1700000000 },
+            output: {
+              example: {
+                ok: true, spec: "verify402/payment-status@1", status: "never_paid", safeToPayAgain: true, reason: "expired",
+                advice: "This payment moved no money and never can. It is safe to sign a new one.", transaction: null,
+              },
+            },
+            inputSchema: {
+              properties: {
+                payment: { type: "string", description: "The PAYMENT-SIGNATURE value you sent (base64). Or give the fields below" },
+                network: { type: "string", description: `The chain the payment was signed for: ${NETWORKS.evm} or ${NETWORKS.svm}` },
+                payer: { type: "string", description: "Base: the 0x address that signed" },
+                nonce: { type: "string", description: "Base: the authorization nonce (32 bytes, 0x)" },
+                validBefore: { type: "integer", description: "Base: the deadline you signed (unix seconds)" },
+                transaction: { type: "string", description: "Solana: the signed transaction (base64)" },
+                signedAt: { type: "string", description: "Solana: when it was signed (ISO time or unix seconds)" },
+              },
+            },
+          }),
+        },
+      } } : {}),
       "POST /quotecheck": {
         accepts: accepts(QUOTECHECK_PRICE),
         iconUrl: "https://vex402.online/logo-400.png",
@@ -3695,7 +3767,8 @@ app.get("/info", (_req, res) => {
       identity: "The original idempotency key is the only replay credential. The service does NOT derive a payer identity from x-payment, payment-signature, or authorization.from. The settled record stores the facilitator-confirmed payer as verified_payer for audit only.",
       noCompanionAlias: "There is no content-hash companion alias. A public content hash would turn a known body into a free read, and a token returned only in the original response cannot help a lost-response retry. The caller's secret key is the only credential that survives.",
       requestBinding: "The key is bound to the canonical request body; reusing it for a different operation returns 409 recovery_conflict before payment.",
-      afterWindow: "expired verdicts leave a tombstone holding the previous responseHash for 6 hours; a retry re-measures with the paywall re-armed and the response carries recovery.remeasured + previousResponseHash so agents can branch instead of guessing",
+      replay: "a replayed answer names the payment that bought it in recovery.settlement { transaction, network }",
+      afterWindow: "for 6 hours after the replay window or the replays run out, the 402 says the call was already paid (alreadyPaid: reason, transaction, paidAt, previousResponseHash; also in PAYMENT-REQUIRED at extensions.recovery.alreadyPaid) before anything is signed; paying again re-measures and the response carries recovery.remeasured + previousResponseHash. A payment already used for another call gets the same notice, without that call's key or answer hash",
       delegatedSpend: "the caps here are client-side for the signer that constructs the payment; spend through wallets delegated to OTHER agents is outside this contract and governed by the delegating owner's own controls",
       warn: "The key is the caller's secret: whoever presents it can replay the verdict for free until the TTL/replay cap. Do not log it publicly. A leaked key cannot be revoked; use a new key for the next operation.",
       doesNotGuarantee: recoveryDoesNotGuarantee(),
@@ -3745,6 +3818,24 @@ app.post("/preflight/paid", preflightConcurrency, async (req, res) => {
     recordPreflight({ req, result: null, status, ms: Date.now() - started, code });
     if (status < 500) return paidFail(req, res, status, code, e.message);
     return paidFail(req, res, 503, "preflight_unavailable", "the chain could not be read, so no receipt was issued; the gate must fail closed", { log: e });
+  }
+});
+
+if (PAYMENT_STATUS_PRICE) app.post("/payment/status", async (req, res) => {
+  const started = Date.now();
+  let payment;
+  try {
+    payment = paymentToCheck(req.body || {}, RAIL);
+  } catch (e) {
+    if (e instanceof PaymentStatusError) return badRequest(req, res, e.code, e.message);
+    throw e;
+  }
+  try {
+    return emitPaid(req, res, { ...describePayment(payment, await readPayment(payment)), elapsedMs: Date.now() - started });
+  } catch (e) {
+    return paidFail(req, res, 503, "payment_unproven",
+      "the payment chain could not prove what happened to this payment, so there is no answer and no charge. Do not pay again yet; try this check again in a minute",
+      { log: e });
   }
 });
 

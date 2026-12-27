@@ -155,9 +155,14 @@ export function initRecoveryStore(path) {
         key           TEXT PRIMARY KEY,
         response_hash TEXT NOT NULL,
         settled_at    INTEGER NOT NULL,
-        expired_at    INTEGER NOT NULL
+        expired_at    INTEGER NOT NULL,
+        detail        TEXT
       );
     `);
+    // Databases made before `detail` existed. An older server ignores the column.
+    if (!db.prepare("PRAGMA table_info(recovery_tombstone)").all().some((c) => c.name === "detail")) {
+      db.exec("ALTER TABLE recovery_tombstone ADD COLUMN detail TEXT");
+    }
     const qc = db.prepare("PRAGMA quick_check").get();
     if (!qc || qc.quick_check !== "ok") {
       throw new Error(`sqlite integrity check failed: ${qc ? qc.quick_check : "no result"}`);
@@ -192,8 +197,10 @@ export function loadRecoveryFromDb() {
       aliases.set(row.operation_id, list);
     }
     const tombstones = new Map();
-    for (const row of db.prepare("SELECT key, response_hash, settled_at, expired_at FROM recovery_tombstone").all()) {
-      tombstones.set(row.key, { responseHash: row.response_hash, settledAt: row.settled_at, expiredAt: row.expired_at });
+    for (const row of db.prepare("SELECT key, response_hash, settled_at, expired_at, detail FROM recovery_tombstone").all()) {
+      let detail = {};
+      try { detail = JSON.parse(row.detail ?? "{}") ?? {}; } catch { /* the dates and hash still count */ }
+      tombstones.set(row.key, { ...detail, responseHash: row.response_hash, settledAt: row.settled_at, expiredAt: row.expired_at });
     }
     return { entries, aliases, tombstones };
   } catch (e) {
@@ -271,12 +278,13 @@ export function evictEntry(operationId) {
 }
 
 export function tombstoneSet(key, tombstone) {
+  const { responseHash, settledAt, expiredAt, ...detail } = tombstone;
   return bestEffort(() => {
     crashPoint("tombstone:before");
     db.prepare(
-      `INSERT INTO recovery_tombstone (key, response_hash, settled_at, expired_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT(key) DO UPDATE SET response_hash=excluded.response_hash, settled_at=excluded.settled_at, expired_at=excluded.expired_at`,
-    ).run(key, tombstone.responseHash, tombstone.settledAt, tombstone.expiredAt);
+      `INSERT INTO recovery_tombstone (key, response_hash, settled_at, expired_at, detail) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET response_hash=excluded.response_hash, settled_at=excluded.settled_at, expired_at=excluded.expired_at, detail=excluded.detail`,
+    ).run(key, responseHash, settledAt, expiredAt, JSON.stringify(detail));
     crashPoint("tombstone:after");
   });
 }

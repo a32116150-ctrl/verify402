@@ -121,15 +121,18 @@ export function validateIdempotencyKey(raw) {
   }
   return { ok: true, key };
 }
-// After the replay window closes, the expired verdict is kept as a tombstone
-// for this long. A retry within the tombstone window still re-measures (the
-// paywall re-arms — anything else would be a free-measure loophole), but the
-// new response carries a typed `recovery.remeasured` signal instead of
-// silently pretending nothing happened. Feedback: prismdeadlines, Oct 2026.
+// Once an answer can no longer be replayed (window over, or replays used), a
+// tombstone is kept for this long: which payment bought it, and its hash. The
+// paywall re-arms (anything else would be a free-measure loophole), but the 402
+// says "already paid" before anything is signed (alreadyPaid), and an answer
+// bought again carries a typed `recovery.remeasured` signal.
+// Feedback: prismdeadlines, Oct 2026; x402 #4774, Dec 2026.
 export const IDEMPOTENCY_REMEASURE_MS = 6 * 60 * 60 * 1000;  // 6 hours
 
 const settled = new Map();    // key -> entry (shared between aliases; settled flag gates replayability)
-const tombstones = new Map(); // key -> { responseHash, settledAt, expiredAt }
+// key -> { responseHash, settledAt, expiredAt, reason, requestHash, settlement, payment }
+const tombstones = new Map();
+const MAX_TOMBSTONES = 4000;
 
 // ------------------------------------------------------------- durability --
 // When RECOVERY_DB_PATH is set, the maps above are write-through backed by a
@@ -360,14 +363,20 @@ export function recordSettlement(key, payload, _companionKey = null, {
     for (const k of settled.keys()) {
       const oe = settled.get(k);
       if (oe && entryCanExpire(oe)) {
-        for (const a of oe.aliases) if (settled.get(a) === oe) settled.delete(a);
-        evictEntry(oe.operationId);
+        if (oe.settled) {
+          retire(oe, "window_expired");
+        } else {
+          for (const a of oe.aliases) if (settled.get(a) === oe) settled.delete(a);
+          evictEntry(oe.operationId);
+        }
         break;
       }
     }
   }
   for (const k of entry.aliases) {
-    tombstones.delete(k); // a fresh settlement re-opens the window
+    // A fresh settlement re-opens the window. Until it has settled, the
+    // earlier payment is still the last one that bought an answer.
+    if (settledNow) forgetTombstone(k);
     inFlight.delete(k);
     settled.set(k, entry);
   }
@@ -378,11 +387,77 @@ export function recordSettlement(key, payload, _companionKey = null, {
 // answer: without this, the same proof sent at once under two keys leaves a
 // second record that the chain would later report as paid.
 export function paymentInUse(ref) {
-  if (!ref) return false;
-  return uniqueEntries().some(({ paymentRef: r }) => r && (
-    (ref.nonce && r.nonce && String(r.nonce).toLowerCase() === String(ref.nonce).toLowerCase()
-      && String(r.payer).toLowerCase() === String(ref.payer).toLowerCase())
-    || (ref.txHash && r.txHash === ref.txHash)));
+  return uniqueEntries().some((e) => samePayment(ref, e.paymentRef));
+}
+
+function samePayment(a, b) {
+  if (!a || !b) return false;
+  return Boolean((a.nonce && b.nonce && String(b.nonce).toLowerCase() === String(a.nonce).toLowerCase()
+      && String(b.payer).toLowerCase() === String(a.payer).toLowerCase())
+    || (a.txHash && b.txHash === a.txHash));
+}
+
+const settlementOf = (entry) => ({
+  transaction: entry.settlement?.transaction ?? null,
+  network: entry.settlement?.network ?? null,
+});
+
+// A settled answer that can no longer be replayed. The tombstone is written
+// first: a crash in between leaves both, never neither.
+function retire(entry, reason) {
+  const t = nowFn();
+  for (const [key, old] of tombstones) if (t - old.expiredAt > IDEMPOTENCY_REMEASURE_MS) forgetTombstone(key);
+  const { nonce, payer, txHash } = entry.paymentRef ?? {};
+  for (const key of entry.aliases) {
+    if (settled.get(key) === entry) settled.delete(key);
+    while (tombstones.size >= MAX_TOMBSTONES) forgetTombstone(tombstones.keys().next().value);
+    const tombstone = {
+      responseHash: entry.responseHash, settledAt: entry.settledAt, expiredAt: t,
+      reason, requestHash: entry.requestHash ?? null, settlement: settlementOf(entry),
+      payment: nonce || txHash ? { nonce, payer, txHash } : null,
+    };
+    tombstones.set(key, tombstone);
+    storeTombstoneSet(key, tombstone);
+  }
+  evictEntry(entry.operationId);
+}
+
+function forgetTombstone(key) {
+  if (tombstones.delete(key)) storeTombstoneDelete(key);
+}
+
+function liveTombstone(key) {
+  const t = tombstones.get(key);
+  if (!t) return null;
+  if (nowFn() - t.expiredAt <= IDEMPOTENCY_REMEASURE_MS) return t;
+  forgetTombstone(key);
+  return null;
+}
+
+// Was this call, or this exact payment, already paid for? Asked only when a 402
+// is about to go out, so a buyer reads it before signing again. By key: the
+// caller holds the secret, so it also gets the hash of its answer. By payment:
+// anyone can present a proof, so only what the chain already shows is said.
+export function alreadyPaid({ key = null, requestHash: operationRequestHash = null, ref = null } = {}) {
+  const describe = (reason, settledAt, settlement, extra = {}) => ({
+    reason,
+    transaction: settlement?.transaction ?? null,
+    network: settlement?.network ?? null,
+    paidAt: settledAt ? new Date(settledAt).toISOString() : null,
+    ...extra,
+  });
+  const own = key ? liveTombstone(key) : null;
+  if (own && (!own.requestHash || !operationRequestHash || own.requestHash === operationRequestHash)) {
+    return describe(own.reason ?? "window_expired", own.settledAt, own.settlement, { previousResponseHash: own.responseHash });
+  }
+  if (!ref) return null;
+  const entry = uniqueEntries().find((e) => e.settled && samePayment(ref, e.paymentRef));
+  if (entry) return describe("payment_already_used", entry.settledAt, entry.settlement);
+  for (const k of [...tombstones.keys()]) {
+    const t = liveTombstone(k);
+    if (t && samePayment(ref, t.payment)) return describe("payment_already_used", t.settledAt, t.settlement);
+  }
+  return null;
 }
 
 // Promote a staged record to settled. Called from the x402 `onAfterSettle`
@@ -444,7 +519,7 @@ export function promoteSettlement(body, settlement) {
     network: settlement.network ?? null,
     payer: settlement.payer ?? null,
   };
-  for (const a of e.aliases) tombstones.delete(a);
+  for (const a of e.aliases) forgetTombstone(a);
   // Mirror to the durable store (best-effort): if this write fails, the row
   // stays 'staged' on disk, so a restart answers pending — fail closed, never
   // double-chargeable — and the unhealthy flag 503s paid routes meanwhile.
@@ -649,39 +724,32 @@ export function replayFor(key) {
     if (!entry.settled) return null;
   }
   if (nowFn() - entry.settledAt > IDEMPOTENCY_TTL_MS) {
-    for (const a of entry.aliases) {
-      if (settled.get(a) === entry) settled.delete(a);
-      if (settled.size + tombstones.size < 4000) {
-        const t = { responseHash: entry.responseHash, settledAt: entry.settledAt, expiredAt: nowFn() };
-        tombstones.set(a, t);
-        storeTombstoneSet(a, t);
-      }
-    }
-    evictEntry(entry.operationId);
+    retire(entry, "window_expired");
     return null;
   }
   if (entry.replays >= IDEMPOTENCY_MAX_REPLAYS) {
-    for (const a of entry.aliases) if (settled.get(a) === entry) settled.delete(a);
-    evictEntry(entry.operationId);
+    retire(entry, "replays_used");
     return null;
   }
   entry.replays += 1;
   updateEntry(entry.operationId, entry); // durable replay counter
-  return { payload: entry.payload, responseHash: entry.responseHash, replays: entry.replays };
+  return {
+    payload: entry.payload, responseHash: entry.responseHash, replays: entry.replays,
+    settlement: settlementOf(entry), // the payment that bought this answer
+  };
 }
 
-// Typed post-window signal: if this key has a tombstone (verdict existed,
-// replay window expired) we give the caller what it lost — the response hash —
+// Typed signal: if this key has a tombstone (verdict existed, window expired or
+// replays used) we give the caller what it lost — the response hash —
 // so the next remeasure can be flagged instead of silent. Tombstones expire.
 export function expiredRecoveryInfo(key) {
-  const t = tombstones.get(key);
+  const t = liveTombstone(key);
   if (!t) return null;
-  if (nowFn() - t.expiredAt > IDEMPOTENCY_REMEASURE_MS) {
-    tombstones.delete(key);
-    storeTombstoneDelete(key); // durable mirror; a failed delete is benign (typed signal reappears after reload)
-    return null;
-  }
-  return { previousResponseHash: t.responseHash, expiredAt: new Date(t.expiredAt).toISOString() };
+  return {
+    previousResponseHash: t.responseHash,
+    expiredAt: new Date(t.expiredAt).toISOString(),
+    reason: t.reason ?? "window_expired",
+  };
 }
 
 // ------------------------------------------------- payment reconciliation --
@@ -689,7 +757,8 @@ export function expiredRecoveryInfo(key) {
 // "charge again". The codebase's available ground truth is the token contract
 // itself: x402 v2 "exact" on EVM settles via EIP-3009 transferWithAuthorization,
 // and the USDC contract exposes `authorizationState(authorizer, nonce)` — a
-// free view call. Consumed => the payment moved (promote to settled); not
+// free view call. Consumed => paid (promote to settled) or cancelled by the
+// payer (never settles); the token's own event tells which (evm-payment.mjs). Not
 // consumed at a block whose own timestamp has reached validBefore => the
 // authorization can never settle now (definitively safe to expire). Otherwise
 // the outcome is genuinely unknown and the record stays pending. This server's
@@ -700,8 +769,8 @@ export function expiredRecoveryInfo(key) {
 //
 // The checker is injected (server.mjs wires the viem public client); tests
 // inject a stub. It receives the paymentRef recorded at stage time and
-// resolves true (settled), "expired" (the rail proved it can never settle) or
-// { coveredThrough } (not settled up to that chain time), or rejects when the check cannot be made.
+// resolves true or { settled: true, transaction } (settled), "expired" (the
+// rail proved it can never settle) or { coveredThrough } (not settled up to that chain time), or rejects when the check cannot be made.
 let paymentChecker = null;
 export function setRecoveryPaymentChecker(fn) {
   paymentChecker = fn;
@@ -881,9 +950,9 @@ function findStagedEntry(operationId) {
 
 // Promote a staged entry using on-chain evidence (no facilitator result
 // exists — the settle hook was lost). The evidence is recorded in
-// `settlement.reconciled`; transaction stays null because no receipt hash is
-// available from a view call. replayable exactly like a hook-promoted entry.
-function promoteReconciled(entry, ref) {
+// `settlement.reconciled`, with the transaction when the chain named it;
+// replayable exactly like a hook-promoted entry.
+function promoteReconciled(entry, ref, transaction) {
   const t = nowFn();
   entry.settled = true;
   entry.state = "settled";
@@ -892,13 +961,13 @@ function promoteReconciled(entry, ref) {
   entry.identity = entry.verified_payer ? "settlement_payer" : "settlement_only";
   entry.settleOutcome = "success";
   entry.settlement = {
-    transaction: null,
+    transaction,
     network: ref.network ?? null,
     payer: ref.payer ?? null,
-    reconciled: "eip3009_authorizationState",
-    note: "promoted after restart: the token contract reports this payment's authorization was consumed",
+    reconciled: ref.rail === "svm" ? "solana_transaction" : "eip3009_authorizationState",
+    note: "promoted without the facilitator's answer: the payment chain shows this payment went through",
   };
-  for (const a of entry.aliases) tombstones.delete(a);
+  for (const a of entry.aliases) forgetTombstone(a);
   promoteEntry(entry.operationId, entry);
   notifyRecovered(entry);
 }
@@ -976,8 +1045,8 @@ export async function reconcileStagedEntry(operationId) {
     reconcileFailures.delete(operationId);
     reconcileAttempts.delete(operationId);
     reconcileFirstFailure.delete(operationId);
-    if (answer === true) {
-      promoteReconciled(entry, ref);
+    if (answer === true || answer?.settled === true) {
+      promoteReconciled(entry, ref, answer.transaction ?? null);
       return "settled";
     }
     if (answer === "expired") {

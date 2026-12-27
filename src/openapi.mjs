@@ -10,6 +10,7 @@ import { DEFAULT_TTL_SECONDS, MAX_TTL_SECONDS, MIN_TTL_SECONDS, RECEIPT_SPEC } f
 import { DEFAULT_SIZE } from "./config.mjs";
 import { RELEASE_VERSION } from "./version.mjs";
 import { buildPreflightRequestExample, DEMO_BASE_URL, paymentRail } from "./payment-mode.mjs";
+import { paymentStatusPrice } from "./payment-status.mjs";
 import {
   HEALTH_OK_KEYS,
   READY_OK_KEYS,
@@ -46,11 +47,18 @@ const OUTPUT_SCHEMA = {
     },
     recovery: {
       type: "object",
-      description: "Present when a request re-measured after an earlier settlement expired.",
+      description: "On a replay: replayed, replays, and the original payment in settlement. When an answer is bought again after the first one could no longer be replayed: remeasured.",
       properties: {
+        replayed: { type: "boolean" },
+        settlement: {
+          type: ["object", "null"],
+          description: "The payment that bought this answer. transaction is null when it could not be named.",
+          properties: { transaction: { type: ["string", "null"] }, network: { type: ["string", "null"] } },
+        },
         remeasured: { type: "boolean" },
         previousResponseHash: { type: "string" },
         expiredAt: { type: "string" },
+        reason: { type: "string", enum: ["window_expired", "replays_used"] },
         note: { type: "string" },
       },
       additionalProperties: true,
@@ -81,6 +89,17 @@ function paymentRequiredSchema(rail) {
     properties: {
       x402Version: { type: "integer", example: 2 },
       error: { type: "string", example: "Payment Required" },
+      alreadyPaid: {
+        type: "object",
+        description: "Only when this call, or the payment you sent, was already paid: do not sign again unless you want a new answer. Also in the PAYMENT-REQUIRED header at extensions.recovery.alreadyPaid.",
+        properties: {
+          reason: { type: "string", enum: ["window_expired", "replays_used", "payment_already_used"] },
+          transaction: { type: ["string", "null"], description: "The payment that was made." },
+          network: { type: ["string", "null"] },
+          paidAt: { type: ["string", "null"], format: "date-time" },
+          previousResponseHash: { type: "string", description: "Only for the idempotency key that bought the answer." },
+        },
+      },
       accepts: {
         type: "array",
         items: {
@@ -957,6 +976,31 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
           exampleRequest: { kind: "transaction", chainId: 8453, from: "0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b", to: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", data: "0x", value: "0" },
         }),
       },
+      ...(paymentStatusPrice() ? { "/payment/status": {
+        post: paidOperation({
+          rail,
+          price: usd(paymentStatusPrice()),
+          operationId: "paymentStatus",
+          summary: "Is it safe to pay again? paid / can_still_be_paid / never_paid",
+          tag: "Truth",
+          guidance:
+            "For an x402 USDC payment, to any seller, whose answer was lost. Reads the payment chain (Base or Solana) and answers paid (with the transaction), can_still_be_paid (wait) or never_paid (safe to sign a new one). Send `payment` (the PAYMENT-SIGNATURE value), or on Base `network`, `payer`, `nonce` and `validBefore`, or on Solana `network`, `transaction` and `signedAt`. When the chain cannot prove one of the three it answers 503 payment_unproven and nothing is charged. It does not check whether the seller will deliver.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              payment: { type: ["string", "object"], description: "The PAYMENT-SIGNATURE value you sent, in base64 or as JSON." },
+              network: { type: "string", enum: [rail.evmNetwork, rail.svmNetwork], description: "The chain the payment was signed for. Required without `payment`." },
+              payer: { type: "string", description: "Base: the 0x address that signed." },
+              nonce: { type: "string", description: "Base: the 32-byte authorization nonce." },
+              validBefore: { type: "integer", description: "Base: the deadline you signed (unix seconds)." },
+              transaction: { type: "string", description: "Solana: the signed transaction (base64)." },
+              signedAt: { type: ["string", "integer"], description: "Solana, always required: when it was signed (ISO time or unix seconds)." },
+            },
+            additionalProperties: true,
+          },
+          exampleRequest: { network: rail.evmNetwork, payer: "0x9a48474B06554c25258B4bc3Def5A637cBF5AD4b", nonce: "0x<your 32-byte authorization nonce>", validBefore: 1700000000 },
+        }),
+      } } : {}),
       "/quotecheck": {
         post: paidOperation({
           rail,

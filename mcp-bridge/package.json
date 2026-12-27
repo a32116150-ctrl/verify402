@@ -18,12 +18,13 @@
     "NOTICE",
     "paid-call.mjs",
     "payment-policy.mjs",
+    "pending-store.mjs",
     "README.md",
     "x402-client.mjs"
   ],
   "scripts": {
     "start": "node index.mjs",
-    "test": "node --test test/payment-policy.test.mjs test/first-payment.test.mjs test/paid-call.test.mjs test/recovery-client.test.mjs test/bridge-client.test.mjs"
+    "test": "node --test test/payment-policy.test.mjs test/first-payment.test.mjs test/paid-call.test.mjs test/recovery-client.test.mjs test/pending-store.test.mjs test/bridge-client.test.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -6,6 +6,7 @@ import { IDEMPOTENCY_MAX_REPLAYS, IDEMPOTENCY_TTL_MS } from "./recovery.mjs";
 import { statePersistence, recoveryDoesNotGuarantee } from "./recovery-persistence.mjs";
 import { DEFAULT_TTL_SECONDS, MAX_TTL_SECONDS, MIN_TTL_SECONDS } from "./preflight.mjs";
 import { knownNetworks } from "./tokens.mjs";
+import { paymentStatusPrice } from "./payment-status.mjs";
 import { PUBLISHED_VERSION, RELEASE_STATUS, RELEASE_VERSION } from "./version.mjs";
 import {
   DEMO_NETWORK,
@@ -274,6 +275,7 @@ export function buildServiceManifest({
         assure: { route: "/assure", priceUsd: numPrice(prices.assure ?? PRICE_DEFAULTS.assure), atomicAmountUsdc: atomicUsdc(prices.assure ?? PRICE_DEFAULTS.assure) },
         watch: { route: "/watch", priceUsd: numPrice(prices.watch ?? PRICE_DEFAULTS.watch), atomicAmountUsdc: atomicUsdc(prices.watch ?? PRICE_DEFAULTS.watch), coversDays: 30 },
         preflightPaid: { route: "/preflight/paid", priceUsd: numPrice(PRICE_DEFAULTS.preflightPaid), atomicAmountUsdc: atomicUsdc(PRICE_DEFAULTS.preflightPaid) },
+        ...(paymentStatusPrice() ? { paymentStatus: { route: "/payment/status", priceUsd: numPrice(paymentStatusPrice()), atomicAmountUsdc: atomicUsdc(paymentStatusPrice()) } } : {}),
       },
       settlementHeaders: {
         paymentRequired: "WWW-Authenticate: x402",
