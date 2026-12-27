@@ -20,11 +20,6 @@ Payment recovery:
 - New, off until `PAYMENT_STATUS_PRICE` is set: `POST /payment/status` answers "is it
   safe to pay again?" for a USDC payment on Base or Solana.
 
-MCP package (not published):
-
-- A signed payment without a clear outcome is saved in `~/.verify402/pending`
-  (`PENDING_PAYMENTS_DIR`), so a restart continues it instead of paying again.
-
 Documentation:
 
 - OpenAPI, `/info`, the manifest and the README no longer say that every `503` is
@@ -124,6 +119,13 @@ Payment recovery:
   lags, is now "unreadable". Before, it could count as proof that a payment never
   landed.
 - The 402 names the canonical resource for any accepted spelling of a path.
+
+## 3.8.0 — 2026-12-27
+
+MCP package `verify402-mcp` (`mcp-bridge/`):
+
+- A signed payment without a clear outcome is saved in `~/.verify402/pending`
+  (`PENDING_PAYMENTS_DIR`), so a restart continues it instead of paying again.
 
 ## 3.7.2 — 2026-12-24
 
