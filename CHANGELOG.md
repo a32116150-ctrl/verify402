@@ -5,6 +5,9 @@ not imply a deploy or an npm publish.
 
 ## Unreleased
 
+- Added a read-only LCX Liberty DEX example at `/lcx`, featured in the site menu. It compares the original
+  unsigned swap with a copy whose recipient changed. The full preflight API is unchanged.
+
 Payment recovery:
 
 - After the 10-minute window, and now also after 3 replays, the `402` says that the

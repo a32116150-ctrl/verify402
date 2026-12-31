@@ -83,3 +83,10 @@ test("links into the docs still land on a section", () => {
   const docs = read("docs.html");
   for (const id of ["quickstart", "receipts", "preflight", "endpoints", "humans"]) assert.equal(docs.split(`id="${id}"`).length, 2, id);
 });
+
+test("shared menu features the LCX demo before the page groups", () => {
+  const html = withCanonical(read("checks.html"), "/checks");
+  const menu = html.split('<nav aria-label="Menu">')[1].split("</nav>")[0];
+  assert.match(menu, /^\s*<a href="\/lcx" class="lcx-link">/);
+  assert.match(menu, /lcx-liberty-dex\.svg.*LCX Liberty DEX demo/);
+});

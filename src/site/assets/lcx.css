@@ -1,0 +1,122 @@
+[hidden] { display:none !important }
+body { background:#f4f5f2; color:#121511; font-size:16px }
+.frame { width:min(1100px, 92%); margin:auto }
+.mast { background:var(--ink); color:white }
+.mast .frame, .partners, .lcx, .mast nav, .heading, .network, h2, .leg, .time, dl div, footer, .fold summary {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+.mast .frame { height:84px }
+.partners { gap:24px }
+.mast a { text-decoration:none }
+.mast nav { gap:32px; font-size:14px }
+.mast nav a:hover { color:var(--accent) }
+.lcx { font:700 22px var(--display); letter-spacing:-.04em }
+.lcx img { width:40px }
+.wordmark { width:130px; height:auto }
+.partners span { color:#a4a59f; font:300 24px var(--sans) }
+.intro { padding:clamp(32px,4vw,56px) 0 32px }
+h1 { text-wrap:balance; font-size:clamp(36px,4vw,56px); line-height:1.05 }
+.intro p { margin-top:14px; font-size:clamp(16px,1.45vw,19px); color:#474b47 }
+.spread { display:grid; grid-template-columns: 1fr 1.08fr; margin-bottom:26px }
+article { min-width:0; padding:28px clamp(22px,3vw,40px) 30px }
+.quote { display:flex; flex-direction:column; background:#101f40; color:white; border-top:4px solid #2b6bff }
+.verification { margin-top:0; background:white; border-top:4px solid var(--accent); box-shadow:inset 0 -1px #d9dbd5,inset -1px 0 #d9dbd5 }
+.heading { margin-bottom:24px; font-size:14px; font-weight:500; color:var(--muted) }
+h2 { color:var(--ink); font-size:21px; letter-spacing:-.035em; gap:10px }
+h2 img { width:32px; height:32px }
+.quote h2, .network { color:white }
+.network { gap:5px }
+.network img { width:19px; background:white; border-radius:4px }
+.leg { justify-content:flex-start; gap:8px }
+.leg img { width:50px; margin-left:-6px }
+small { font-size:13px; line-height:1.4; display:block; font-weight:500 }
+.quote small, dt, .time { color:#bfcde8 }
+.leg b { font:600 19px var(--display); letter-spacing:-.025em }
+.leg strong { margin-left:auto; font:600 clamp(28px,3.1vw,42px) var(--display); letter-spacing:-.04em }
+.direction { margin:3px 0 3px 10px; color:#95b8ff; font:500 22px var(--mono) }
+.quote dl { border-block:1px solid #ffffff35; margin:24px 0 18px; padding:14px 0 }
+dl div { flex-wrap:wrap; font-size:14px; gap:0 8px; padding:4px 0 }
+dd { font:500 13px var(--mono) }
+.time { margin-top:auto; font-variant-numeric:tabular-nums; font-size:14px; gap:20px }
+progress { flex:1; width:60px; border:none; height:4px; appearance:none; background:#34466a }
+progress::-webkit-progress-bar { background:#34466a }
+progress::-webkit-progress-value { background:#8cb6ff }
+progress::-moz-progress-bar { background:#8cb6ff }
+button, summary { cursor:pointer }
+button { font:600 15px var(--sans); background:var(--ink); color:white; border:0; padding:14px 18px }
+button:focus-visible { outline:3px solid #2869dd }
+.choices { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#efefec; padding:4px; border-radius:8px }
+.choices button { background:transparent; padding:12px 4px; color:#4f534d; border-radius:5px }
+.choices button:hover { background:#dfe1dc }
+.choices button[aria-pressed=true] { background:var(--ink); color:var(--accent) }
+.decision { display:flex; align-items:center; gap:24px; min-height:126px; padding:22px 0; line-height:1.4 }
+#verdict { font:800 clamp(44px,5vw,68px)/1 var(--display); letter-spacing:-.06em; color:#167040 }
+.stop #verdict, .stop #actual { color:#b31942 }
+.addresses { border-top:1px solid var(--line); padding-top:18px; display:grid; gap:14px }
+.addresses small { color:#565952; margin-bottom:3px }
+code, #router { font:500 clamp(12px,1.15vw,15px) var(--mono); overflow-wrap:anywhere }
+#actual { background:#e0f3e7; color:#11582e }
+.stop #actual { background:#ffecf0 }
+#notice:not(:empty) { padding:30px 0 }
+.fold { border-top:1px solid var(--line-strong) }
+.fold summary { justify-content:start; font:600 20px var(--display); letter-spacing:-.025em; padding:20px 0; list-style:none }
+.fold summary::-webkit-details-marker { display:none }
+.fold summary span { color:var(--muted); font:400 13px var(--mono); letter-spacing:0 }
+.fold summary::after { content:"+"; margin-left:auto; font:400 24px var(--mono) }
+.fold[open] summary::after { content:"−" }
+.inside { padding-bottom:22px; max-width:82ch }
+.inside p { margin:0 0 14px }
+.inside h3 { font-size:18px; margin:14px 0 }
+.inside dt { color:var(--muted) }
+.inside dd { overflow-wrap:anywhere; max-width:100% }
+.inside dl { margin-bottom:18px }
+#paths ol { margin:10px 0 20px 20px }
+#paths code { display:block; margin:4px 0 10px; font-size:13px }
+pre { margin:14px 0; padding:20px; overflow:auto; background:var(--ink); color:var(--paper) }
+pre code { font-size:14px; line-height:1.65 }
+footer { margin:0; border-top:1px solid var(--line-strong); padding:30px 0 50px; flex-wrap:wrap; font-size:14px }
+@media(max-width:970px){
+  .frame { width:min(92%,680px) }
+  .spread { grid-template-columns:1fr }
+  .mast nav { gap:14px }
+  .partners { gap:14px }
+  .quote dl { margin:14px 0; padding:8px 0 }
+  .decision { min-height:105px }
+  .leg strong { font-size:35px }
+  .heading { margin-bottom:16px }
+  article { padding:22px }
+  .addresses code { font-size:14px }
+}
+@media(max-width:720px){
+  .mast .frame { height:68px; justify-content:center }
+  .mast nav { display:none }
+  .lcx { font-size:18px; gap:8px }
+  .lcx img { width:32px }
+  .wordmark { width:104px }
+  .intro { padding:26px 0 20px }
+  .intro p { line-height:1.45; margin-top:10px }
+  .leg strong { font-size:clamp(22px,7.1vw,32px) }
+  .leg img { width:40px; margin-left:-5px }
+  .leg b { font-size:16px }
+  .direction { font-size:16px; margin:0 0 0 8px }
+  article { padding:18px 16px }
+  .heading { font-size:12px }
+  h2 { font-size:18px; gap:8px }
+  h2 img { width:26px; height:26px }
+  dl div, .time { font-size:13px }
+  dd { font-size:12px }
+  .choices button { font-size:14px }
+  .decision { gap:16px; font-size:15px; padding:16px 0 }
+  .addresses code { font-size:clamp(10px,3vw,14px) }
+  .fold summary { font-size:17px }
+  .fold summary span { font-size:11px }
+}
+@media(max-width:380px){
+  .partners { gap:10px }
+  .lcx { font-size:16px }
+  .wordmark { width:92px }
+  .leg small, dd { font-size:11px }
+  .choices button { font-size:13px }
+  .decision { gap:10px }
+  #verdict { font-size:36px }
+}

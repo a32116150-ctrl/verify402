@@ -601,6 +601,12 @@ select.try-input-sm { max-width: 220px; }
 .site-menu nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
 .site-menu nav a[aria-current="page"] { color: var(--accent); }
 .site-menu .menu-label { margin-bottom: 8px; padding-bottom: 12px; border-bottom: 1px solid rgba(239, 239, 236, .22); color: rgba(239, 239, 236, .68); font-size: 14px; font-weight: 600; }
+.site-menu nav a.lcx-link {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
+  background: #101f40; border-left: 3px solid #2b6bff; padding: 12px 16px;
+  margin-bottom: 16px; font-weight: 600;
+}
+.site-menu nav .lcx-link span { margin-left: auto; color: var(--accent); font-size: 22px; }
 .site-menu nav:focus-within { outline: 0; }
 @media (min-width: 1061px) {
   .site-menu .in-bar { display: none; }
@@ -654,7 +660,8 @@ body:has(.site-menu[open])::before { content: ""; position: fixed; inset: 0; z-i
     border-bottom: 1px solid rgba(239, 239, 236, .1);
     color: var(--accent);
   }
-  .site-menu .menu-group:first-child .menu-label { margin-top: 10px; }
+  .site-menu nav a.lcx-link { margin: 6px 0 0; }
+  .site-menu .menu-group:first-of-type .menu-label { margin-top: 10px; }
   .site-menu nav a {
     display: flex; align-items: center; min-height: 44px;
     padding: 10px 10px 10px 0; font-size: 16px; line-height: 1.25;

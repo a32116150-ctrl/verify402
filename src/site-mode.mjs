@@ -265,6 +265,7 @@ ${primary}
     <details class="site-menu">
       <summary><span class="menu-more">More pages</span><span class="menu-all">Menu</span></summary>
       <nav aria-label="Menu">
+        <a href="/lcx" class="lcx-link"><img src="/assets/logos/lcx-liberty-dex.svg" width="30" height="30" alt="">LCX Liberty DEX demo<span aria-hidden="true">→</span></a>
 ${menu}
       </nav>
     </details>

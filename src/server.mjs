@@ -15,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderSiteHtml, withAssetFingerprint, withCanonical, withSiteHeader } from "./site-mode.mjs";
+import { createExample } from "./swap-example.mjs";
 const LANDING_HTML = readFileSync(new URL("./landing.html", import.meta.url), "utf8");
 const NOT_FOUND_HTML = readFileSync(new URL("./site/404.html", import.meta.url), "utf8");
 const SITE_DIR = fileURLToPath(new URL("./site", import.meta.url));
@@ -1958,6 +1959,7 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/audit</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vex402.online/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/blog/three-ways-a-paid-x402-call-goes-wrong</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://vex402.online/lcx</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/blog/testing-lcx-liberty-dex-swaps</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vex402.online/blog/price-accuracy-vs-an-aggregator</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vex402.online/blog/x402-attack-shapes</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
@@ -3380,6 +3382,16 @@ const sendSitePage = (res, html, path) => {
   res.set("Cache-Control", "public, max-age=300");
   res.type("text/html").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));
 };
+const lcxExample = createExample("lcx");
+app.get("/lcx/example", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    res.json(await lcxExample());
+  } catch {
+    res.set("Retry-After", "30").status(503).json({ error: "example_unavailable" });
+  }
+});
+
 app.get("/aggregators", (_req, res) => {
   sendSitePage(res, renderIndexPage(aggregatorTemplate(), publicView(loadAggregators())), "/aggregators");
 });

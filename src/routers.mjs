@@ -198,3 +198,11 @@ export function bindQuote(quote, { to, decoded, value = null, nowMs, maxFloorGap
   }
   return { mismatches, problems, bound: mismatches.length === 0 };
 }
+
+// Only server-selected plug-ins can supply a worked example.
+export async function routerExample(id) {
+  await loadRouterPlugins();
+  const router = registry.get(id);
+  if (!router?.example) throw Error("Example unavailable");
+  return router.example();
+}

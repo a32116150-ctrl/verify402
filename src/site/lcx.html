@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check an LCX Liberty DEX swap on Base · verify402</title>
+<meta name="description" content="Try a live 100 USDC to WETH quote on Base. See how verify402 checks the unsigned swap and catches a changed recipient. No wallet required.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LCX Liberty DEX × verify402 | Check a swap before signing">
+<meta property="og:description" content="Try a live 100 USDC → WETH quote on Base. Compare the original swap with a simulated recipient change.">
+<meta property="og:url" content="https://vex402.online/lcx">
+<meta property="og:image" content="https://vex402.online/assets/lcx-share.png">
+<meta property="og:image:alt" content="LCX Liberty DEX and verify402. Check a swap before signing. 100 USDC to WETH on Base.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/lcx.css">
+<script defer src="/assets/lcx.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="frame">
+    <div class="partners">
+      <a href="https://dex.lcx.com/" class="lcx"><img src="/assets/logos/lcx-liberty-dex.svg" alt="">LCX Liberty DEX</a>
+      <span aria-hidden="true">×</span>
+      <a href="/"><img class="wordmark" src="/assets/brand/verify402-logo-on-dark.svg" alt="verify402"></a>
+    </div>
+    <nav><a href="#developers">API example</a><a href="https://dex.lcx.com/business">LCX ecosystem ↗</a></nav>
+  </div>
+</header>
+<main class="frame">
+  <div class="intro">
+    <h1>Check a swap before signing</h1>
+    <p>Change the recipient on a copy of this live LCX swap. No wallet or funds required.</p>
+  </div>
+
+  <div class="spread">
+    <article class="quote">
+      <div class="heading">
+        <h2><img src="/assets/logos/lcx-liberty-dex.svg" alt="">LCX Liberty DEX</h2>
+        <span class="network"><img src="/assets/logos/base.svg" alt="">Base</span>
+      </div>
+      <div class="pair">
+        <div class="leg">
+          <img src="/assets/logos/usdc.svg" alt="">
+          <div><small>You send</small><b>USDC</b></div>
+          <strong>100</strong>
+        </div>
+        <div class="direction" aria-hidden="true">↓</div>
+        <div class="leg">
+          <img src="/assets/logos/eth.svg" alt="">
+          <div><small>Quoted output</small><b>WETH</b></div>
+          <strong id="amount">—</strong>
+        </div>
+      </div>
+      <dl>
+        <div><dt>Minimum received</dt><dd><span id="minimum">—</span> WETH</dd></div>
+        <div><dt>Slippage tolerance</dt><dd>0.50%</dd></div>
+        <div><dt>Quote block</dt><dd><a id="block">—</a></dd></div>
+      </dl>
+      <div class="time">
+        <span id="timer">Requesting quote…</span>
+        <progress id="life" max="120" value="0" aria-label="Seconds left on this quote"></progress>
+      </div>
+    </article>
+
+    <article class="verification">
+      <div class="heading">
+        <h2><img src="/assets/brand/verify402-mark.svg" alt="">verify402</h2>
+        <span>Pre-signing check</span>
+      </div>
+      <div id="notice" role="status">Waiting for the unsigned swap from LCX…</div>
+      <noscript>Enable JavaScript to run the live example.</noscript>
+      <button id="refresh" hidden>Get fresh quote ↻</button>
+      <div id="comparison" hidden>
+        <div class="choices" role="group" aria-label="Transaction to check">
+          <button id="original" aria-pressed="true">Original swap</button>
+          <button id="changed" aria-pressed="false">Changed recipient</button>
+        </div>
+        <div id="result" aria-live="polite" aria-atomic="true">
+          <div class="decision">
+            <strong id="verdict"></strong>
+            <p id="reason"></p>
+          </div>
+          <div class="addresses">
+            <div><small>Expected recipient</small><code id="expected"></code></div>
+            <div><small id="actual-label">Recipient in unsigned swap</small><code id="actual"></code></div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+  <details class="fold" id="route" hidden>
+    <summary>Quote and unsigned transaction <span id="pathCount"></span></summary>
+    <div class="inside">
+      <h3>Route quoted by LCX</h3>
+      <div id="paths"></div>
+      <h3>Unsigned transaction</h3>
+      <dl class="facts">
+        <div><dt>Router on Base</dt><dd><a id="router"></a></dd></div>
+        <div><dt>Quoted output</dt><dd id="exact"></dd></div>
+        <div><dt>Minimum in transaction</dt><dd id="floor"></dd></div>
+      </dl>
+      <p>The swap stays unsigned. LCX supplies the pool list. verify402 compares the router and swap terms without decoding each pool hop.</p>
+    </div>
+  </details>
+  <details class="fold" id="scope">
+    <summary>What do GO and STOP mean?</summary>
+    <div class="inside">
+      <p><b>GO</b> means the unsigned call to the known Base router matches the quoted tokens, input and minimum output, and the WETH goes to the address we requested.</p>
+      <p><b>STOP</b> means the decoded recipient differs. The example changes only that address in a local copy. Both addresses are illustrative. LCX supplied the original transaction.</p>
+      <p>The check expires with the quote, after at most 120 seconds. It does not simulate execution, check price fairness or authorize signing.</p>
+    </div>
+  </details>
+  <details class="fold" id="developers">
+    <summary>Run the API example <span>Node.js</span></summary>
+    <div class="inside">
+      <p>Save this as <code>swap.mjs</code>. Set <code>LCX_API_KEY</code> on your server and run <code>node swap.mjs</code> with Node.js 22. <a href="https://dex.lcx.com/business">Get an LCX key ↗</a></p>
+      <p>One quote and one build supply both cases. The example makes two free <a href="/docs#preflight">preflight requests</a> against the daily allowance of 10. It never signs or broadcasts a transaction.</p>
+      <button id="copy">Copy example</button>
+      <pre tabindex="0"><code id="snippet">const key = process.env.LCX_API_KEY;
+if (!key) throw Error("Set LCX_API_KEY on the server");
+const recipient = "0x1111111111111111111111111111111111111111";
+
+async function post(url, body, headers = {}) {
+  const res = await fetch(url, {
+    method: "POST", redirect: "error",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw Error("HTTP " + res.status);
+  return res.json();
+}
+
+const lcx = "https://swap-api.lcx.com/v1/";
+const auth = { "X-API-Key": key };
+
+// 1. Quote 100 USDC on Base
+const { data: { quote } } = await post(lcx + "quote", {
+  chainId: 8453,
+  tokenIn: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  tokenOut: "0x4200000000000000000000000000000000000006",
+  amountIn: "100000000", slippageBps: 50
+}, auth);
+
+// 2. Build without signing
+const { data: { swap } } = await post(lcx + "build", {
+  quoteId: quote.quoteId, recipient
+}, auth);
+
+// 3. Change only the example recipient in a local copy.
+const parts = swap.data.split(recipient.slice(2));
+if (parts.length !== 2) throw Error("Cannot isolate recipient");
+const changed = { ...swap, data: parts.join("2".repeat(40)) };
+
+// 4. Compare both calls with the same quote and intended recipient.
+for (const transaction of [swap, changed]) {
+  const check = await post("https://vex402.online/preflight", {
+    kind: "transaction", transaction, quote
+  });
+  const decoded = check.decoded;
+  if (quote.stale || Date.now() >= quote.expiresAt * 1000 ||
+      !check.checked.includes("quote_binding") ||
+      !check.checked.includes("known_router") ||
+      !decoded?.recipient) throw Error("Cannot verify swap");
+  const match = decoded.recipient.toLowerCase() === recipient;
+  console.log("Recipient check", match ? "GO" : "STOP");
+  console.log("Full preflight", check.verdict, check.reasons);
+}</code></pre>
+      <p>Full preflight separately returns PASS, CAUTION or BLOCK. Expect CAUTION when simulation is skipped because this example supplies no payer. A matching recipient never overrides a preflight warning or block.</p>
+    </div>
+  </details>
+  <footer><a href="/blog/testing-lcx-liberty-dex-swaps">Our LCX testing notes ↗</a><a href="https://dex.lcx.com/business">LCX ecosystem ↗</a><a href="/docs#preflight">verify402 docs ↗</a></footer>
+</main>
+</body>
+</html>
