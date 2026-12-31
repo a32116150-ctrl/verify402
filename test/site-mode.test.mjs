@@ -90,3 +90,12 @@ test("shared menu features the LCX demo before the page groups", () => {
   assert.match(menu, /^\s*<a href="\/lcx" class="lcx-link">/);
   assert.match(menu, /lcx-liberty-dex\.svg.*LCX Liberty DEX demo/);
 });
+
+test("shared masthead has a direct LCX demo button", () => {
+  for (const [file, path] of [["checks.html", "/checks"], ["docs.html", "/docs"]]) {
+    const html = withCanonical(read(file), path);
+    const head = html.split('<header class="site-head">')[1].split("</header>")[0];
+    assert.match(head, /<a class="lcx-cta" href="\/lcx" aria-label="LCX Liberty DEX demo">/);
+    assert.match(head, /class="lcx-cta"[\s\S]*?lcx-liberty-dex\.svg[\s\S]*?<span>LCX demo<\/span>/);
+  }
+});

@@ -7,8 +7,9 @@ not imply a deploy or an npm publish.
 
 - Updated the site lockfile to ws 8.23.4 for the production dependency audit.
 
-- Added a read-only LCX Liberty DEX example at `/lcx`, featured in the site menu. It compares the original
-  unsigned swap with a copy whose recipient changed. The full preflight API is unchanged.
+- Added a read-only LCX Liberty DEX example at `/lcx`, featured in the site menu and with a direct
+  header button on every page. It compares the original unsigned swap with a copy whose recipient
+  changed. The full preflight API is unchanged.
 
 Payment recovery:
 

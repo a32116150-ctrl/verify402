@@ -531,6 +531,14 @@ select.try-input-sm { max-width: 220px; }
 .site-status .status-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
 .site-head .btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .site-head .btn:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.site-head .lcx-cta {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px;
+  background: #101f40; color: #fff; border: 1px solid #2b6bff; border-radius: 2px;
+  font: 600 14px/1 var(--sans); text-decoration: none; white-space: nowrap;
+  transition: background-color var(--t-hover) ease, border-color var(--t-hover) ease;
+}
+.site-head .lcx-cta:hover { background: #17336b; border-color: #6f9bff; }
+.site-head .lcx-cta img { width: 22px; height: 22px; flex: none; }
 /* Connect wallet: in the masthead on every page (src/site/assets/wallet.js). */
 .wallet-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 10px 14px;
@@ -619,12 +627,25 @@ body:has(.site-menu[open])::before { content: ""; position: fixed; inset: 0; z-i
 .site-head .site-status { display: none; }
 /* Between phone and laptop the menu already has "Free check", so the button makes room. */
 @media (min-width: 1061px) and (max-width: 1320px) { .site-nav { gap: 18px; margin-left: 0; } .site-head .btn.sm { display: none; } }
+/* The nav is at its tightest here: the LCX button stays, with the logo only until there is room for words. */
+@media (min-width: 1061px) and (max-width: 1160px) {
+  .site-nav { gap: 14px; }
+  .site-head .lcx-cta { padding: 9px 10px; }
+  .site-head .lcx-cta span { display: none; }
+}
 @media (max-width: 1060px) {
   .site-nav, .site-status { display: none; }
   .site-menu .menu-more { display: none; }
   .site-menu .menu-all { display: inline; }
   .site-head { gap: 16px; }
   .site-head .btn.sm { padding: 10px 12px; }
+}
+@media (max-width: 720px) {
+  .site-head .lcx-cta { padding: 9px 10px; }
+  .site-head .lcx-cta span { display: none; }
+}
+@media (max-width: 455px) {
+  .site-head .lcx-cta { display: none; }
 }
 @media (max-width: 620px) {
   .site-head .btn.sm { display: none; }

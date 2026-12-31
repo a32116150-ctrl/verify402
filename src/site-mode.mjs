@@ -269,6 +269,7 @@ ${primary}
 ${menu}
       </nav>
     </details>
+    <a class="lcx-cta" href="/lcx" aria-label="LCX Liberty DEX demo"><img src="/assets/logos/lcx-liberty-dex.svg" width="22" height="22" alt=""><span>LCX demo</span></a>
     <a class="btn sm" href="/preflight#try">Run free check</a>
     <button class="wallet-btn" type="button" data-wallet aria-live="polite"><span class="wallet-dot" aria-hidden="true"></span><span data-wallet-label>Connect wallet</span></button>
   </div>
