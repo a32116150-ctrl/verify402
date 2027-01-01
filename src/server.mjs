@@ -1658,7 +1658,7 @@ const X402_WALL = BYPASS_PAYMENT ? null : (
         accepts: accepts(PAYMENT_STATUS_PRICE),
         iconUrl: "https://vex402.online/logo-400.png",
         description:
-          "Is it safe to pay again? Send an x402 USDC payment whose answer you lost, to any seller, on Base or Solana. Reads the payment chain and answers paid (with the transaction), can_still_be_paid, or never_paid. Not charged when the chain cannot prove one of them.",
+          "Is it safe to pay again? Send an x402 USDC payment whose answer you lost, to any seller, on Base or Solana. Reads the payment chain and answers paid (with the transaction), can_still_be_paid, cancelled_not_final, or never_paid. Not charged when the chain cannot prove one of them.",
         mimeType: "application/json",
         extensions: {
           ...declareDiscoveryExtension({
@@ -3756,7 +3756,7 @@ app.get("/info", (_req, res) => {
         "counterparty identity / tool metadata",
         "prompt injection / hidden Unicode in tool output",
       ],
-      note: "A PASS is not a guarantee or a counterparty audit. It means the listed checks passed at this block; `notChecked` lists what was not examined, including tool metadata and response content.",
+      note: "A PASS is not a guarantee or a counterparty audit. It means the listed checks passed, at `block` when the answer names one; `notChecked` lists what was not examined, including tool metadata and response content.",
     },
     mcp: {
       package: "verify402-mcp",

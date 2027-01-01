@@ -2,10 +2,11 @@
 //
 // The buyer signed, then lost the answer. Signing again can pay twice; not
 // signing can leave the call unbought. The payment chain knows which it is, and
-// this turns its answer into one of three:
-//   paid               the money moved: do not pay again
-//   can_still_be_paid  unused, but a seller can still collect it: wait
-//   never_paid         it can no longer collect anything: safe to pay again
+// this turns its answer into one of four:
+//   paid                 the money moved: do not pay again
+//   can_still_be_paid    unused, but a seller can still collect it: wait
+//   cancelled_not_final  cancelled under a minute ago: wait until that is final
+//   never_paid           it can no longer collect anything: safe to pay again
 // When the chain proves none of them the caller gets an error and is not
 // charged. There is no "probably".
 //
@@ -85,6 +86,7 @@ export function paymentToCheck(body, rail) {
 const ADVICE = {
   paid: "This payment went through. Do not pay again: ask the seller for the answer with the same payment and the same idempotency key.",
   can_still_be_paid: "Nothing was paid yet, but the seller can still collect this payment. Wait, then ask again. Paying now can pay twice.",
+  cancelled_not_final: "This payment was cancelled and moved no money, but the cancellation is less than a minute old and the chain could still undo it. Ask again in a minute. Do not sign a new payment yet.",
   never_paid: "This payment moved no money and never can. It is safe to sign a new one.",
 };
 
@@ -95,14 +97,18 @@ export function describePayment(ref, chainAnswer) {
   if (ref.rail === "evm" && found.status === "expired" && found.coveredThrough / 1000 - ref.validBefore < FINALITY_SECONDS) {
     found = { ...found, status: "pending" };
   }
-  const status = found.status === "paid" ? "paid" : found.status === "pending" ? "can_still_be_paid" : "never_paid";
+  // Cancelled, but too recently to be final. The seller cannot collect it.
+  if (found.status === "pending" && "cancellation" in found) {
+    found = { ...found, status: "cancelled_not_final", transaction: found.cancellation };
+  }
+  const status = { paid: "paid", pending: "can_still_be_paid", cancelled_not_final: "cancelled_not_final" }[found.status] ?? "never_paid";
   const never = ref.rail === "svm" && ref.durableNonce;
   return {
     ok: true,
     spec: PAYMENT_STATUS_SPEC,
     status,
     safeToPayAgain: status === "never_paid",
-    reason: found.status, // paid, pending, cancelled, expired, failed
+    reason: found.status, // paid, pending, cancelled_not_final, cancelled, expired, failed
     advice: status === "can_still_be_paid" && never
       ? "Nothing was paid yet. This Solana transaction uses a durable nonce, so it has no deadline: paying again is safe only after you advance that nonce."
       : ADVICE[status],

@@ -981,10 +981,10 @@ export function buildOpenapi(prices, { mode = "testnet", baseUrl = DEMO_BASE_URL
           rail,
           price: usd(paymentStatusPrice()),
           operationId: "paymentStatus",
-          summary: "Is it safe to pay again? paid / can_still_be_paid / never_paid",
+          summary: "Is it safe to pay again? paid / can_still_be_paid / cancelled_not_final / never_paid",
           tag: "Truth",
           guidance:
-            "For an x402 USDC payment, to any seller, whose answer was lost. Reads the payment chain (Base or Solana) and answers paid (with the transaction), can_still_be_paid (wait) or never_paid (safe to sign a new one). Send `payment` (the PAYMENT-SIGNATURE value), or on Base `network`, `payer`, `nonce` and `validBefore`, or on Solana `network`, `transaction` and `signedAt`. When the chain cannot prove one of the three it answers 503 payment_unproven and nothing is charged. It does not check whether the seller will deliver.",
+            "For an x402 USDC payment, to any seller, whose answer was lost. Reads the payment chain (Base or Solana) and answers paid (with the transaction), can_still_be_paid (wait), cancelled_not_final (cancelled less than a minute ago: wait) or never_paid (safe to sign a new one). Send `payment` (the PAYMENT-SIGNATURE value), or on Base `network`, `payer`, `nonce` and `validBefore`, or on Solana `network`, `transaction` and `signedAt`. When the chain cannot prove one of them it answers 503 payment_unproven and nothing is charged. It does not check whether the seller will deliver.",
           inputSchema: {
             type: "object",
             properties: {

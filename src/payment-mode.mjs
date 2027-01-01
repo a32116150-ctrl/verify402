@@ -246,8 +246,8 @@ export function buildLlmsText({
     "  /preflight, for callers past the free daily limit.",
     ...(process.env.PAYMENT_STATUS_PRICE ? [
       `- POST /payment/status — ${process.env.PAYMENT_STATUS_PRICE.trim().replace("$", "")} ${rail.usdcLabel}. Is it safe to pay again? For an x402`,
-      "  USDC payment to any seller whose answer was lost: paid, can_still_be_paid or",
-      "  never_paid, read from Base or Solana. No charge when it cannot be proven.",
+      "  USDC payment to any seller whose answer was lost: paid, can_still_be_paid,",
+      "  cancelled_not_final or never_paid, read from Base or Solana. No charge when it cannot be proven.",
     ] : []),
     `- POST /quotecheck — 0.05 ${rail.usdcLabel}. Audit someone else's quote: fair /`,
     "  overpaying / too_good_to_be_true / unknown.",

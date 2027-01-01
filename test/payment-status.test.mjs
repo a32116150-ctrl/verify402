@@ -36,7 +36,7 @@ if (process.argv[2] === "server") {
     let result = "0x14a34";
     if (m.method === "eth_call") result = `0x${(w.event ? "1" : "0").padStart(64, "0")}`;
     if (m.method === "eth_getBlockByNumber") result = { number: "0x10", hash: "0x" + "ab".repeat(32), timestamp: `0x${(m.params[0] === "0x1" ? now - 600 : now).toString(16)}`, transactions: [] };
-    if (m.method === "eth_getLogs") result = w.event === "lost" ? [] : [{ topics: [w.event, m.params[0].topics[1], m.params[0].topics[2]], transactionHash: TX, blockNumber: "0x1" }];
+    if (m.method === "eth_getLogs") result = w.event === "lost" ? [] : [{ topics: [w.event, m.params[0].topics[1], m.params[0].topics[2]], transactionHash: TX, blockNumber: w.fresh ? "0x10" : "0x1" }];
     return [200, { jsonrpc: "2.0", id: m.id, result }];
   });
   const solRpc = await stub((_q, m) => {
@@ -118,6 +118,10 @@ if (process.argv[2] === "server") {
     assert.equal(JSON.stringify(paid.b).includes("55".repeat(65)), false, "the signature is not echoed");
     w = { event: AUTHORIZATION_CANCELED };
     assert.deepEqual((({ status, safeToPayAgain, reason }) => [status, safeToPayAgain, reason])((await ask({ payment: proof() })).b), ["never_paid", true, "cancelled"]);
+    w = { event: AUTHORIZATION_CANCELED, fresh: true };
+    const { b: held } = await ask({ payment: proof() });
+    assert.deepEqual([held.status, held.safeToPayAgain, held.reason, held.transaction], ["cancelled_not_final", false, "cancelled_not_final", TX]);
+    assert.doesNotMatch(held.advice, /can still collect/, "a cancelled payment cannot be collected");
     w = {};
     const open = await ask(fields(now + 100));
     assert.deepEqual([open.b.status, open.b.safeToPayAgain], ["can_still_be_paid", false]);

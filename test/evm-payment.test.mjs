@@ -40,7 +40,9 @@ test("used is paid, with its transaction; cancelled is not paid", async () => {
   assert.equal(paid.status, "paid"); assert.equal(paid.transaction, TX); assert.equal(paid.blockNumber, HEAD);
   assert.equal((await readAuthorization(chain({ event: AUTHORIZATION_CANCELED }), payment())).status, "cancelled");
   const fresh = chain({ event: AUTHORIZATION_CANCELED, at: HEAD - 20 });
-  assert.equal((await readAuthorization(fresh, payment())).status, "pending", "cancelled 4 seconds ago: a reorganisation could undo it");
+  const held = await readAuthorization(fresh, payment());
+  assert.equal(held.status, "pending", "cancelled 4 seconds ago: a reorganisation could undo it");
+  assert.equal(held.cancellation, TX, "and it names the cancellation");
 });
 
 test("unused: possible until the block time reaches validBefore, then never", async () => {

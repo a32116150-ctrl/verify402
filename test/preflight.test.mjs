@@ -138,6 +138,7 @@ test("payment: canonical USDC with enough balance is PASS and the receipt verifi
   const out = await run(payment());
   assert.equal(out.verdict, "PASS");
   assert.equal(out.sign_allowed, true);
+  assert.match(out.summary, /passed at this block/);
   assert.equal(out.requires_ack, false);
   assert.equal(out.intentHash, out.receipt.intentHash);
   assert.equal(out.block.number, 123);
@@ -731,6 +732,7 @@ test("payment: Solana request is validated structurally without an EVM RPC", asy
   }, null);
   assert.equal(out.verdict, "PASS");
   assert.equal(out.block, null);
+  assert.doesNotMatch(out.summary, /at this block/, "no block was read");
   assert.ok(out.notChecked.includes("solana slot binding"));
   assert.ok(out.checked.includes("asset"));
   assert.ok(out.checked.includes("resource_host"));

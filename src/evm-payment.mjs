@@ -10,7 +10,9 @@
 //   "cancelled"  the payer cancelled it; it can never pay
 //   "expired"    unused at a block past validBefore; it can never pay
 //   "pending"    unused, and it can still pay; or cancelled so recently that a
-//                chain reorganisation could still undo it
+//                chain reorganisation could still undo it. `cancellation` then
+//                names that transaction. The status stays "pending" because
+//                recovery frees the key on anything else.
 // and throws when the chain cannot prove one of these. It never guesses.
 
 import { createPublicClient, http } from "viem";
@@ -129,7 +131,9 @@ export async function readAuthorization(client, { token, payer, nonce, validBefo
     if (log) {
       if (log.topics[0] === AUTHORIZATION_CANCELED) {
         const cancelled = await client.getBlock({ blockNumber: BigInt(log.blockNumber) });
-        if (now - Number(cancelled.timestamp) < FINALITY_SECONDS) return { status: "pending", ...at };
+        if (now - Number(cancelled.timestamp) < FINALITY_SECONDS) {
+          return { status: "pending", cancellation: log.transactionHash ?? null, ...at };
+        }
       }
       return {
         status: log.topics[0] === AUTHORIZATION_USED ? "paid" : "cancelled",

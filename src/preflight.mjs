@@ -166,7 +166,7 @@ function verdictOf(reasons) {
   return "PASS";
 }
 
-function summaryOf(verdict, reasons) {
+function summaryOf(verdict, reasons, atBlock) {
   const blocks = reasons.filter((r) => r.severity === "block").length;
   const cautions = reasons.filter((r) => r.severity === "caution").length;
   if (verdict === "BLOCK") {
@@ -175,7 +175,9 @@ function summaryOf(verdict, reasons) {
   if (verdict === "CAUTION") {
     return `CAUTION: ${cautions} check${cautions === 1 ? "" : "s"} need attention. Read the reasons before signing.`;
   }
-  return "PASS: every check in `checked` passed at this block. See `notChecked` for what was not covered.";
+  return atBlock
+    ? "PASS: every check in `checked` passed at this block. See `notChecked` for what was not covered."
+    : "PASS: every check in `checked` passed. No chain block is bound to this answer. See `notChecked` for what was not covered.";
 }
 
 function errorMessage(e) {
@@ -1185,7 +1187,7 @@ export function verifyReceipt(receipt, { now = Date.now(), intent, request } = {
   };
 }
 
-const NOTE = "A PASS is not a guarantee, a counterparty audit, or a prompt-injection filter. It means the checks listed in `checked` passed at this block; `notChecked` lists what was not examined, including tool metadata and response content. Receipts expire and are bound to the exact intent and request; older receipts without requestHash are unbound.";
+const NOTE = "A PASS is not a guarantee, a counterparty audit, or a prompt-injection filter. It means the checks listed in `checked` passed, at `block` when the answer names one; `notChecked` lists what was not examined, including tool metadata and response content. Receipts expire and are bound to the exact intent and request; older receipts without requestHash are unbound.";
 
 function finish({ kind, reasons, checked, notChecked, intent, request, block: chainBlock, simulation, decoded, payerBalance, obligation, payeeBinding, termsBinding, ttlSeconds, now, structuralOnly = false, structuralOnlyReasons = [] }) {
   const reasonsFinal = [...reasons];
@@ -1205,7 +1207,7 @@ function finish({ kind, reasons, checked, notChecked, intent, request, block: ch
   const boundIntentHash = intentHash(intent);
   const boundRequestHash = preflightRequestHash(request);
   const structuralReasonsFinal = unique(structuralOnlyReasons);
-  let summary = summaryOf(verdict, reasonsFinal);
+  let summary = summaryOf(verdict, reasonsFinal, Boolean(chainBlock));
   if (structuralOnly) {
     summary += " Structural only: " + structuralReasonsFinal.join("; ") + ".";
   }

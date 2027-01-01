@@ -25,6 +25,11 @@ Payment recovery:
 - Fixed: a payment on Base that its owner cancelled after its settle answer was lost
   could be read as paid and release a free answer. The token's own event now decides.
   `PAYMENT_LOG_RPC_URL` names a second node for that event.
+- Fixed wording: `/payment/status` said the seller could still collect a payment that
+  was cancelled less than 60 seconds of chain time ago. It now answers
+  `cancelled_not_final` and names the cancelling transaction. `safeToPayAgain` was
+  already `false` there and stays `false`. Recovery is unchanged.
+- Fixed wording: a `/preflight` PASS that read no block no longer says "at this block".
 - New, off until `PAYMENT_STATUS_PRICE` is set: `POST /payment/status` answers "is it
   safe to pay again?" for a USDC payment on Base or Solana.
 
