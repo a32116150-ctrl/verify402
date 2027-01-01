@@ -234,7 +234,7 @@ const MENU_GROUPS = [
   ["Start", [["/", "Home"], ["/preflight", "Free check"], ["/checks", "Paid checks &amp; prices"], ["/mcp", "MCP server"]]],
   ["Token checks", [["/token", "Token report"], ["/referral", "Rewards: free reports"], ["/pump-fun-rug-checker", "pump.fun rug checker"], ["/honeypot-checker", "Base &amp; BNB honeypot checker"]]],
   ["Tools", [["/start", "Quickstart"], ["/inspect", "402 inspector"], ["/directory", "402 directory"], ["/board", "Public board"], ["/live", "Live findings"], ["/activity", "Activity"]]],
-  ["Trust", [["/accuracy", "Price accuracy"], ["/proof", "Proof &amp; receipts"], ["/audit", "Payment review"], ["/testers", "Tester kit"]]],
+  ["Trust", [["/accuracy", "Price accuracy"], ["/proof", "Proof &amp; receipts"], ["/wallets", "For wallets &amp; swap apps"], ["/audit", "Payment review"], ["/testers", "Tester kit"]]],
   ["Project", [["/about", "About"], ["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/blog", "Blog"], ["/docs", "Documentation"], ["/donate", "Donate"], ["/sponsor", "Sponsor hosting"], ["https://github.com/a32116150-ctrl/verify402", "GitHub"]]],
 ];
 

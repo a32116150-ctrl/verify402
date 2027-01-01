@@ -9,7 +9,8 @@
 //     id, name,
 //     upgradeable?: boolean,                 // disclosed in notChecked
 //     deployments: { [lowercaseAddress]: [chainId, ...] },
-//     decode?(data): decodedSwap | null,     // null = not decoded
+//     decode?(data, { chainId, value, from }): decodedSwap | null,  // null = not decoded
+//       // or { action: "router_call", selector, danger }: read, and known to be wrong
 //   }
 // A router is recognised only by (chainId, address). Decoding is keyed on the
 // router, not on the selector alone, so a look-alike contract never inherits a
@@ -113,9 +114,9 @@ export const DEFAULT_MAX_FLOOR_GAP_BPS = 300;
  * Compare a decoded swap and its target against a supplied quote. Returns
  * { mismatches, problems: [{code, severity, message}], bound }.
  * Quote shape: spender, input {amount, maximumAmount?, token}, output {amount, minimumAmount,
- * token}, expiresAt (unix seconds). Tokens may be addresses or {address}.
+ * token, chainId?}, expiresAt (unix seconds). Tokens may be addresses or {address}.
  */
-export function bindQuote(quote, { to, decoded, value = null, nowMs, maxFloorGapBps = DEFAULT_MAX_FLOOR_GAP_BPS }) {
+export function bindQuote(quote, { to, decoded, value = null, chainId = null, nowMs, maxFloorGapBps = DEFAULT_MAX_FLOOR_GAP_BPS }) {
   const problems = [];
   const mismatches = [];
   if (!quote || typeof quote !== "object" || Array.isArray(quote)) {
@@ -163,6 +164,12 @@ export function bindQuote(quote, { to, decoded, value = null, nowMs, maxFloorGap
   const qAmountIn = rawAmount(quote.input?.amount);
   if (qIn && decoded.tokenIn && !sameToken(qIn, decoded.tokenIn, decoded.wrappedNative)) mismatches.push("tokenIn");
   if (qOut && decoded.tokenOut && !sameToken(qOut, decoded.tokenOut, decoded.wrappedNative)) mismatches.push("tokenOut");
+  // ETH on Base and ETH on Ethereum share one placeholder address, so a quote
+  // may also name the chain it pays out on.
+  if (quote.output?.chainId != null) {
+    const paysOn = decoded.bridge ? decoded.bridge.destinationChainId ?? null : chainId;
+    if (paysOn == null || Number(quote.output.chainId) !== Number(paysOn)) mismatches.push("outputChain");
+  }
   // An ETH-in swap has no amount in its calldata: the native value is the amount.
   const amountIn = decoded.amountIn ?? (decoded.protocol === "uniswap-v2-eth-in" ? value : null);
   const min = BigInt(decoded.amountOutMinimum);

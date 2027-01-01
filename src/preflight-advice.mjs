@@ -163,13 +163,16 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
     // Routers encode the native coin as the zero address.
     const isNative = (a) => /^0x0{40}$/i.test(String(a));
     const tokenIn = inAddr && !isNative(inAddr) ? await tokenInfo(inAddr, { chainId, client, cache }) : NATIVE;
+    // A coin on a chain outside the gate (BTC, ...) is named by the plug-in.
+    const dstName = dstChainId ? chainLabel(dstChainId) : decoded.bridge?.destinationName ?? null;
     const tokenOut = !outAddr ? null
+      : decoded.tokenOutInfo ? { address: outAddr, symbol: decoded.tokenOutInfo.symbol, decimals: decoded.tokenOutInfo.decimals, stable: false }
       : isNative(outAddr) ? nativeFor(dstChainId ?? chainId)
       : dstChainId ? await tokenInfo(outAddr, { chainId: dstChainId, client: null, cache: new Map() })
       : await tokenInfo(outAddr, { chainId, client, cache });
     const amountIn = decoded.amountIn ?? (decoded.protocol === "uniswap-v2-eth-in" ? value.toString() : null);
     if (amountIn != null) effects.push(line("send", amountIn, tokenIn, { to }));
-    const onDst = dstChainId ? { chainId: dstChainId } : {};
+    const onDst = dstChainId ? { chainId: dstChainId } : dstName ? { chain: dstName } : {};
     effects.push(line("receive_at_least", decoded.amountOutMinimum, tokenOut, { to: decoded.recipient, ...onDst }));
     const quotedOut = quote?.output?.amount;
     if (quotedOut != null && /^\d+$/.test(String(quotedOut))) effects.push(line("receive_expected", quotedOut, tokenOut, { source: "quote", ...onDst }));
@@ -181,9 +184,9 @@ async function buildPreview({ decoded, to, data, value, from, chainId, client, q
       ? `Bridge ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} from ${chainLabel(chainId)} to ${chainLabel(dstChainId)}${via}`
         + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${chainLabel(dstChainId)}, ${payee}.`
         + " Delivery on the destination chain happens after this transaction and is not checked here."
-      : dstChainId
-      ? `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} on ${chainLabel(chainId)} and bridge it to ${chainLabel(dstChainId)}${via}`
-        + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${chainLabel(dstChainId)}, ${payee}.`
+      : dstName
+      ? `Swap ${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} on ${chainLabel(chainId)} and bridge it to ${dstName}${via}`
+        + `${decoded.bridge?.adapter ? ` (bridge: ${decoded.bridge.adapter})` : ""}, for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)} on ${dstName}, ${payee}.`
         + " Delivery on the destination chain happens after this transaction and is not checked here."
       : `Swap ${decoded.exactOutput ? "up to " : ""}${amountIn != null ? `${formatAmount(amountIn, tokenIn)} ` : ""}${label(tokenIn)} for at least ${formatAmount(decoded.amountOutMinimum, tokenOut)} ${label(tokenOut)}${via}, ${payee}.`;
     if (decoded.fees?.length) {
@@ -273,6 +276,12 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, simulation, nat
       case "swap_recipient_mismatch":
         add(r.code, `The output goes to ${short(decoded?.recipient)}, not the signer. If that is not intended, set the recipient to ${short(from)}.`, from ? { suggested: { recipient: from } } : {});
         break;
+      case "recipient_not_expected":
+        add(r.code, "Do not sign. The money would arrive at a different address from the one you expect. Build the transaction again with the right receiving address.");
+        break;
+      case "router_target_not_listed":
+        add(r.code, "Do not sign. Ask for a fresh quote and build the transaction from it. If the address is still not listed, the app that built it cannot be trusted.");
+        break;
       case "unlimited_approval":
         add(r.code, "Approve only the amount this trade needs instead of an unlimited allowance; an unlimited approval stays open after the trade.");
         break;
@@ -291,6 +300,7 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, simulation, nat
         if (/tokenIn/.test(m)) field("tokenIn", decoded?.tokenIn, quote?.input?.token?.address ?? quote?.input?.token);
         if (/tokenOut/.test(m)) field("tokenOut", decoded?.tokenOut, quote?.output?.token?.address ?? quote?.output?.token);
         if (/amountIn/.test(m)) field("amountIn", decoded?.amountIn, quote?.input?.amount);
+        if (/outputChain/.test(m)) field("outputChain", decoded?.bridge?.destinationChainId ?? null, quote?.output?.chainId);
         if (/minimumAmount/.test(m)) field("minimumAmount", decoded?.amountOutMinimum, quote?.output?.minimumAmount);
         add(r.code, "Do not sign. The transaction was changed after it was quoted. Rebuild it from the quote, or get a new quote.", { differences: diffs });
         break;
@@ -345,7 +355,8 @@ function buildFixes(reasons, { decoded, from, quote, tokens, to, simulation, nat
 
 function buildUpgrades({ decoded, tokens, quote, chainId }) {
   const ups = [];
-  if (decoded?.action !== "swap" || decoded.protocol === "unverified") return ups;
+  // The paid checks read one chain, so they cannot judge a cross-chain payout.
+  if (decoded?.action !== "swap" || decoded.protocol === "unverified" || decoded.bridge) return ups;
   if (tokens.out && !tokens.out.symbolKnown) {
     ups.push({ tool: "check_token_safety", route: "/safety", price: PRICE_DEFAULTS.safety,
       why: `${label(tokens.out)} is not a token verify402 knows. Check that it can be sold back before buying it.`,

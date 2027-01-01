@@ -695,6 +695,13 @@ function normalizePolicy(p) {
     out.allowedResourceHosts = hosts;
   }
   if (p.forbidUnlimitedApproval != null) out.forbidUnlimitedApproval = Boolean(p.forbidUnlimitedApproval);
+  // Where the user wants the money to arrive, on whatever chain it pays out.
+  if (p.expectedRecipient != null) {
+    if (typeof p.expectedRecipient !== "string" || !/^[\x21-\x7e]{1,128}$/.test(p.expectedRecipient)) {
+      throw new PreflightError(400, "invalid_policy", "policy.expectedRecipient must be one address");
+    }
+    out.expectedRecipient = p.expectedRecipient;
+  }
   return out;
 }
 
@@ -950,7 +957,8 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
     } else if (decoded.amountOutMinimum != null && BigInt(decoded.amountOutMinimum) <= 1n) {
       reasons.push(caution("minimal_min_out", "amountOutMinimum is 1 raw unit or less: the swap has effectively no slippage protection"));
     }
-    if (fromLc && decoded.recipient && addr(decoded.recipient) !== fromLc) {
+    // A stated expected recipient is compared separately, and a difference blocks.
+    if (fromLc && !policy.expectedRecipient && decoded.recipient && addr(decoded.recipient) !== fromLc) {
       reasons.push(caution("swap_recipient_mismatch", "the swap output goes to a different address than the payer"));
     }
     // The output must not land on a router contract (same chain, or the bridge's
@@ -996,6 +1004,8 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
     }
     notChecked.push("slippage beyond amountOutMinimum", "route quality", "mev/sandwich protection");
   } else if (decoded.action === "router_call") {
+    // A router plug-in may have read enough to know that the call is wrong.
+    if (decoded.danger) reasons.push(block("router_target_not_listed", String(decoded.danger)));
     reasons.push(caution(
       "router_call_not_decoded",
       `this is a call to the ${decoded.router?.name ?? "known"} router, but method ${decoded.selector} was not decoded; tokens, amounts and minimum output were not checked`,
@@ -1014,6 +1024,19 @@ function checkDecoded(decoded, { from, policy, now, value, chainId }) {
   }
 
   return { reasons, notChecked };
+}
+
+// Compare where the money goes with the address the caller expects. EVM
+// addresses ignore letter case; on other chains the case is part of the address.
+const sameRecipient = (a, b) => (/^0x[0-9a-f]{40}$/i.test(a) && /^0x[0-9a-f]{40}$/i.test(b) ? a.toLowerCase() === b.toLowerCase() : a === b);
+function checkExpectedRecipient(expected, { decoded, to, from, value }) {
+  const paid = !decoded ? (value > 0n ? to : null)
+    : ["transfer", "transferFrom"].includes(decoded.action) ? decoded.recipient
+    : decoded.action === "swap" ? decoded.recipient ?? (decoded.recipientIsSigner ? from : null)
+    : null;
+  if (!paid) return [caution("expected_recipient_not_checked", "policy.expectedRecipient is set, but the receiving address could not be read from this transaction")];
+  if (sameRecipient(String(paid), expected)) return [];
+  return [block("recipient_not_expected", `the money goes to ${paid}, not to policy.expectedRecipient ${expected}`)];
 }
 
 // What the trial run of a swap would really pay its recipient, in raw units of
@@ -2883,7 +2906,7 @@ async function transactionPreflight(body, { clientFactory, now }) {
       // A plug-in also gets the chain and the native value, so a router that
       // wraps native coin itself can say whether this call does.
       const uniswap = router || !to ? null : decodeUniswap(data, { chainId, to, from, value });
-      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value }) : null) ?? uniswap ?? decodeCalldata(data, { to });
+      decoded = (router?.decode ? router.decode(data, { chainId: Number(chainId), value, from }) : null) ?? uniswap ?? decodeCalldata(data, { to });
       if (uniswap) {
         decoded.router = { id: "uniswap", name: uniswapRouterName(uniswapRouter(chainId, to)), address: to.toLowerCase() };
         checked.push("known_router");
@@ -2907,6 +2930,11 @@ async function transactionPreflight(body, { clientFactory, now }) {
     const extra = checkDecoded(decoded, { from, policy, now, value, chainId });
     reasons.push(...extra.reasons);
     notChecked.push(...extra.notChecked);
+  }
+  if (policy.expectedRecipient) {
+    const problems = checkExpectedRecipient(policy.expectedRecipient, { decoded, to, from, value });
+    reasons.push(...problems);
+    if (!problems.length) checked.push("expected_recipient");
   }
 
   // Emergency stop: a contract its owner (or the operator) has flagged as
@@ -2937,11 +2965,12 @@ async function transactionPreflight(body, { clientFactory, now }) {
   const quoteRaw = body.quote ?? raw.quote;
   let quoteBound = false;
   if (quoteRaw !== undefined && quoteRaw !== null) {
-    const binding = bindQuote(quoteRaw, { to, decoded, value, nowMs: now });
+    const binding = bindQuote(quoteRaw, { to, decoded, value, chainId, nowMs: now });
     for (const p of binding.problems) {
       reasons.push(p.severity === "block" ? block(p.code, p.message) : caution(p.code, p.message));
     }
     quoteBound = binding.bound;
+    if (decoded?.bridge && quoteRaw?.output?.chainId == null) notChecked.push("quote output chain (add quote.output.chainId to compare it)");
     if (binding.bound) checked.push("quote_binding");
     else notChecked.push("quote_binding");
   }

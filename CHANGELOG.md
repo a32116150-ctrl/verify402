@@ -5,6 +5,13 @@ not imply a deploy or an npm publish.
 
 ## Unreleased
 
+- `policy.expectedRecipient`: name the address the money should reach. A swap, transfer or plain
+  send that pays another address is `BLOCK` (`recipient_not_expected`).
+- `quote.output.chainId` is optional and compared with the chain a swap pays out on.
+- A router plug-in can name a coin outside the supported chains, and can report a call it read and
+  knows to be wrong (`router_target_not_listed`, `BLOCK`).
+- A cross-chain swap no longer suggests paid checks that read only the source chain.
+
 - Updated the site lockfile to ws 8.23.4 for the production dependency audit.
 
 - Added a read-only LCX Liberty DEX example at `/lcx`, featured in the site menu and with a direct

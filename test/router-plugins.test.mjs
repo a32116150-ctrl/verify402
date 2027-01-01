@@ -136,3 +136,34 @@ test("an undecoded method on a known router is named, not anonymous", async () =
 test("bindQuote rejects a non-object quote", () => {
   assert.equal(bindQuote("nope", { to: ROUTER, decoded: null, nowMs: NOW }).problems[0].code, "invalid_quote");
 });
+
+test("policy.expectedRecipient: the money must go to the address the caller names", async () => {
+  const transaction = tx(calldata({ recipient: THIEF }));
+  const silent = await run({ transaction, from: TAKER });
+  assert.equal(silent.verdict, "CAUTION");
+  assert.ok(codes(silent).includes("swap_recipient_mismatch"));
+  const stolen = await run({ transaction, from: TAKER, policy: { expectedRecipient: TAKER } });
+  assert.equal(stolen.verdict, "BLOCK");
+  assert.ok(codes(stolen).includes("recipient_not_expected"));
+  const named = await run({ transaction, from: TAKER, policy: { expectedRecipient: THIEF.toUpperCase().replace("0X", "0x") } });
+  assert.equal(named.verdict, "PASS", JSON.stringify(named.reasons));
+  assert.ok(named.checked.includes("expected_recipient"));
+  const unread = await run({ transaction: tx("0xdeadbeef" + "00".repeat(64)), from: TAKER, policy: { expectedRecipient: TAKER } });
+  assert.ok(codes(unread).includes("expected_recipient_not_checked"));
+  const coin = await run({ transaction: { ...tx("0x", THIEF), value: "5" }, from: TAKER, policy: { expectedRecipient: TAKER } });
+  assert.ok(codes(coin).includes("recipient_not_expected"), "a plain send is compared too");
+  for (const expectedRecipient of ["", "two words", 5, "x".repeat(129)]) {
+    await assert.rejects(run({ transaction, from: TAKER, policy: { expectedRecipient } }), /expectedRecipient/);
+  }
+});
+
+test("quote.output.chainId: a payout on another chain is a mismatch", () => {
+  const decoded = { action: "swap", protocol: "x", tokenIn: WETH, tokenOut: WETH, amountIn: "5", amountOutMinimum: "4" };
+  const q = (chainId) => ({ input: { token: WETH, amount: "5" }, output: { token: WETH, minimumAmount: "4", chainId } });
+  const bound = (chainId, bridge) => bindQuote(q(chainId), { to: ROUTER, decoded: { ...decoded, ...(bridge ? { bridge } : {}) }, chainId: 8453, nowMs: NOW });
+  assert.equal(bound(8453).bound, true);
+  assert.deepEqual(bound(1).mismatches, ["outputChain"]);
+  assert.equal(bound(1, { destinationChainId: 1 }).bound, true);
+  assert.deepEqual(bound(1, { destinationName: "Bitcoin" }).mismatches, ["outputChain"]);
+  assert.equal(bound(undefined, { destinationChainId: 1 }).bound, true, "optional");
+});

@@ -1956,6 +1956,7 @@ app.get("/sitemap.xml", (_req, res) => {
   <url><loc>https://vex402.online/board</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://vex402.online/directory</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/testers</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://vex402.online/wallets</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/audit</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://vex402.online/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://vex402.online/blog/three-ways-a-paid-x402-call-goes-wrong</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
