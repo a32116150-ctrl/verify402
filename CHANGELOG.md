@@ -7,6 +7,7 @@ not imply a deploy or an npm publish.
 
 - `policy.expectedRecipient`: name the address the money should reach. A swap, transfer or plain
   send that pays another address is `BLOCK` (`recipient_not_expected`).
+- New page `/wallets`: swap checks for wallets and swap companies, with fixed prices.
 - `quote.output.chainId` is optional and compared with the chain a swap pays out on.
 - A router plug-in can name a coin outside the supported chains, and can report a call it read and
   knows to be wrong (`router_target_not_listed`, `BLOCK`).

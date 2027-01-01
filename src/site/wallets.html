@@ -78,16 +78,16 @@
         <button type="button" data-show="fixed" aria-pressed="false">Real swap</button>
       </div>
       <ol class="replay-steps" data-panel="broken">
-        <li><span class="who">User</span><span>Asks to swap ETH for BTC</span></li>
+        <li><span class="who">User</span><span>Asks to swap ETH for USDC</span></li>
         <li><span class="who">Quote</span><span>Shows a good price</span></li>
-        <li class="hit"><span class="who">Swap</span><span>Carries a stranger’s BTC address</span></li>
+        <li class="hit"><span class="who">Swap</span><span>Sends the USDC to a stranger</span></li>
         <li><span class="who">Wallet</span><span>Asks verify402 before signing</span></li>
         <li class="hit"><span class="who">Check</span><span>The address is not the user’s</span></li>
       </ol>
       <ol class="replay-steps" data-panel="fixed" hidden>
-        <li><span class="who">User</span><span>Asks to swap ETH for BTC</span></li>
+        <li><span class="who">User</span><span>Asks to swap ETH for USDC</span></li>
         <li><span class="who">Quote</span><span>Shows a good price</span></li>
-        <li><span class="who">Swap</span><span>Carries the user’s own BTC address</span></li>
+        <li><span class="who">Swap</span><span>Sends the USDC to the user</span></li>
         <li><span class="who">Wallet</span><span>Asks verify402 before signing</span></li>
         <li class="hit"><span class="who">Check</span><span>Contract, amount, minimum and address match</span></li>
       </ol>
