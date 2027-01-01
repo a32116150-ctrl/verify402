@@ -10,6 +10,8 @@ not imply a deploy or an npm publish.
 - Added a read-only LCX Liberty DEX example at `/lcx`, featured in the site menu and with a direct
   header button on every page. It compares the original unsigned swap with a copy whose recipient
   changed. The full preflight API is unchanged.
+- The header button for that example now says "LCX Liberty DEX" and shows the logo at 24px, the
+  smallest size its brand rules allow.
 
 Payment recovery:
 

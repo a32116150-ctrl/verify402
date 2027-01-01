@@ -96,6 +96,14 @@ test("shared masthead has a direct LCX demo button", () => {
     const html = withCanonical(read(file), path);
     const head = html.split('<header class="site-head">')[1].split("</header>")[0];
     assert.match(head, /<a class="lcx-cta" href="\/lcx" aria-label="LCX Liberty DEX demo">/);
-    assert.match(head, /class="lcx-cta"[\s\S]*?lcx-liberty-dex\.svg[\s\S]*?<span>LCX demo<\/span>/);
+    assert.match(head, /class="lcx-cta"[\s\S]*?lcx-liberty-dex\.svg[\s\S]*?<span>LCX Liberty DEX<\/span>/);
   }
+});
+
+test("the LCX mark is never drawn below the 24px its brand rules allow", () => {
+  const html = withCanonical(read("checks.html"), "/checks");
+  const sizes = [...html.matchAll(/lcx-liberty-dex\.svg[^>]*?width="(\d+)" height="(\d+)"/g)].flatMap((m) => [Number(m[1]), Number(m[2])]);
+  const css = read("assets/site.css").match(/\.site-head \.lcx-cta img \{ width: (\d+)px; height: (\d+)px;/);
+  assert.ok(sizes.length >= 4 && css);
+  for (const size of [...sizes, Number(css[1]), Number(css[2])]) assert.ok(size >= 24, `${size}px`);
 });

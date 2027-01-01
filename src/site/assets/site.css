@@ -538,7 +538,8 @@ select.try-input-sm { max-width: 220px; }
   transition: background-color var(--t-hover) ease, border-color var(--t-hover) ease;
 }
 .site-head .lcx-cta:hover { background: #17336b; border-color: #6f9bff; }
-.site-head .lcx-cta img { width: 22px; height: 22px; flex: none; }
+/* LCX brand rules: the gradient mark is never shown below 24px. */
+.site-head .lcx-cta img { width: 24px; height: 24px; flex: none; }
 /* Connect wallet: in the masthead on every page (src/site/assets/wallet.js). */
 .wallet-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 10px 14px;
@@ -626,10 +627,13 @@ body:has(.site-menu[open])::before { content: ""; position: fixed; inset: 0; z-i
 /* No room for it inside the page edge; the reading is shown on the home page. */
 .site-head .site-status { display: none; }
 /* Between phone and laptop the menu already has "Free check", so the button makes room. */
-@media (min-width: 1061px) and (max-width: 1320px) { .site-nav { gap: 18px; margin-left: 0; } .site-head .btn.sm { display: none; } }
+@media (min-width: 1061px) and (max-width: 1520px) { .site-nav { gap: 18px; margin-left: 0; } }
+@media (min-width: 1061px) and (max-width: 1410px) { .site-head .btn.sm { display: none; } }
 /* The nav is at its tightest here: the LCX button stays, with the logo only until there is room for words. */
-@media (min-width: 1061px) and (max-width: 1160px) {
-  .site-nav { gap: 14px; }
+@media (min-width: 1061px) and (max-width: 1260px) {
+  .site-head { gap: 24px; }
+  .site-nav { gap: 12px; }
+  .site-actions { gap: 12px; }
   .site-head .lcx-cta { padding: 9px 10px; }
   .site-head .lcx-cta span { display: none; }
 }
@@ -640,11 +644,11 @@ body:has(.site-menu[open])::before { content: ""; position: fixed; inset: 0; z-i
   .site-head { gap: 16px; }
   .site-head .btn.sm { padding: 10px 12px; }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .site-head .lcx-cta { padding: 9px 10px; }
   .site-head .lcx-cta span { display: none; }
 }
-@media (max-width: 455px) {
+@media (max-width: 480px) {
   .site-head .lcx-cta { display: none; }
 }
 @media (max-width: 620px) {

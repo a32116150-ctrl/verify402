@@ -346,7 +346,19 @@ test("discovery: LCX landing integration keeps the exact approved wording and sc
   assert.match(section, />LCX Liberty DEX</);
   assert.match(section, /src="\/assets\/logos\/lcx-liberty-dex\.svg"/);
   assert.ok(fs.existsSync(path.join(ROOT, "src", "site", "assets", "logos", "lcx-liberty-dex.svg")), "the official LCX asset must be shipped locally");
-  assert.doesNotMatch(section, /multisig|0x899c|recovery of stray|swapAndBridge|swapSplitAllowance|permitBatchAndSwap|cross-chain/i, "unapproved governance and method claims stay private");
+  // The whole block is pinned, so nothing can be added to it without a deliberate change here.
+  const allText = section
+    .replace(/<\/(?:a|span|p|div|li|h3)>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const about = "LCX is a digital-asset platform that has built exchange and tokenization infrastructure since 2018. LCX Liberty DEX is its non-custodial swap product, where users keep their keys and route trades through LCX’s own routing engine.";
+  assert.equal(
+    allText,
+    `Integrated protocols. LCX Liberty DEX dex.lcx.com About LCX ${about} Pre-signing check results ${approved} LCX Liberty DEX name and logo used with permission.`,
+    "only the agreed text is published in the LCX block",
+  );
+  assert.doesNotMatch(section, /<!--/, "no comments in the LCX block");
 });
 
 test("discovery: landing follows the focused section order with two coverage marquees", () => {
